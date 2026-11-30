@@ -1,5 +1,16 @@
 [
   {
+    "version": "1.26",
+    "date": "2026-11-29",
+    "title": "Exact map pins for venues",
+    "items": [
+      {
+        "kind": "fix",
+        "text": "Pasting an exact Google Maps link for a stay site no longer fails. The check on map links was written in a way the database could not run, so every link was refused. Royal Pepper now has its exact pin, so the invite's map links open the Kathuwas resort rather than a list of places with the same name."
+      }
+    ]
+  },
+  {
     "version": "1.25",
     "date": "2026-11-25",
     "title": "No room question for wedding-only guests",
