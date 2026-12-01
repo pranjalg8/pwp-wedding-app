@@ -1,12 +1,23 @@
 [
   {
-    "version": "1.26",
+    "version": "1.27",
     "date": "2026-12-01",
     "title": "List view in My feed",
     "items": [
       {
         "kind": "new",
         "text": "My feed has a List view next to Swipe: every open card on one screen, grouped by area and then by chat, with a search box and a To-dos / Everything filter. Tick a row to mark it done, or use its menu for Later, Focus time, Waiting or Drop. The app remembers which view you used last on each device."
+      }
+    ]
+  },
+  {
+    "version": "1.26",
+    "date": "2026-11-29",
+    "title": "Exact map pins for venues",
+    "items": [
+      {
+        "kind": "fix",
+        "text": "Pasting an exact Google Maps link for a stay site no longer fails. The check on map links was written in a way the database could not run, so every link was refused. Royal Pepper now has its exact pin, so the invite's map links open the Kathuwas resort rather than a list of places with the same name."
       }
     ]
   },
