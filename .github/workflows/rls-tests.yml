@@ -1,0 +1,40 @@
+name: Database access tests
+
+# Starts the whole Supabase stack in Docker on the runner (no hosted project, no secrets), applies every migration and
+# seed.sql, and runs the pgTAP tests in supabase/tests/database against the anon, family and couple roles. A loosened
+# policy, a table without row level security or a function anon can call fails the job.
+on:
+  pull_request:
+    paths:
+      - 'supabase/**'
+      - '.github/workflows/rls-tests.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: rls-tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  rls:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Migration numbers are unique
+        run: node supabase/tests/check-migration-numbers.mjs
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+      # The auth and storage services stay on: they create the auth and storage schemas the migrations refer to.
+      - name: Start local Supabase (migrations and seed are applied on start)
+        run: supabase start -x studio,imgproxy,edge-runtime,logflare,vector,mailpit,supavisor
+      - name: Run the database tests
+        run: supabase test db
+      - name: Stop
+        if: always()
+        run: supabase stop --no-backup

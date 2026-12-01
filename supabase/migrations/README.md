@@ -11,3 +11,8 @@ to `0021` are older pairs), and never edit a migration that has been applied: wr
 Older tables no longer read or written by the app, safe to drop later: `guest_invites` (replaced by `guest_rsvps` in
 `0030`) and the unused `status` and `persons_attending` columns it carried, and `guest_stays` (rooms per place,
 replaced by the room board's `room_stays` in `0040`; empty since).
+
+The CI job `Database access tests` (`.github/workflows/rls-tests.yml`) starts a local Supabase, applies every migration and
+runs the pgTAP tests in `supabase/tests/database`. It also fails on a reused migration number, apart from the pairs listed
+above (`0018`, `0019`, `0021`, `0044`). A new table needs row level security; a table the family role may write to must be
+added to `family_tables()` in `20_every_table.test.sql`.
