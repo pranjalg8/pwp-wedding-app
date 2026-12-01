@@ -1,5 +1,20 @@
 [
   {
+    "version": "1.28",
+    "date": "2026-12-01",
+    "title": "Paridhi's repayments in the cash plan",
+    "items": [
+      {
+        "kind": "new",
+        "text": "A payment in the ledger can hold Paridhi's instalments: the dates she pays Pranjal back her share. Pranjal's month-by-month plan counts them as money coming in (\"Paridhi repays …\"), and Paridhi's plan lists them as hers to pay. Instalments on or before the date of the funds figure are taken as already in the funds."
+      },
+      {
+        "kind": "improved",
+        "text": "Marking a scheduled payment paid carries its instalments over to the payment, and a part payment splits them: the payment takes the earliest ones and the line keeps the rest. Before, a part payment of a line with instalments could fail with \"schedule not updated\"."
+      }
+    ]
+  },
+  {
     "version": "1.27",
     "date": "2026-12-01",
     "title": "List view in My feed",

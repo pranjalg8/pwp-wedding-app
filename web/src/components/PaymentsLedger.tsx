@@ -21,7 +21,7 @@ export function PaymentsLedger({ topics = [], vendors = [] }: { topics?: { id: s
   async function load() {
     const { data } = await supabase
       .from('payments')
-      .select('id, paid_on, payee, amount, method, reference, purpose, verification, verification_note, topic_id, paridhi_amount, vendor_id')
+      .select('id, paid_on, payee, amount, method, reference, purpose, verification, verification_note, topic_id, paridhi_amount, paridhi_plan, vendor_id')
       .order('paid_on', { ascending: false });
     setRows((data ?? []) as Payment[]);
   }

@@ -81,7 +81,7 @@ function PaymentLine({
             </Text>
           )}
         </div>
-        {isUnlocked && !p.inflow && (
+        {isUnlocked && !p.inflow && !p.repayment && (
           <>
             {p.amount === 0 ? (
               <Button size="compact-xs" variant="light" onClick={() => onSettle(p)}>

@@ -2,6 +2,16 @@
 
 Every version of the planner, newest first. This file is generated from `web/src/data/releases.json`; edit that file and run `npm run changelog`. The same list shows in the app under Activity, What's new.
 
+## 1.28 - 2026-12-01: Paridhi's repayments in the cash plan
+
+**New**
+
+- A payment in the ledger can hold Paridhi's instalments: the dates she pays Pranjal back her share. Pranjal's month-by-month plan counts them as money coming in ("Paridhi repays …"), and Paridhi's plan lists them as hers to pay. Instalments on or before the date of the funds figure are taken as already in the funds.
+
+**Improved**
+
+- Marking a scheduled payment paid carries its instalments over to the payment, and a part payment splits them: the payment takes the earliest ones and the line keeps the rest. Before, a part payment of a line with instalments could fail with "schedule not updated".
+
 ## 1.27 - 2026-12-01: List view in My feed
 
 **New**

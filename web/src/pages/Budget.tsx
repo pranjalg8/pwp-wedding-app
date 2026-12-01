@@ -27,7 +27,7 @@ import { useBudgetPlan } from '../hooks/useBudgetPlan';
 import { usePlanFacts } from '../hooks/usePlanFacts';
 import { useEditMode } from '../hooks/useEditMode';
 import { SideBySide } from '../components/SideBySide';
-import { afterPartPayment, SCOPE_LABEL, SIDE_LABEL, buildAreas, buildPlan, filterScope, forSide, scheduleForSide, settingsForSide, sum, withFullFunds, type Plan, type Scheduled, type Scope, type Side } from '../lib/budgetPlan';
+import { afterPartPayment, SCOPE_LABEL, SIDE_LABEL, buildAreas, buildPlan, filterScope, forSide, repaymentsForSide, scheduleForSide, settingsForSide, sum, withFullFunds, type Plan, type Scheduled, type Scope, type Side } from '../lib/budgetPlan';
 import { KIND_LABEL, STATUS_COLOR, STATUS_LABEL, formatAsOf, formatInr } from '../lib/topicMeta';
 import { EmptyState } from '../components/EmptyState';
 
@@ -154,13 +154,20 @@ export function Budget() {
   // One plan per side, so the table can show all three and the sections below follow the toggles. The scope decides which
   // payments are listed and totalled; the funds picture always counts everything, because the money is one pool.
   const plans = useMemo(() => {
+    // Paridhi paying back payments already made: money coming in for Pranjal, money still to pay for her.
+    const since = settings?.funds_as_of ?? null;
+    const withBack = (sd: Side, pend: Scheduled[], ledger: typeof paid) => {
+      const back = repaymentsForSide(ledger, sd, since);
+      return sd === 'paridhi' ? { pending: [...pend, ...back] } : { pending: pend, incoming: back };
+    };
     const make = (sd: Side): Plan => {
       const st = settingsForSide(settings, sd);
-      const all = buildPlan({ pending: scheduleForSide(schedule, sd), paid: forSide(paid, sd), settings: st, today, throughMonth });
+      const all = buildPlan({ ...withBack(sd, scheduleForSide(schedule, sd), paid), paid: forSide(paid, sd), settings: st, today, throughMonth });
       if (scope === 'all') return all;
+      const scopedPaid = filterScope(paid, topics, scope);
       const scoped = buildPlan({
-        pending: scheduleForSide(filterScope(schedule, topics, scope), sd),
-        paid: forSide(filterScope(paid, topics, scope), sd),
+        ...withBack(sd, scheduleForSide(filterScope(schedule, topics, scope), sd), scopedPaid),
+        paid: forSide(scopedPaid, sd),
         settings: st,
         today,
         throughMonth,
@@ -427,7 +434,7 @@ export function Budget() {
           payment={null}
           topics={topics}
           vendors={vendors}
-          defaults={{ payee: markPaid.payee, amount: markPaid.amount, purpose: markPaid.note, topic_id: markPaid.topic_id, paridhi_amount: markPaid.paridhi_amount, vendor_id: markPaid.vendor_id }}
+          defaults={{ payee: markPaid.payee, amount: markPaid.amount, purpose: markPaid.note, topic_id: markPaid.topic_id, paridhi_amount: markPaid.paridhi_amount, paridhi_plan: markPaid.paridhi_plan, vendor_id: markPaid.vendor_id }}
           opened
           onClose={() => setMarkPaid(null)}
           onSaved={(id, amount) => afterPaid(markPaid, id, amount)}

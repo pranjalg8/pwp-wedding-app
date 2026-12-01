@@ -28,6 +28,7 @@ export type Scheduled = {
   basis_extra?: number | null;
   sourceId?: string; // the stored payment a derived line comes from
   inflow?: boolean; // money coming back to Pranjal (Paridhi repaying a payment he covered); amount is negative
+  repayment?: boolean; // Paridhi paying back a payment already made (from the ledger), not a line on the schedule
 };
 
 export type BudgetSettings = {
@@ -44,6 +45,8 @@ export type BudgetSettings = {
 export type AreaBudget = { id: string; topic_id: string; allocation: number };
 export type PaidRow = {
   id: string; paid_on: string; amount: number; topic_id: string | null; paridhi_amount: number; payee?: string | null; vendor_id?: string | null;
+  // When Paridhi pays Pranjal back her share of a payment he made. Any part of her share not listed is taken as settled.
+  paridhi_plan?: ShareInstalment[];
   // What the budget review reads to check a payment against its receipt.
   item_id?: string | null; method?: string | null; reference?: string | null; purpose?: string | null;
   verification?: 'receipt_checked' | 'chat_only' | null; verification_note?: string | null;
@@ -93,9 +96,18 @@ export function splitByBudget<T extends { in_budget?: boolean }>(rows: T[]) {
 
 // What a part payment leaves on a line. The money paid goes into the adjustment, so quantity x rate still describes
 // the whole job and still adds up to what is left.
-export function afterPartPayment(p: Pick<Scheduled, 'amount' | 'paridhi_amount' | 'adjustment'>, paid: number) {
+// Paridhi's instalments go with her share: the payment takes the earliest ones, the line keeps the rest (never more
+// than her share of what is left, which the database checks).
+export function afterPartPayment(
+  p: Pick<Scheduled, 'amount' | 'paridhi_amount' | 'adjustment'> & { paridhi_plan?: ShareInstalment[] },
+  paid: number,
+): { amount: number; paridhi_amount: number; adjustment: number; paridhi_plan?: ShareInstalment[] } {
   const left = Math.round((p.amount - paid) * 100) / 100;
-  return { amount: left, paridhi_amount: Math.round(p.paridhi_amount * (left / p.amount) * 100) / 100, adjustment: (p.adjustment ?? 0) - paid };
+  const paridhi_amount = Math.round(p.paridhi_amount * (left / p.amount) * 100) / 100;
+  const out = { amount: left, paridhi_amount, adjustment: (p.adjustment ?? 0) - paid };
+  if (!p.paridhi_plan) return out;
+  const [, rest] = takePlan(p.paridhi_plan, p.paridhi_amount - paridhi_amount);
+  return { ...out, paridhi_plan: takePlan(rest, paridhi_amount)[0] };
 }
 
 // What each vendor has been paid and is still owed. Paid comes from the ledger, plus any line closed without a ledger
@@ -155,6 +167,55 @@ export function scheduleForSide(rows: Scheduled[], side: Side): Scheduled[] {
   return out.filter((r) => Math.abs(r.amount) > 0.005);
 }
 
+const paise = (x: number) => Math.round(x * 100) / 100;
+
+// Splits a plan in date order: the earliest instalments up to `upTo` (the one that crosses it is cut in two), and the rest.
+// Used when part of a scheduled payment is paid: the payment takes the first instalments, the line keeps the rest.
+export function takePlan(plan: ShareInstalment[], upTo: number): [ShareInstalment[], ShareInstalment[]] {
+  const taken: ShareInstalment[] = [];
+  const rest: ShareInstalment[] = [];
+  let left = paise(Math.max(0, upTo));
+  for (const i of [...plan].filter((x) => x.amount > 0.005).sort((a, b) => a.on.localeCompare(b.on))) {
+    const take = paise(Math.min(left, i.amount));
+    if (take > 0.005) taken.push({ on: i.on, amount: take });
+    if (i.amount - take > 0.005) rest.push({ on: i.on, amount: paise(i.amount - take) });
+    left = paise(left - take);
+  }
+  return [taken, rest];
+}
+
+// Paridhi paying back her share of payments Pranjal has already made, from the ledger's plans. For Pranjal it is money
+// coming in (negative, inflow); for Paridhi it is money she still has to pay. Together it is a transfer between them, so
+// nothing. Instalments on or before `since` (the date the funds figure was true) are taken as already in the funds.
+export function repaymentsForSide(paid: PaidRow[], side: Side, since: string | null): Scheduled[] {
+  if (side === 'both') return [];
+  const out: Scheduled[] = [];
+  for (const p of paid) {
+    (p.paridhi_plan ?? [])
+      .filter((i) => i.amount > 0.005 && (!since || i.on > since))
+      .forEach((i, k) =>
+        out.push({
+          id: `${p.id}:b${k}`,
+          sourceId: p.id,
+          payee: side === 'pranjal' ? `Paridhi repays: ${p.payee ?? 'payment'}` : `Repay Pranjal: ${p.payee ?? 'payment'}`,
+          amount: side === 'pranjal' ? -i.amount : i.amount,
+          due_date: i.on,
+          topic_id: p.topic_id,
+          note: null,
+          is_estimate: false,
+          status: 'pending',
+          paid_payment_id: p.id,
+          paridhi_amount: side === 'paridhi' ? i.amount : 0,
+          paridhi_due_date: null,
+          paridhi_plan: [],
+          inflow: side === 'pranjal',
+          repayment: true,
+        }),
+      );
+  }
+  return out;
+}
+
 export function settingsForSide(s: BudgetSettings | null, side: Side): BudgetSettings | null {
   if (!s) return s;
   if (side === 'pranjal') return s;
@@ -208,15 +269,21 @@ export type Plan = {
 
 // The month-by-month picture. Funds are a figure as of a date; payments made after that date are taken off it,
 // and the optional monthly addition is added at the start of each month after the as-of month.
-export function buildPlan(opts: { pending: Scheduled[]; paid: PaidRow[]; settings: BudgetSettings | null; today: string; throughMonth: string }): Plan {
+// `incoming` is money expected back (Paridhi repaying payments already made, see repaymentsForSide): it counts in each
+// month's balance but not in what is still to pay. Any that is late is expected this month.
+export function buildPlan(opts: { pending: Scheduled[]; paid: PaidRow[]; settings: BudgetSettings | null; today: string; throughMonth: string; incoming?: Scheduled[] }): Plan {
   const { paid, settings, today, throughMonth } = opts;
-  const pending = opts.pending.filter((p) => p.status === 'pending').sort((a, b) => a.due_date.localeCompare(b.due_date) || a.payee.localeCompare(b.payee));
+  const byDate = (a: Scheduled, b: Scheduled) => a.due_date.localeCompare(b.due_date) || a.payee.localeCompare(b.payee);
+  const pending = opts.pending.filter((p) => p.status === 'pending').sort(byDate);
   const curKey = monthKey(today);
   const overdue = pending.filter((p) => p.due_date < today);
-  const upcoming = pending.filter((p) => p.due_date >= today);
+  const owed = pending.filter((p) => p.due_date >= today);
+  const incoming = (opts.incoming ?? []).filter((p) => p.status === 'pending');
+  const upcoming = [...owed, ...incoming].sort(byDate);
   const overdueTotal = sum(overdue.map((p) => p.amount));
+  const inMonth = (p: Scheduled) => (monthKey(p.due_date) < curKey ? curKey : monthKey(p.due_date));
 
-  const lastDue = upcoming.length ? monthKey(upcoming[upcoming.length - 1].due_date) : curKey;
+  const lastDue = upcoming.length ? inMonth(upcoming[upcoming.length - 1]) : curKey;
   const endKey = [throughMonth, lastDue, curKey].sort().pop() as string;
 
   const fundsSet = settings?.funds_available ?? null;
@@ -226,7 +293,7 @@ export function buildPlan(opts: { pending: Scheduled[]; paid: PaidRow[]; setting
   const months: MonthRow[] = [];
   let cumulative = overdueTotal;
   for (let key = curKey; key <= endKey; key = addMonths(key, 1)) {
-    const items = upcoming.filter((p) => monthKey(p.due_date) === key);
+    const items = upcoming.filter((p) => inMonth(p) === key);
     const due = sum(items.map((p) => p.amount));
     cumulative += due;
     const madeThisMonth = paid.filter((p) => monthKey(p.paid_on) === key);
@@ -244,7 +311,7 @@ export function buildPlan(opts: { pending: Scheduled[]; paid: PaidRow[]; setting
     });
   }
 
-  const pendingTotal = overdueTotal + sum(upcoming.map((p) => p.amount));
+  const pendingTotal = overdueTotal + sum(owed.map((p) => p.amount));
   return {
     overdue,
     overdueTotal,
