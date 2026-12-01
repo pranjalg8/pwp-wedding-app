@@ -1,9 +1,14 @@
 // The checks behind the invite-rsvp function. No imports, so the web test suite can run them.
 
-// Name codes (ASHA472) and the older random codes (K7M2QXAB) both match. Digits are 2-9 only.
-export const CODE = /^[A-Z2-9]{6,12}$/;
+// Name codes (ASHA47283, or the older ASHA472) and the older random codes (K7M2QXAB) both match. Digits are 2-9 only.
+export const CODE = /^[A-Z2-9]{6,14}$/;
 export const PER_IP = 60; // calls an hour
 export const PER_CODE = 20;
+// Misses (a well-formed code that is not a live invite) are counted apart from calls, so a guesser runs out sooner than
+// a guest who mistypes once or twice: per visitor, and per name prefix across all visitors, so spreading the guesses over
+// many addresses does not help. A locked prefix refuses every code that starts with it until the hour is over.
+export const PER_IP_MISS = 10;
+export const PER_PREFIX_MISS = 30;
 export const MAX_PEOPLE = 20;
 
 export const text = (v: unknown, max: number) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
@@ -113,4 +118,29 @@ export function checkReply(
   if (arrive && leave && leave <= arrive) return { error: 'The leaving day has to be after the arriving day.' };
 
   return { reply: { ...base, arrive_on: arrive, leave_on: leave, needs_room: null, room_share: null } };
+}
+
+// The part of a code a guesser has to know: the name before the trailing digits (ASHA47283 -> ASHA). A random code ends
+// in a letter most of the time, so its prefix is the whole code and the lock only ever covers that one guess.
+export const codePrefix = (code: string) => code.replace(/[2-9]+$/, '') || code;
+
+export type CodeLink = { guest_id: string; revoked_at: string | null };
+export type LookupDeps = {
+  peek(bucket: string): Promise<number>; // this hour's count, without adding to it
+  hit(bucket: string): Promise<number>; // add one and return the new count
+  find(code: string): Promise<CodeLink | null>;
+};
+
+// Looks a code up behind the miss limits. 'closed' looks the same to the caller as a closed form; 'too_many' is a 429.
+// Only misses are counted here, and only under the visitor and the prefix, so made-up codes add at most two rows an hour
+// per visitor and per distinct prefix, never one per guess.
+export async function guardedLookup(code: string, ipBucket: string, deps: LookupDeps): Promise<{ link: CodeLink } | 'closed' | 'too_many'> {
+  const prefixBucket = 'miss:' + codePrefix(code);
+  const ipMissBucket = 'ipmiss:' + ipBucket;
+  const [prefixMisses, ipMisses] = await Promise.all([deps.peek(prefixBucket), deps.peek(ipMissBucket)]);
+  if (prefixMisses >= PER_PREFIX_MISS || ipMisses >= PER_IP_MISS) return 'too_many';
+  const link = await deps.find(code);
+  if (link && !link.revoked_at) return { link };
+  const [p, i] = await Promise.all([deps.hit(prefixBucket), deps.hit(ipMissBucket)]);
+  return p >= PER_PREFIX_MISS || i >= PER_IP_MISS ? 'too_many' : 'closed';
 }

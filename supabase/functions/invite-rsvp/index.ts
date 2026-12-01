@@ -12,10 +12,13 @@
 // counts against a per-IP limit and, for a real code, a per-code limit. If the limit cannot be checked the call is
 // refused rather than let through.
 import { createClient } from 'npm:@supabase/supabase-js@2';
-import { CODE, PER_CODE, PER_IP, asksRoom, checkReply, clientIp, isObject, kindOf, roomNights, text } from './rules.ts';
+import { CODE, PER_CODE, PER_IP, asksRoom, checkReply, clientIp, guardedLookup, isObject, kindOf, roomNights, text } from './rules.ts';
 
+// INVITE_ORIGIN is the invite site's address and must be set; there is no wildcard fallback.
+const ORIGIN = Deno.env.get('INVITE_ORIGIN');
 const CORS = {
-  'Access-Control-Allow-Origin': Deno.env.get('INVITE_ORIGIN') || '*',
+  'Access-Control-Allow-Origin': ORIGIN ?? '',
+  'Vary': 'Origin',
   'Access-Control-Allow-Headers': 'content-type',
   'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
 };
@@ -34,6 +37,7 @@ async function sha256Hex(s: string) {
 }
 
 Deno.serve(async (req) => {
+  if (!ORIGIN) return new Response(JSON.stringify({ error: 'not_configured' }), { status: 503, headers: { 'Content-Type': 'application/json' } });
   if (req.method === 'OPTIONS') return new Response(null, { headers: CORS });
   if (req.method !== 'GET' && req.method !== 'POST') return json({ error: 'not_allowed' }, 405);
 
@@ -60,10 +64,29 @@ Deno.serve(async (req) => {
   // Old counters are of no use after the hour they count; clear them now and then.
   if (Math.random() < 0.02) await sb.from('invite_rate').delete().lt('hour', new Date(Date.now() - 2 * 86_400_000).toISOString());
 
-  const code = text(req.method === 'GET' ? new URL(req.url).searchParams.get('code') : body.code, 12).toUpperCase();
+  const code = text(req.method === 'GET' ? new URL(req.url).searchParams.get('code') : body.code, 14).toUpperCase();
   if (!CODE.test(code)) return closed();
-  const { data: link } = await sb.from('invite_codes').select('guest_id, revoked_at').eq('code', code).maybeSingle();
-  if (!link || link.revoked_at) return closed();
+  let looked;
+  try {
+    looked = await guardedLookup(code, ipBucket, {
+      peek: async (bucket) => {
+        const r = await sb.rpc('invite_rate_peek', { p_bucket: bucket });
+        if (r.error) throw r.error;
+        return Number(r.data) || 0;
+      },
+      hit: async (bucket) => {
+        const r = await sb.rpc('invite_rate_hit', { p_bucket: bucket });
+        if (r.error) throw r.error;
+        return Number(r.data);
+      },
+      find: async (c) => (await sb.from('invite_codes').select('guest_id, revoked_at').eq('code', c).maybeSingle()).data,
+    });
+  } catch {
+    return busy(); // the limit cannot be checked: refuse rather than let the guess through
+  }
+  if (looked === 'too_many') return tooMany();
+  if (looked === 'closed') return closed();
+  const link = looked.link;
 
   // Counted only for real codes, so made-up codes cannot fill the table.
   const codeHits = await sb.rpc('invite_rate_hit', { p_bucket: 'code:' + code });

@@ -5,8 +5,11 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { publicSchedule, type FunctionRow, type SiteRow } from './rules.ts';
 
+// INVITE_ORIGIN is the invite site's address and must be set; there is no wildcard fallback.
+const ORIGIN = Deno.env.get('INVITE_ORIGIN');
 const CORS = {
-  'Access-Control-Allow-Origin': Deno.env.get('INVITE_ORIGIN') || '*',
+  'Access-Control-Allow-Origin': ORIGIN ?? '',
+  'Vary': 'Origin',
   'Access-Control-Allow-Headers': 'content-type',
   'Access-Control-Allow-Methods': 'GET, OPTIONS',
 };
@@ -17,6 +20,7 @@ const json = (body: unknown, status = 200, cache = 'no-store') =>
   });
 
 Deno.serve(async (req) => {
+  if (!ORIGIN) return new Response(JSON.stringify({ error: 'not_configured' }), { status: 503, headers: { 'Content-Type': 'application/json' } });
   if (req.method === 'OPTIONS') return new Response(null, { headers: CORS });
   if (req.method !== 'GET') return json({ error: 'not_allowed' }, 405);
 
