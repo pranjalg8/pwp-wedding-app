@@ -166,3 +166,30 @@ export async function applyAction(card: FeedCard, action: FeedAction, prevStatus
   if (e2) throw e2;
   return { status, snooze_until };
 }
+
+export type FeedGroup = { domain: string; chats: { chat: string; cards: FeedCard[] }[]; count: number };
+
+// The list view: cards matching a search, grouped by domain and then by chat, biggest groups first,
+// most urgent card first inside each chat.
+export function groupCards(cards: FeedCard[], query = '', kinds: FeedKind[] | null = null): FeedGroup[] {
+  const q = query.trim().toLowerCase();
+  const hit = (c: FeedCard) =>
+    (!kinds || kinds.includes(c.kind)) &&
+    (!q || [c.title, c.body, c.chat_name].some((s) => s?.toLowerCase().includes(q)));
+  const byDomain = new Map<string, Map<string, FeedCard[]>>();
+  for (const c of cards) {
+    if (!hit(c)) continue;
+    const d = c.domain ?? 'other';
+    const chat = c.chat_name ?? 'Unknown chat';
+    const chats = byDomain.get(d) ?? new Map<string, FeedCard[]>();
+    chats.set(chat, [...(chats.get(chat) ?? []), c]);
+    byDomain.set(d, chats);
+  }
+  const groups = [...byDomain.entries()].map(([domain, chats]) => {
+    const list = [...chats.entries()]
+      .map(([chat, cs]) => ({ chat, cards: [...cs].sort((a, b) => b.score - a.score) }))
+      .sort((a, b) => b.cards.length - a.cards.length || b.cards[0].score - a.cards[0].score);
+    return { domain, chats: list, count: list.reduce((n, x) => n + x.cards.length, 0) };
+  });
+  return groups.sort((a, b) => b.count - a.count);
+}
