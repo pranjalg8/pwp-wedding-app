@@ -1,0 +1,15 @@
+# Used only by `supabase start` / `supabase test db` (CI and local checks). The hosted project is not linked here.
+project_id = "pwp-wedding-app"
+
+[api]
+enabled = true
+port = 54321
+schemas = ["public", "graphql_public"]
+
+[db]
+port = 54322
+major_version = 17
+
+[db.seed]
+enabled = true
+sql_paths = ["./seed.sql"]
