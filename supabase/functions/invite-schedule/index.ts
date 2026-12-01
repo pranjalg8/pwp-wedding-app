@@ -1,6 +1,7 @@
 // Public, read-only schedule for the invite site: the guest functions with their day, part of the day, time (once
 // switched on), venue, short line and dress code. No login and no code; the answer is the same for everyone and
-// holds nothing the invite does not already show. Family-only functions, notes and statuses never leave the planner.
+// holds nothing the invite does not already show. Family-only functions, notes and statuses never leave the planner,
+// and only the days on the printed cards are listed: other days go only to households invited to them (invite-rsvp).
 //   GET -> { days: [{ date, functions: [{ key, name, part, time, start, end, venue, blurb, dress }] }] }
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { publicSchedule, type FunctionRow, type SiteRow } from './rules.ts';
