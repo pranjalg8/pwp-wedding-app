@@ -30,6 +30,17 @@ jobs:
       - uses: supabase/setup-cli@v1
         with:
           version: latest
+      # A few old migration numbers are shared by two files (0018, 0019, 0021, 0044), which the Supabase CLI refuses
+      # to apply. Give this runner's copy unique, still-ordered versions; the files in the repo are not changed.
+      - name: Give migrations unique versions (runner copy only)
+        working-directory: supabase/migrations
+        run: |
+          i=0
+          for f in $(ls [0-9]*.sql | LC_ALL=C sort); do
+            i=$((i+1))
+            mv "$f" "$(printf '%014d' "$i")_${f#*_}"
+          done
+          ls | head -3
       # The auth and storage services stay on: they create the auth and storage schemas the migrations refer to.
       - name: Start local Supabase (migrations and seed are applied on start)
         run: supabase start -x studio,imgproxy,edge-runtime,logflare,vector,mailpit,supavisor
