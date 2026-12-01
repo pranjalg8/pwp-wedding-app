@@ -16,3 +16,10 @@ The CI job `Database access tests` (`.github/workflows/rls-tests.yml`) starts a 
 runs the pgTAP tests in `supabase/tests/database`. It also fails on a reused migration number, apart from the pairs listed
 above (`0018`, `0019`, `0021`, `0044`). A new table needs row level security; a table the family role may write to must be
 added to `family_tables()` in `20_every_table.test.sql`.
+
+## Rules for new migrations
+
+- **Never put a literal email address, phone number or name in a migration.** The repo is public. Look people up by
+  role or id instead, for example `where role = 'owner'` or `where id = <uuid from auth.users>`, or take the value from
+  a parameter or a table that is filled in outside git.
+- Migrations 0009, 0013 and 0014 pre-date this rule and are the only exceptions the private-data guard allows.
