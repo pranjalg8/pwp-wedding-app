@@ -38,7 +38,7 @@ jobs:
           i=0
           for f in $(ls [0-9]*.sql | LC_ALL=C sort); do
             i=$((i+1))
-            mv "$f" "$(printf '%014d' "$i")_${f#*_}"
+            mv "$f" "$(printf '%014d' "$i")_$f"
           done
           ls | head -3
       # The auth and storage services stay on: they create the auth and storage schemas the migrations refer to.
