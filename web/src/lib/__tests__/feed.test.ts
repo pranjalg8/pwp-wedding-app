@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 // feed.ts imports the Supabase client, which needs env vars CI doesn't have; these tests are pure helpers.
 vi.mock('../supabase', () => ({ supabase: {} }));
-import { daysUntil, dueLabel, isLive, nextQuietSlot, type FeedCard } from '../feed';
+import { daysUntil, dueLabel, groupCards, isLive, nextQuietSlot, type FeedCard } from '../feed';
 
 const at = (h: number, m = 0) => new Date(2026, 10, 23, h, m);
 
@@ -36,5 +36,29 @@ describe('isLive', () => {
   it('hides done and waiting cards', () => {
     expect(isLive({ ...base, status: 'done' })).toBe(false);
     expect(isLive({ ...base, status: 'waiting' })).toBe(false);
+  });
+});
+
+describe('groupCards', () => {
+  const card = (id: string, domain: string | null, chat: string, kind: FeedCard['kind'], score: number, title = id) =>
+    ({ id, domain, chat_name: chat, kind, score, title, body: null }) as FeedCard;
+  const cards = [
+    card('a', 'other', 'Flat', 'todo', 5),
+    card('b', 'other', 'Flat', 'todo', 9, 'Fix the tap'),
+    card('c', 'other', 'Work', 'question', 3),
+    card('d', 'fam', 'Fam', 'todo', 7),
+    card('e', null, 'Misc', 'date', 1),
+  ];
+
+  it('groups by domain then chat, biggest first, most urgent first', () => {
+    const g = groupCards(cards);
+    expect(g.map((x) => [x.domain, x.count])).toEqual([['other', 4], ['fam', 1]]);
+    expect(g[0].chats.map((c) => c.chat)).toEqual(['Flat', 'Work', 'Misc']);
+    expect(g[0].chats[0].cards.map((c) => c.id)).toEqual(['b', 'a']);
+  });
+  it('filters by kind and search text', () => {
+    expect(groupCards(cards, '', ['todo']).reduce((n, x) => n + x.count, 0)).toBe(3);
+    expect(groupCards(cards, 'TAP').flatMap((x) => x.chats.flatMap((c) => c.cards.map((k) => k.id)))).toEqual(['b']);
+    expect(groupCards(cards, 'work').map((x) => x.domain)).toEqual(['other']);
   });
 });

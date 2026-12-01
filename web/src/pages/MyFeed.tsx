@@ -4,6 +4,7 @@ import { Badge, Button, Card, Chip, Group, Loader, Paper, SegmentedControl, Stac
 import { notifications } from '@mantine/notifications';
 import { PageHeader } from '../components/PageHeader';
 import { FeedDeck } from '../components/FeedDeck';
+import { FeedList } from '../components/FeedList';
 import { useProfile } from '../hooks/useProfile';
 import {
   ACTION_LABEL,
@@ -25,6 +26,16 @@ import {
 
 type Undo = { card: FeedCard; action: FeedAction };
 type Shelf = 'focus' | 'waiting' | 'snoozed';
+type View = 'swipe' | 'list';
+
+const VIEW_KEY = 'myfeed.view';
+function savedView(): View {
+  try {
+    return localStorage.getItem(VIEW_KEY) === 'list' ? 'list' : 'swipe';
+  } catch {
+    return 'swipe';
+  }
+}
 
 const SHELF_LABEL: Record<Shelf, string> = { focus: 'Focus', waiting: 'Waiting', snoozed: 'Later' };
 
@@ -78,6 +89,16 @@ export function MyFeed() {
   const [stats, setStats] = useState({ today: 0, streak: 0 });
   const [shelf, setShelf] = useState<Shelf>('focus');
   const [now, setNow] = useState(() => Date.now());
+  const [view, setViewState] = useState<View>(savedView);
+
+  function setView(v: View) {
+    setViewState(v);
+    try {
+      localStorage.setItem(VIEW_KEY, v);
+    } catch {
+      // per-device convenience only
+    }
+  }
 
   const refresh = useCallback(async () => {
     try {
@@ -158,6 +179,15 @@ export function MyFeed() {
     notifications.show({ message: ACTION_LABEL.drop, autoClose: 1200, withCloseButton: false });
   }
 
+  function onListAct(card: FeedCard, action: FeedAction) {
+    void act(card, action);
+    notifications.show({
+      message: action === 'snooze' ? `Back ${slotLabel(nextQuietSlot())}` : ACTION_LABEL[action],
+      autoClose: 1200,
+      withCloseButton: false,
+    });
+  }
+
   function onUndo() {
     const last = undo[undo.length - 1];
     if (!last) return;
@@ -207,6 +237,15 @@ export function MyFeed() {
         </Text>
       </Group>
 
+      <SegmentedControl
+        value={view}
+        onChange={(v) => setView(v as View)}
+        data={[
+          { value: 'swipe', label: 'Swipe' },
+          { value: 'list', label: 'List' },
+        ]}
+      />
+
       <Chip.Group value={domain} onChange={(v) => setDomain(v as string)}>
         <Group gap={6}>
           <Chip value="all" size="xs">
@@ -220,7 +259,9 @@ export function MyFeed() {
         </Group>
       </Chip.Group>
 
-      {live.length > 0 ? (
+      {view === 'list' && live.length > 0 ? (
+        <FeedList cards={live} onAct={onListAct} />
+      ) : live.length > 0 ? (
         <FeedDeck cards={live} canUndo={undo.length > 0} onSwipe={onSwipe} onUndo={onUndo} onDrop={onDrop} />
       ) : (
         <Paper withBorder p="xl" ta="center" radius="lg">

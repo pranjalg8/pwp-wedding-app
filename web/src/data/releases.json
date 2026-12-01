@@ -1,5 +1,16 @@
 [
   {
+    "version": "1.27",
+    "date": "2026-12-01",
+    "title": "List view in My feed",
+    "items": [
+      {
+        "kind": "new",
+        "text": "My feed has a List view next to Swipe: every open card on one screen, grouped by area and then by chat, with a search box and a To-dos / Everything filter. Tick a row to mark it done, or use its menu for Later, Focus time, Waiting or Drop. The app remembers which view you used last on each device."
+      }
+    ]
+  },
+  {
     "version": "1.26",
     "date": "2026-11-29",
     "title": "Exact map pins for venues",

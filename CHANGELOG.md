@@ -2,6 +2,12 @@
 
 Every version of the planner, newest first. This file is generated from `web/src/data/releases.json`; edit that file and run `npm run changelog`. The same list shows in the app under Activity, What's new.
 
+## 1.27 - 2026-12-01: List view in My feed
+
+**New**
+
+- My feed has a List view next to Swipe: every open card on one screen, grouped by area and then by chat, with a search box and a To-dos / Everything filter. Tick a row to mark it done, or use its menu for Later, Focus time, Waiting or Drop. The app remembers which view you used last on each device.
+
 ## 1.26 - 2026-11-29: Exact map pins for venues
 
 **Fixed**
