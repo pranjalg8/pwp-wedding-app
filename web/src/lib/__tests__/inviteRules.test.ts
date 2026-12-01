@@ -26,6 +26,20 @@ describe('checkReply', () => {
     });
   });
 
+  it('lets an off-card day (13 Feb) be left out, but checks it when it is sent', () => {
+    const three = ['2027-02-13', ...DAYS];
+    const left = checkReply(form(), three);
+    expect('reply' in left && Object.keys(left.reply.answers)).toEqual(DAYS);
+    const sent = checkReply(form({ days: { ...form().days, '2027-02-13': { answer: 'maybe', people: 2 } } }), three);
+    expect('reply' in sent && sent.reply.answers['2027-02-13']).toEqual({ answer: 'maybe', people: 2 });
+    expect(checkReply(form({ days: { ...form().days, '2027-02-13': { answer: 'yes', people: 0 } } }), three)).toHaveProperty('error');
+    expect(checkReply(form({ days: { '2027-02-13': { answer: 'yes', people: 2 } } }), three)).toHaveProperty('error');
+  });
+
+  it('asks an off-card day when it is the only day invited', () => {
+    expect(checkReply(form({ days: {} }), ['2027-02-13'])).toHaveProperty('error');
+  });
+
   it('keeps only the days the household is invited to', () => {
     const out = checkReply(form(), ['2027-02-15']);
     expect('reply' in out && Object.keys(out.reply.answers)).toEqual(['2027-02-15']);

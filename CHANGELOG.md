@@ -2,6 +2,12 @@
 
 Every version of the planner, newest first. This file is generated from `web/src/data/releases.json`; edit that file and run `npm run changelog`. The same list shows in the app under Activity, What's new.
 
+## 1.29 - 2026-12-01: 13 Feb on chosen invites
+
+**New**
+
+- A guest function on a day that is not on the printed cards, such as the 13 Feb puja at Shri Kanth, now shows on the invite site only for the households you invite to that day (Guests, tick 13 Feb). Their personal link shows the day in the programme with its map link and asks whether they are coming. The public schedule and everyone else's links still show only 14 and 15 Feb.
+
 ## 1.27 - 2026-12-01: List view in My feed
 
 **New**
