@@ -1,0 +1,24 @@
+name: Private-data guard
+
+# The repo is public. Fails a pull request that adds guest-list files, env files, spreadsheets/CSV/PDF/dumps,
+# or text that looks like a key, token, phone number or email address. Runs on every PR (no path filter).
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  guard:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Scan what this PR adds
+        run: node tools/guard/scan.mjs --diff "origin/${{ github.base_ref }}"
+      - name: Scan the whole tree
+        run: node tools/guard/scan.mjs --tree

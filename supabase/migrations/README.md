@@ -11,3 +11,10 @@ to `0021` are older pairs), and never edit a migration that has been applied: wr
 Older tables no longer read or written by the app, safe to drop later: `guest_invites` (replaced by `guest_rsvps` in
 `0030`) and the unused `status` and `persons_attending` columns it carried, and `guest_stays` (rooms per place,
 replaced by the room board's `room_stays` in `0040`; empty since).
+
+## Rules for new migrations
+
+- **Never put a literal email address, phone number or name in a migration.** The repo is public. Look people up by
+  role or id instead, for example `where role = 'owner'` or `where id = <uuid from auth.users>`, or take the value from
+  a parameter or a table that is filled in outside git.
+- Migrations 0009, 0013 and 0014 pre-date this rule and are the only exceptions the private-data guard allows.

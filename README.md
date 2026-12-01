@@ -83,6 +83,15 @@ cp com.pranjal.pwpsync.plist.example ~/Library/LaunchAgents/com.pranjal.pwpsync.
 launchctl load ~/Library/LaunchAgents/com.pranjal.pwpsync.plist
 ```
 
+## Keeping private data out of the repo
+
+The repo is public, so a guard stops personal data and secrets from being committed.
+- `.gitignore` covers `.env*` (except `.env.example`), `guest-list/`, and `*.xlsx`, `*.xls`, `*.csv`, `*.pdf`, `*.dump*` (except under `web/public/`).
+- `tools/guard/scan.mjs` fails on files like those, and on added text that looks like a JWT, an API key, a phone number or an email address. The **Private-data guard** workflow runs it on every pull request. Mark a genuine false positive with `guard:ignore` in a comment on that line.
+- **Optional pre-commit hook** that runs the same scan on staged changes: `git config core.hooksPath .githooks` (once per clone). Run `node tools/guard/scan.mjs --tree` to scan everything tracked.
+- Migrations look users up by role or id, never by a literal email address. See `supabase/migrations/README.md`.
+- If personal details ever reach git history, see `docs/purging-history.md`.
+
 ## Repo layout
 ```
 web/        React + Vite + Mantine SPA (the deployed app)
