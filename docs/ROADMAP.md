@@ -75,5 +75,4 @@ Left for you (blocked from here):
 
 - Real sending: add the Vault secret `service_role_key`, and the function secrets `CORE_PUBSUB_URL`,
   `CORE_SVC_USERNAME` and `CORE_SVC_PASSWORD` (see the top of `send-notifications/index.ts`).
-- Drop the empty `guest_invites` and `guest_stays` tables (the drop was declined at the permission prompt).
 - Delete the retired `gemini-ping` function in the dashboard (Edge Functions).
