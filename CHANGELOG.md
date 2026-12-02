@@ -2,6 +2,18 @@
 
 Every version of the planner, newest first. This file is generated from `web/src/data/releases.json`; edit that file and run `npm run changelog`. The same list shows in the app under Activity, What's new.
 
+## 1.30 - 2026-12-02: Papa's room plan
+
+**New**
+
+- Guests, Rooms has a new Papa's plan view: his room allocation of 24 Nov night by night, with the rooms his plan uses at Shri Kanth and Royal Pepper against the rooms booked, and which households are where on a night. It shows 4 rooms over at Shri Kanth on 13 Feb. It is for reading only and does not place anyone on the room board.
+
+## 1.30 - 2026-12-02: Papa's room plan
+
+**New**
+
+- Guests, Rooms has a new Papa's plan view: his room allocation of 24 Nov night by night, with the rooms his plan uses at Shri Kanth and Royal Pepper against the rooms booked, and which households are where on a night. It shows 4 rooms over at Shri Kanth on 13 Feb. It is for reading only and does not place anyone on the room board.
+
 ## 1.29 - 2026-12-01: 13 Feb on chosen invites
 
 **New**
