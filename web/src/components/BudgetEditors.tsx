@@ -3,7 +3,7 @@ import { Button, Checkbox, Group, Modal, NumberInput, ScrollArea, Select, Stack,
 import { supabase } from '../lib/supabase';
 import { useProfile } from '../hooks/useProfile';
 import type { AreaBudget, BudgetSettings, Scheduled, ShareInstalment, TopicRef, Vendor } from '../lib/budgetPlan';
-import { lineAmount, shortDate } from '../lib/budgetPlan';
+import { lineAmount } from '../lib/budgetPlan';
 import { confirmDanger } from '../lib/confirm';
 
 const NEW = '__new__';
@@ -172,7 +172,7 @@ export function ScheduleEditor({
               Paridhi's instalments
             </Text>
             <Text size="xs" c="dimmed">
-              Dates she pays her share on. Whatever is not listed falls on the due date. If she pays after the due date, Pranjal covers it until then and
+              Dates she pays her share on. Whatever is not listed is paid by Pranjal and collected from her with no set date. If she pays after the due date, Pranjal covers it until then and
               his plan shows her paying back.
             </Text>
             {plan.map((i, idx) => (
@@ -226,7 +226,7 @@ export function ScheduleEditor({
               </Text>
             ) : paridhiNum - planSum > 0.005 ? (
               <Text size="xs" c="dimmed">
-                ₹{(paridhiNum - planSum).toLocaleString('en-IN')} still falls on {due ? shortDate(due) : 'the due date'}.
+                ₹{(paridhiNum - planSum).toLocaleString('en-IN')} has no date: Pranjal pays it and collects it later.
               </Text>
             ) : null}
           </Stack>
