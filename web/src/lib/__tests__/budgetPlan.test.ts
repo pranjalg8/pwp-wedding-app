@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildAreas, buildPlan, filterScope, forSide, paridhiParts, scheduleForSide, shareOf, topUps, withFullFunds, type BudgetSettings } from '../budgetPlan';
+import { buildAreas, buildPlan, filterScope, forSide, paridhiParts, scheduleForSide, shareOf, toCollect, topUps, withFullFunds, type BudgetSettings } from '../budgetPlan';
 import { line } from './fixtures';
 
 const settings = (over: Partial<BudgetSettings> = {}): BudgetSettings => ({
@@ -49,6 +49,25 @@ describe('Paridhi instalments', () => {
       ['2026-12-15', 40_000],
       ['2027-03-01', 60_000],
     ]);
+  });
+});
+
+describe('a share with no date (collected ad hoc)', () => {
+  const rows = [line({ id: 'sai', amount: 127_025, due_date: '2027-01-15', paridhi_amount: 73_080 })];
+
+  it('has Pranjal pay the whole bill, with no repayment expected, while his cost stays his share', () => {
+    const pending = scheduleForSide(rows, 'pranjal');
+    expect(pending.map((r) => [r.amount, !!r.inflow])).toEqual([[127_025, false]]);
+    const plan = buildPlan({ pending, paid: [], settings: settings(), today: '2026-12-02', throughMonth: '2027-02', collect: toCollect(rows, 'pranjal') });
+    expect(plan.pendingTotal).toBe(127_025 - 73_080);
+    expect(plan.months.find((m) => m.key === '2027-01')!.due).toBe(127_025);
+  });
+
+  it('takes the full amount of a payment off his funds', () => {
+    const paid = [{ id: 'p', paid_on: '2026-11-21', amount: 30_000, topic_id: null, paridhi_amount: 10_000 }];
+    const plan = buildPlan({ pending: [], paid: forSide(paid, 'pranjal'), cashPaid: paid, settings: settings(), today: '2026-12-02', throughMonth: '2027-02' });
+    expect(plan.fundsNow).toBe(100_000 - 30_000);
+    expect(plan.paidTotal).toBe(20_000);
   });
 });
 

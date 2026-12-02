@@ -27,7 +27,7 @@ import { useBudgetPlan } from '../hooks/useBudgetPlan';
 import { usePlanFacts } from '../hooks/usePlanFacts';
 import { useEditMode } from '../hooks/useEditMode';
 import { SideBySide } from '../components/SideBySide';
-import { afterPartPayment, SCOPE_LABEL, SIDE_LABEL, buildAreas, buildPlan, filterScope, forSide, scheduleForSide, settingsForSide, sum, withFullFunds, type Plan, type Scheduled, type Scope, type Side } from '../lib/budgetPlan';
+import { afterPartPayment, SCOPE_LABEL, SIDE_LABEL, buildAreas, buildPlan, filterScope, forSide, scheduleForSide, settingsForSide, sum, toCollect, withFullFunds, type Plan, type Scheduled, type Scope, type Side } from '../lib/budgetPlan';
 import { KIND_LABEL, STATUS_COLOR, STATUS_LABEL, formatAsOf, formatInr } from '../lib/topicMeta';
 import { EmptyState } from '../components/EmptyState';
 
@@ -156,11 +156,12 @@ export function Budget() {
   const plans = useMemo(() => {
     const make = (sd: Side): Plan => {
       const st = settingsForSide(settings, sd);
-      const all = buildPlan({ pending: scheduleForSide(schedule, sd), paid: forSide(paid, sd), settings: st, today, throughMonth });
+      const all = buildPlan({ pending: scheduleForSide(schedule, sd), paid: forSide(paid, sd), collect: toCollect(schedule, sd), cashPaid: sd === 'pranjal' ? paid : undefined, settings: st, today, throughMonth });
       if (scope === 'all') return all;
       const scoped = buildPlan({
         pending: scheduleForSide(filterScope(schedule, topics, scope), sd),
         paid: forSide(filterScope(paid, topics, scope), sd),
+        collect: toCollect(filterScope(schedule, topics, scope), sd),
         settings: st,
         today,
         throughMonth,
@@ -174,7 +175,7 @@ export function Budget() {
   const reviewInput: ReviewInput = useMemo(() => {
     const st = settingsForSide(settings, 'pranjal');
     const allBoth = buildPlan({ pending: schedule, paid, settings: settingsForSide(settings, 'both'), today, throughMonth });
-    const allPranjal = buildPlan({ pending: scheduleForSide(schedule, 'pranjal'), paid: forSide(paid, 'pranjal'), settings: st, today, throughMonth });
+    const allPranjal = buildPlan({ pending: scheduleForSide(schedule, 'pranjal'), paid: forSide(paid, 'pranjal'), collect: toCollect(schedule, 'pranjal'), cashPaid: paid, settings: st, today, throughMonth });
     return {
       today,
       schedule: [...schedule, ...outside],
