@@ -2,6 +2,12 @@
 
 Every version of the planner, newest first. This file is generated from `web/src/data/releases.json`; edit that file and run `npm run changelog`. The same list shows in the app under Activity, What's new.
 
+## 1.31 - 2026-12-02: Paridhi's share collected ad hoc
+
+**Improved**
+
+- When Paridhi's share of a payment has no dates, Pranjal's month-by-month plan now counts the whole bill as paid by him, with no date for it coming back. Payments made come off his funds in full. His budget totals still count only his own share.
+
 ## 1.30 - 2026-12-02: Papa's room plan
 
 **New**

@@ -1,5 +1,16 @@
 [
   {
+    "version": "1.31",
+    "date": "2026-12-02",
+    "title": "Paridhi's share collected ad hoc",
+    "items": [
+      {
+        "kind": "improved",
+        "text": "When Paridhi's share of a payment has no dates, Pranjal's month-by-month plan now counts the whole bill as paid by him, with no date for it coming back. Payments made come off his funds in full. His budget totals still count only his own share."
+      }
+    ]
+  },
+  {
     "version": "1.30",
     "date": "2026-12-02",
     "title": "Papa's room plan",

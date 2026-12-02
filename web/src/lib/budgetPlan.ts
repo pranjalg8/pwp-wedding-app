@@ -134,6 +134,18 @@ export function paridhiParts(r: Scheduled): ShareInstalment[] {
   return left > 0.005 ? [...plan, { on: r.paridhi_due_date ?? r.due_date, amount: left }] : plan;
 }
 
+// The part of Paridhi's share with no date at all. Pranjal pays it to the vendor and collects it from her ad hoc, so his
+// cash plan counts no date for it coming back.
+export function undatedShare(r: Pick<Scheduled, 'paridhi_amount' | 'paridhi_due_date' | 'paridhi_plan'>): number {
+  if (r.paridhi_due_date) return 0;
+  const left = r.paridhi_amount - sum((r.paridhi_plan ?? []).map((i) => i.amount));
+  return left > 0.005 ? Math.round(left * 100) / 100 : 0;
+}
+
+// What Paridhi will owe Pranjal, with no date, once he has paid everything pending.
+export const toCollect = (rows: Scheduled[], side: Side) =>
+  side === 'pranjal' ? sum(rows.filter((r) => r.status === 'pending').map(undatedShare)) : 0;
+
 // The schedule as one side sees it. Paridhi's share counts on her own dates. Any part of it that falls after the
 // vendor's due date is covered by Pranjal on the due date and shown coming back as a negative line on her date, so
 // his month-by-month balance follows his real cash.
@@ -146,7 +158,7 @@ export function scheduleForSide(rows: Scheduled[], side: Side): Scheduled[] {
       parts.forEach((x, i) => out.push({ ...r, id: `${r.id}:p${i}`, sourceId: r.id, amount: x.amount, due_date: x.on }));
       continue;
     }
-    const direct = sum(parts.filter((x) => x.on <= r.due_date).map((x) => x.amount));
+    const direct = sum(parts.filter((x) => x.on <= r.due_date).map((x) => x.amount)) - undatedShare(r);
     out.push({ ...r, sourceId: r.id, amount: r.amount - direct });
     parts
       .filter((x) => x.on > r.due_date)
@@ -208,7 +220,9 @@ export type Plan = {
 
 // The month-by-month picture. Funds are a figure as of a date; payments made after that date are taken off it,
 // and the optional monthly addition is added at the start of each month after the as-of month.
-export function buildPlan(opts: { pending: Scheduled[]; paid: PaidRow[]; settings: BudgetSettings | null; today: string; throughMonth: string }): Plan {
+// `collect` (see toCollect) is paid out in the months but is not Pranjal's cost, so it is left out of pendingTotal.
+// `cashPaid` is the ledger as money left the funds, when that differs from the side's own share in `paid`.
+export function buildPlan(opts: { pending: Scheduled[]; paid: PaidRow[]; settings: BudgetSettings | null; today: string; throughMonth: string; collect?: number; cashPaid?: PaidRow[] }): Plan {
   const { paid, settings, today, throughMonth } = opts;
   const pending = opts.pending.filter((p) => p.status === 'pending').sort((a, b) => a.due_date.localeCompare(b.due_date) || a.payee.localeCompare(b.payee));
   const curKey = monthKey(today);
@@ -221,7 +235,7 @@ export function buildPlan(opts: { pending: Scheduled[]; paid: PaidRow[]; setting
 
   const fundsSet = settings?.funds_available ?? null;
   const asOf = settings?.funds_as_of ?? today;
-  const fundsNow = fundsSet === null ? null : fundsSet - sum(paid.filter((p) => p.paid_on > asOf).map((p) => p.amount));
+  const fundsNow = fundsSet === null ? null : fundsSet - sum((opts.cashPaid ?? paid).filter((p) => p.paid_on > asOf).map((p) => p.amount));
 
   const months: MonthRow[] = [];
   let cumulative = overdueTotal;
@@ -244,7 +258,7 @@ export function buildPlan(opts: { pending: Scheduled[]; paid: PaidRow[]; setting
     });
   }
 
-  const pendingTotal = overdueTotal + sum(upcoming.map((p) => p.amount));
+  const pendingTotal = overdueTotal + sum(upcoming.map((p) => p.amount)) - (opts.collect ?? 0);
   return {
     overdue,
     overdueTotal,
