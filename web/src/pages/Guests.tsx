@@ -15,6 +15,7 @@ import { UndoMessage } from '../components/UndoMessage';
 import { RoomCeiling } from '../components/RoomCeiling';
 import { RoomForecast } from '../components/RoomForecast';
 import { RoomBoard } from '../components/RoomBoard';
+import { PapaAllocation } from '../components/PapaAllocation';
 import { RoomingList } from '../components/RoomingList';
 import { useRoomBoard } from '../hooks/useRoomBoard';
 import { useInviteReplies } from '../hooks/useInviteReplies';
@@ -71,7 +72,7 @@ export function Guests() {
   const inviteReplies = useInviteReplies();
   const inviteSends = useInviteSends();
   const repliesToReview = useMemo(() => latestNew(inviteReplies.replies).length, [inviteReplies.replies]);
-  const roomsView = (['plan', 'board', 'list'] as const).find((v) => v === params.get('view')) ?? 'plan';
+  const roomsView = (['plan', 'board', 'list', 'papa'] as const).find((v) => v === params.get('view')) ?? 'plan';
   const days = useMemo(() => daysFromFunctions(fnRows), [fnRows]);
 
   async function loadFunctions(isActive: () => boolean = () => true) {
@@ -497,6 +498,7 @@ export function Guests() {
                   { value: 'plan', label: 'How many rooms' },
                   { value: 'board', label: 'Room board' },
                   { value: 'list', label: 'Rooming list' },
+                  { value: 'papa', label: "Papa's plan" },
                 ]}
               />
               {roomsView === 'plan' && (
@@ -508,6 +510,7 @@ export function Guests() {
               {roomsView === 'board' && (
                 <RoomBoard guests={guests} invites={invites} sites={sites} nights={nights} rooms={stayRooms} roomStays={roomStays} reload={reloadRoomBoard} />
               )}
+              {roomsView === 'papa' && <PapaAllocation guests={guests} sites={sites} nights={nights} />}
               {roomsView === 'list' && <RoomingList guests={guests} invites={invites} sites={sites} nights={nights} rooms={stayRooms} roomStays={roomStays} />}
             </Stack>
           )}
