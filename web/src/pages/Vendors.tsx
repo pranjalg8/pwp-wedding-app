@@ -59,7 +59,7 @@ export function Vendors() {
       <VendorTotals />
       {Object.entries(groups).map(([key, g]) => (
       <Stack key={key} gap="sm">
-      <Text fw={700} c="dimmed" tt="uppercase" size="sm">{g.label}</Text>
+      <Text fw={600} c="dimmed" size="sm">{g.label}</Text>
       <SimpleGrid cols={{ base: 1, sm: 2, md: 3 }} spacing="md">
         {g.rows.map((r) => {
           const phone = metaString(r.metadata, 'phone');
@@ -129,7 +129,7 @@ export function Vendors() {
       {!loaded && !loadError && <PageSkeleton cards={3} />}
       {loaded && !loadError && rows.length === 0 && (
         <EmptyState
-          emoji="🤝"
+          icon="vendors"
           title="No vendors added yet"
           hint="Add a vendor as an item on an area's page and it will show up here with its contact details."
           action={

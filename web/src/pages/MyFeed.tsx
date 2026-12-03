@@ -1,3 +1,4 @@
+import { Icon } from '../components/Icon';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useLoad } from '../hooks/useLoad';
 import { Badge, Button, Card, Chip, Group, Loader, Paper, SegmentedControl, Stack, Text } from '@mantine/core';
@@ -199,7 +200,7 @@ export function MyFeed() {
   if (error) {
     return (
       <Stack>
-        <PageHeader title="My feed" icon="⚡" />
+        <PageHeader title="My feed" />
         <Text c="red">{error}</Text>
         <Button variant="light" onClick={() => void refresh()} w="fit-content">
           Try again
@@ -219,14 +220,13 @@ export function MyFeed() {
     <Stack gap="md" maw={520} mx="auto">
       <PageHeader
         title="My feed"
-        icon="⚡"
         subtitle="Everything WhatsApp says is on you, most urgent first. Private to you."
       />
 
       <Group gap="xs" justify="space-between">
         <Group gap="xs">
           <Badge size="lg" variant="light" color="orange">
-            🔥 {stats.streak}-day streak
+            {stats.streak}-day streak
           </Badge>
           <Badge size="lg" variant="light" color="teal">
             {stats.today} cleared today
@@ -237,7 +237,7 @@ export function MyFeed() {
         </Text>
       </Group>
 
-      <SegmentedControl
+      <SegmentedControl aria-label="Feed view"
         value={view}
         onChange={(v) => setView(v as View)}
         data={[
@@ -265,7 +265,7 @@ export function MyFeed() {
         <FeedDeck cards={live} canUndo={undo.length > 0} onSwipe={onSwipe} onUndo={onUndo} onDrop={onDrop} />
       ) : (
         <Paper withBorder p="xl" ta="center" radius="lg">
-          <Text fz={36}>✨</Text>
+          <Icon name="check" size={32} />
           <Text fw={600} mt="xs">
             All clear
           </Text>
@@ -281,7 +281,7 @@ export function MyFeed() {
       )}
 
       <Stack gap="xs" mt="lg">
-        <SegmentedControl
+        <SegmentedControl aria-label="Shelf"
           fullWidth
           value={shelf}
           onChange={(v) => setShelf(v as Shelf)}

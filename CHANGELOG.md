@@ -2,6 +2,20 @@
 
 Every version of the planner, newest first. This file is generated from `web/src/data/releases.json`; edit that file and run `npm run changelog`. The same list shows in the app under Activity, What's new.
 
+## 1.32 - 2026-12-03: A new look
+
+**Improved**
+
+- The whole planner has a new look taken from the fort and bougainvillea painting, with one set of line icons in place of emoji, clearer text and calmer colours in light and dark.
+- Home now has one What needs you list. Late work, open decisions and payments due soon appear once each, most urgent first, with a separate list for tidying up.
+- The timeline is shorter to read, and task cards show status, owner and priority in one line.
+- Areas opens with its totals; the countdown is on Home, where a row of fort battlements fills week by week.
+- Papa's view has larger text and, on a phone, a tab bar along the bottom. Invites are grouped by what to do next: reminders due, then invites to send.
+- Budget opens with what is left after paying everything and whether the funds cover it, then the review and each month. The side by side shares moved below the months.
+- Guests opens with a short list of what needs you, and the household list shows answers as plain words.
+- Shared links have larger text.
+- Easier to use with a keyboard or screen reader: every control has a name, headings follow in order, there is a Skip to content button, and movement is reduced when the phone asks for it.
+
 ## 1.31 - 2026-12-02: Paridhi's share collected ad hoc
 
 **Improved**

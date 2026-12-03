@@ -148,7 +148,7 @@ export function WishlistEditor({ item, opened, onClose, onSaved }: { item: WishI
       </Group>
       <Textarea label="Note for friends" description="Colour, size or anything that helps. Optional." value={note} onChange={(e) => setNote(e.currentTarget.value)} autosize minRows={2} maxLength={500} />
       <Stack gap={6}>
-        <TextInput label="Picture" description="A web address, or upload a photo below." placeholder="https://..." value={imageUrl} onChange={(e) => setImageUrl(e.currentTarget.value)} inputMode="url" />
+        <TextInput label="Picture" description="A web address, or upload a photo below." placeholder="https://…" value={imageUrl} onChange={(e) => setImageUrl(e.currentTarget.value)} inputMode="url" />
         <Group gap="sm">
           <Button variant="default" size="xs" onClick={() => picker.current?.click()} loading={uploading}>
             Upload a picture

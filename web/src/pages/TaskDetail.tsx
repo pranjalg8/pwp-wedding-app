@@ -9,7 +9,7 @@ import {
   OWNER_LABEL,
   STATUS_COLOR,
   STATUS_LABEL,
-  TOPIC_EMOJI,
+  topicIcon,
   dueBadge,
   formatInr,
 } from '../lib/topicMeta';
@@ -99,7 +99,7 @@ export function TaskDetail() {
         <Anchor component={Link} to="/tasks" size="sm" c="dimmed">
           ← All tasks
         </Anchor>
-        <EmptyState emoji="🔍" title="That task doesn't exist" hint="It may have been removed. Head back to all tasks." />
+        <EmptyState icon="search" title="That task doesn't exist" hint="It may have been removed. Head back to all tasks." />
       </Stack>
     );
   }
@@ -136,7 +136,7 @@ export function TaskDetail() {
       </Anchor>
 
       <PageHeader
-        icon={(topic && TOPIC_EMOJI[topic.key]) ?? '✨'}
+        icon={topicIcon(topic?.key)}
         title={task.title}
         action={
           <EditButton variant="light" size="xs" onClick={() => setEditingTask(true)} style={{ flexShrink: 0 }}>
@@ -171,7 +171,7 @@ export function TaskDetail() {
 
       {taskLevelItems.length > 0 && (
         <Stack gap="xs">
-          <Text fw={700} c="dimmed" tt="uppercase" size="sm">
+          <Text fw={600} c="dimmed" size="sm">
             Details
           </Text>
           {taskLevelItems.map((i) => (
@@ -206,7 +206,7 @@ export function TaskDetail() {
       )}
 
       <Group justify="space-between" align="center">
-        <Text fw={700} c="dimmed" tt="uppercase" size="sm">
+        <Text fw={600} c="dimmed" size="sm">
           Options ({options.length})
         </Text>
         <EditButton size="xs" variant="light" onClick={() => setEditingOption('new')}>
@@ -217,7 +217,7 @@ export function TaskDetail() {
       {options.length === 0 && (
         <EmptyState
           compact
-          emoji="🧾"
+          icon="receipt"
           title="No options yet"
           hint="Add the vendors or candidates you're comparing for this task."
         />

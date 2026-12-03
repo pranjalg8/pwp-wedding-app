@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'react';
-import { Badge, Button, Group, Paper, Stack, Table, Text, UnstyledButton } from '@mantine/core';
+import { Button, Group, Paper, Stack, Table, Text, UnstyledButton } from '@mantine/core';
 import { buildTree, type TreeNode } from '../lib/budgetTree';
 import { shortDate, type PaidRow, type Scheduled, type Side, type TopicRef } from '../lib/budgetPlan';
+import { Icon } from './Icon';
 import { formatInr } from '../lib/topicMeta';
 
 type Props = {
@@ -45,16 +46,16 @@ export function BudgetTree({ topics, paid, schedule, side, budgets }: Props) {
         <Table.Td style={{ paddingLeft: 8 + depth * 18 }}>
           <UnstyledButton onClick={() => hasKids && toggle(key)} aria-expanded={hasKids ? isOpen : undefined} aria-label={hasKids ? `${isOpen ? 'Collapse' : 'Expand'} ${node.label}` : undefined} style={{ cursor: hasKids ? 'pointer' : 'default' }}>
             <Group gap={6} wrap="nowrap">
-              <Text size="sm" c="dimmed" w={12} aria-hidden>
-                {hasKids ? (isOpen ? '▾' : '▸') : ''}
+              <Text size="sm" c="dimmed" w={16} aria-hidden>
+                {hasKids && <span className="twist" data-open={isOpen || undefined}><Icon name="down" size={14} /></span>}
               </Text>
-              <Text size="sm" fw={depth === 0 ? 700 : 600}>
+              <Text size="sm" fw={depth === 2 ? 400 : 600}>
                 {node.label}
               </Text>
               {node.estimate && depth > 0 && (
-                <Badge size="xs" color="orange" variant="light">
+                <Text span size="xs" c="dimmed">
                   estimate
-                </Badge>
+                </Text>
               )}
             </Group>
           </UnstyledButton>
@@ -121,7 +122,7 @@ export function BudgetTree({ topics, paid, schedule, side, budgets }: Props) {
   };
 
   return (
-    <Paper withBorder p="lg">
+    <Paper p="lg">
       <Stack gap="sm">
         <Group justify="space-between" align="flex-start" gap="sm">
           <Text size="xs" c="dimmed" maw={460}>

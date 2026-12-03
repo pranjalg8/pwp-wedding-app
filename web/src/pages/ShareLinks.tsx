@@ -122,7 +122,7 @@ function NewLinkModal({ onClose, onCreated }: { onClose: () => void; onCreated: 
           <Text size="sm" fw={600}>
             Start from
           </Text>
-          <SegmentedControl
+          <SegmentedControl aria-label="Start from"
             fullWidth
             value={preset}
             onChange={(v) => pickPreset(v as 'family' | 'planning' | 'custom')}
@@ -198,7 +198,7 @@ function NewLinkModal({ onClose, onCreated }: { onClose: () => void; onCreated: 
             <Text size="sm" fw={600}>
               Access
             </Text>
-            <SegmentedControl
+            <SegmentedControl aria-label="Access"
               value={access}
               onChange={(v) => {
                 setAccess(v as 'view' | 'edit');
@@ -214,7 +214,7 @@ function NewLinkModal({ onClose, onCreated }: { onClose: () => void; onCreated: 
             <Text size="sm" fw={600}>
               Expires
             </Text>
-            <SegmentedControl value={ttlDays} onChange={setTtlDays} data={[{ value: '1', label: 'In 1 day' }, { value: '3', label: 'In 3 days' }]} />
+            <SegmentedControl aria-label="Expires" value={ttlDays} onChange={setTtlDays} data={[{ value: '1', label: 'In 1 day' }, { value: '3', label: 'In 3 days' }]} />
           </Stack>
         </Group>
 
@@ -238,7 +238,7 @@ function CreatedModal({ url, expiresAt, onClose }: { url: string; expiresAt: str
         <Alert color="blue" variant="light">
           This is the only time the link is shown. Copy it now. If you lose it, make a new one and revoke this one.
         </Alert>
-        <TextInput readOnly value={url} onFocus={(e) => e.currentTarget.select()} />
+        <TextInput aria-label="Share link" readOnly value={url} onFocus={(e) => e.currentTarget.select()} />
         <Group justify="space-between">
           <Text size="sm" c="dimmed">
             Works until {when(expiresAt)} ({timeLeft(expiresAt)}).
@@ -360,7 +360,7 @@ export function ShareLinks() {
       )}
 
       <Paper withBorder p="md">
-        <Text fw={700} mb={4}>
+        <Text fw={600} mb={4}>
           Active links ({active.length})
         </Text>
         {loaded && active.length === 0 ? (

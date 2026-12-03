@@ -13,7 +13,7 @@ function AuditTable({ entries, kind }: { entries: AuditEntry[]; kind: 'manual' |
       <Box mt="md">
         <EmptyState
           compact
-          emoji="📜"
+          icon="history"
           title="Nothing logged yet"
           hint={kind === 'link' ? 'Changes made through a shared link will show up here.' : 'Changes will show up here as they happen.'}
         />
@@ -39,7 +39,7 @@ function AuditTable({ entries, kind }: { entries: AuditEntry[]; kind: 'manual' |
             <Table.Td>{e.actor_name}</Table.Td>
             <Table.Td>{e.table_name}</Table.Td>
             <Table.Td>
-              <Badge variant="light">{e.action}</Badge>
+              <Badge variant="light" miw="max-content">{e.action}</Badge>
             </Table.Td>
             {kind === 'manual' && (
               <Table.Td>

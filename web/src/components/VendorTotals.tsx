@@ -14,7 +14,7 @@ export function VendorTotals() {
   if (!loaded || vendors.length === 0) return null;
   return (
     <Stack gap="sm">
-      <Title order={4}>Who we pay</Title>
+      <Title order={2} size="h4">Who we pay</Title>
       <Paper withBorder radius="md" p={0} style={{ overflow: 'hidden' }}>
         <Table.ScrollContainer minWidth={420}>
           <Table verticalSpacing={6} striped>

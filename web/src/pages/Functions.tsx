@@ -161,7 +161,7 @@ export function Functions() {
       />
       {days.map((d) => (
         <Stack key={d} gap="sm">
-          <Text fw={700} c="dimmed" tt="uppercase" size="sm">
+          <Text fw={600} c="dimmed" size="sm">
             {new Date(d + 'T00:00:00').toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}
           </Text>
           <SimpleGrid cols={{ base: 1, sm: 2, lg: 3 }} spacing="md">
@@ -184,7 +184,7 @@ export function Functions() {
       {loadError && <LoadError message={loadError} onRetry={() => void load()} />}
       {!loaded && !loadError && <PageSkeleton cards={3} />}
       {loaded && !loadError && rows.length === 0 && (
-        <EmptyState emoji="🪔" title="No functions yet" hint="Once the wedding events are set up, each one shows here with its date, venue and RSVPs." />
+        <EmptyState icon="functions" title="No functions yet" hint="Once the wedding events are set up, each one shows here with its date, venue and RSVPs." />
       )}
       {loaded && <MealsPlan sites={sites} />}
       {isUnlocked && editing && <Editor key={editing.id} fn={editing} sites={sites} onClose={() => setEditing(null)} onSaved={load} />}

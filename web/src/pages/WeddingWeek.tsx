@@ -58,8 +58,8 @@ export function WeddingWeek() {
 
   return (
     <Stack gap="md">
-      <PageHeader icon="🧳" title="Wedding week" subtitle="Arrivals, check-in at each function, and the photo album" />
-      <SegmentedControl
+      <PageHeader title="Wedding week" subtitle="Arrivals, check-in at each function, and the photo album" />
+      <SegmentedControl aria-label="Wedding week section"
         value={tab}
         onChange={(v) => setTab(v as Tab)}
         data={[
@@ -99,7 +99,7 @@ function Transport({ guests, travel }: { guests: TransportGuest[]; travel: { gue
         </Alert>
       )}
       {days.length === 0 ? (
-        <EmptyState emoji="🚗" title="No arrivals yet" hint="When households reply with their arrival day and you apply the reply, they are counted here by day." />
+        <EmptyState icon="car" title="No arrivals yet" hint="When households reply with their arrival day and you apply the reply, they are counted here by day." />
       ) : (
         days.map((d) => (
           <Paper key={d.date} withBorder p="md">
@@ -172,7 +172,7 @@ function CheckIn({ guests, fns, rsvps, checkins, setCheckins }: { guests: Transp
     return () => { window.removeEventListener('online', up); window.removeEventListener('offline', down); };
   }, [sync]);
 
-  if (!fn) return <EmptyState emoji="🎉" title="No functions yet" hint="Functions with guests appear here." />;
+  if (!fn) return <EmptyState icon="functions" title="No functions yet" hint="Functions with guests appear here." />;
 
   const date = fn.event_date;
   const arrived = new Map(checkins.filter((c) => c.event_date === date).map((c) => [c.guest_id, c.people]));
@@ -198,12 +198,12 @@ function CheckIn({ guests, fns, rsvps, checkins, setCheckins }: { guests: Transp
     <Stack gap="md">
       <FunctionPicker days={days} value={fn.id} onChange={setFnId} />
       <Group justify="space-between">
-        <Text fw={700}>{inPeople} of {allPeople} people in</Text>
+        <Text fw={600}>{inPeople} of {allPeople} people in</Text>
         {queued.length > 0 ? <Badge color="orange" variant="light">{queued.length} waiting to sync{online ? '' : ' (offline)'}</Badge> : <Badge color="teal" variant="light">All synced</Badge>}
       </Group>
-      <TextInput placeholder="Find a household" value={filter} onChange={(e) => setFilter(e.currentTarget.value)} />
+      <TextInput aria-label="Find a household" placeholder="Find a household" value={filter} onChange={(e) => setFilter(e.currentTarget.value)} />
       {expected.length === 0 ? (
-        <EmptyState compact emoji="📋" title="Nobody is marked coming on this day" hint="Households whose RSVP says coming for this date are listed here." />
+        <EmptyState compact icon="guests" title="Nobody is marked coming on this day" hint="Households whose RSVP says coming for this date are listed here." />
       ) : (
         <Stack gap={4}>
           {shown.map((h) => {
@@ -227,7 +227,7 @@ function CheckIn({ guests, fns, rsvps, checkins, setCheckins }: { guests: Transp
 
 function FunctionPicker({ days, value, onChange }: { days: Fn[]; value: string; onChange: (v: string) => void }) {
   return (
-    <SegmentedControl
+    <SegmentedControl aria-label="Function day"
       fullWidth
       orientation="vertical"
       value={value}
@@ -266,7 +266,7 @@ function Photos({ album }: { album: string | null }) {
         Make one shared Google Photos or Drive album that anyone with the link can add to, then paste its link here. The QR code opens it, so guests can scan it at the venue. Print it or show it on a phone.
       </Text>
       <Group align="flex-end" wrap="nowrap">
-        <TextInput style={{ flex: 1 }} label="Album link" placeholder="https://photos.app.goo.gl/..." value={draft} onChange={(e) => setDraft(e.currentTarget.value)} />
+        <TextInput style={{ flex: 1 }} label="Album link" placeholder="https://photos.app.goo.gl/…" value={draft} onChange={(e) => setDraft(e.currentTarget.value)} />
         <EditButton onClick={save} loading={saving}>Save</EditButton>
       </Group>
       {qr ? (
@@ -275,7 +275,7 @@ function Photos({ album }: { album: string | null }) {
           <Text size="sm" mt="xs">Scan to add and see photos from the wedding</Text>
         </Paper>
       ) : (
-        <EmptyState compact emoji="📸" title="No album yet" hint="Paste the album link above and the QR code appears." />
+        <EmptyState compact icon="camera" title="No album yet" hint="Paste the album link above and the QR code appears." />
       )}
       <Button variant="light" onClick={() => window.print()} disabled={!qr}>Print</Button>
     </Stack>

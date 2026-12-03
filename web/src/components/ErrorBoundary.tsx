@@ -1,3 +1,4 @@
+import { Icon } from './Icon';
 import { Component, type ErrorInfo, type ReactNode } from 'react';
 import { Button, Paper, Stack, Text, Title } from '@mantine/core';
 import { isChunkLoadError, reloadOnceForNewVersion } from '../lib/chunkReload';
@@ -33,7 +34,7 @@ export class ErrorBoundary extends Component<Props, State> {
       <Paper p="xl" maw={480} mx="auto" mt={60} ta="center">
         <Stack gap="sm" align="center">
           <Text fz={40} lh={1} aria-hidden>
-            🥀
+            <Icon name="alert" size={32} />
           </Text>
           <Title order={3}>Something went wrong</Title>
           <Text size="sm" c="dimmed">

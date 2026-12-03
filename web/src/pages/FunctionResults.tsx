@@ -27,9 +27,9 @@ function Chips({ cards, color, onOpen }: { cards: SwipeCard[]; color: string; on
   return (
     <Group gap={6}>
       {cards.map((c) => (
-        <Badge key={c.id} color={color} variant="light" size="lg" tt="none" style={{ cursor: 'pointer' }} onClick={() => onOpen(c)}>
+        <Button key={c.id} color={color} variant="light" size="xs" onClick={() => onOpen(c)}>
           {c.emoji} {c.title}
-        </Badge>
+        </Button>
       ))}
     </Group>
   );
@@ -139,20 +139,20 @@ export function FunctionResults() {
       <Card withBorder p="md">
         <Group justify="space-between" wrap="wrap" gap="md">
           <div>
-            <Text fz={28} fw={700} lh={1}>{totals.yes}</Text>
+            <Text fz={28} fw={600} lh={1}>{totals.yes}</Text>
             <Text size="xs" c="dimmed">matches</Text>
           </div>
           <div>
-            <Text fz={28} fw={700} lh={1}>{totals.mixed}</Text>
+            <Text fz={28} fw={600} lh={1}>{totals.mixed}</Text>
             <Text size="xs" c="dimmed">worth a chat</Text>
           </div>
           <div style={{ minWidth: 160 }}>
             <Text size="xs" c="dimmed">You answered {totals.mine} of {totals.all}</Text>
-            <Progress value={totals.all ? (totals.mine / totals.all) * 100 : 0} mt={4} />
+            <Progress aria-label="Your answers" value={totals.all ? (totals.mine / totals.all) * 100 : 0} mt={4} />
           </div>
           <div style={{ minWidth: 160 }}>
             <Text size="xs" c="dimmed">{partnerName} answered {totals.theirs} of {totals.all}</Text>
-            <Progress value={totals.all ? (totals.theirs / totals.all) * 100 : 0} color="teal" mt={4} />
+            <Progress aria-label={`${partnerName}'s answers`} value={totals.all ? (totals.theirs / totals.all) * 100 : 0} color="teal" mt={4} />
           </div>
         </Group>
       </Card>
@@ -188,19 +188,19 @@ export function FunctionResults() {
                       </Group>
                       {b.yes.length > 0 && (
                         <div>
-                          <Text size="xs" fw={600} c="teal.7" mb={4}>BOTH SAID YES</Text>
+                          <Text size="xs" fw={600} c="teal" mb={4}>BOTH SAID YES</Text>
                           <Chips cards={b.yes} color="teal" onOpen={setDetail} />
                         </div>
                       )}
                       {b.mixed.length > 0 && (
                         <div>
-                          <Text size="xs" fw={600} c="orange.7" mb={4}>WORTH A CHAT (ONE YES, ONE NO)</Text>
+                          <Text size="xs" fw={600} c="orange" mb={4}>WORTH A CHAT (ONE YES, ONE NO)</Text>
                           <Chips cards={b.mixed} color="orange" onOpen={setDetail} />
                         </div>
                       )}
                       {b.no.length > 0 && (
                         <div>
-                          <Text size="xs" fw={600} c="red.7" mb={4}>BOTH SAID NO</Text>
+                          <Text size="xs" fw={600} c="red" mb={4}>BOTH SAID NO</Text>
                           <Chips cards={b.no} color="red" onOpen={setDetail} />
                         </div>
                       )}

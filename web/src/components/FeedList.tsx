@@ -1,3 +1,4 @@
+import { Icon } from './Icon';
 import { useMemo, useState } from 'react';
 import { ActionIcon, Badge, Card, Group, Menu, SegmentedControl, Stack, Text, TextInput, Title } from '@mantine/core';
 import { DOMAIN_LABEL, KIND_META, ageLabel, dueLabel, groupCards, type FeedAction, type FeedCard, type FeedKind } from '../lib/feed';
@@ -42,11 +43,11 @@ function Row({ card, onAct }: { card: FeedCard; onAct: (a: FeedAction) => void }
             </ActionIcon>
           </Menu.Target>
           <Menu.Dropdown>
-            <Menu.Item onClick={() => onAct('snooze')}>⏰ Later</Menu.Item>
-            <Menu.Item onClick={() => onAct('focus')}>🎯 Focus time</Menu.Item>
-            <Menu.Item onClick={() => onAct('waiting')}>⏳ Waiting on someone</Menu.Item>
+            <Menu.Item onClick={() => onAct('snooze')}><Icon name="alarm" size={16} /> Later</Menu.Item>
+            <Menu.Item onClick={() => onAct('focus')}><Icon name="target" size={16} /> Focus time</Menu.Item>
+            <Menu.Item onClick={() => onAct('waiting')}><Icon name="wait" size={16} /> Waiting on someone</Menu.Item>
             <Menu.Item color="red" onClick={() => onAct('drop')}>
-              🗑 Drop, not a task
+              <Icon name="trash" size={16} /> Drop, not a task
             </Menu.Item>
           </Menu.Dropdown>
         </Menu>
@@ -73,7 +74,7 @@ export function FeedList({ cards, onAct }: { cards: FeedCard[]; onAct: (card: Fe
           value={query}
           onChange={(e) => setQuery(e.currentTarget.value)}
         />
-        <SegmentedControl
+        <SegmentedControl aria-label="Kind"
           size="xs"
           value={kind}
           onChange={(v) => setKind(v as KindFilter)}
@@ -94,14 +95,14 @@ export function FeedList({ cards, onAct }: { cards: FeedCard[]; onAct: (card: Fe
       {groups.map((g) => (
         <Stack key={g.domain} gap="xs">
           <Group gap={8} mt="xs">
-            <Title order={4}>{DOMAIN_LABEL[g.domain] ?? g.domain}</Title>
+            <Title order={2} size="h4">{DOMAIN_LABEL[g.domain] ?? g.domain}</Title>
             <Badge variant="light" color="gray">
               {g.count}
             </Badge>
           </Group>
           {g.chats.map((c) => (
             <Card key={c.chat} withBorder p="sm" radius="md">
-              <Text size="xs" fw={600} c="dimmed" tt="uppercase" mb={2}>
+              <Text size="xs" fw={600} c="dimmed" mb={2}>
                 {c.chat} · {c.cards.length}
               </Text>
               {c.cards.map((card) => (

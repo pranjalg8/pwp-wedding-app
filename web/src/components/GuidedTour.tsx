@@ -1,3 +1,4 @@
+import { Icon, type IconName } from './Icon';
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Box, Button, CloseButton, Group, Paper, Progress, Stack, Text } from '@mantine/core';
@@ -8,78 +9,78 @@ import { TourContext } from '../hooks/useTour';
 // (budget), look things up (knowledge), then share and review. It is offered once per device; after that it can be
 // started again from the menu.
 
-type Stop = { to: string; icon: string; title: string; body: string };
+type Stop = { to: string; icon: IconName; title: string; body: string };
 
 const TOUR_STOPS: Stop[] = [
   {
     to: '/',
-    icon: '👋',
+    icon: 'heart',
     title: 'Welcome to the planner',
     body: 'This is where Pranjal and Paridhi keep the whole wedding in one place: what to decide, what to pay, who is coming and where they stay. The tour opens each page in the order things flow. It takes about two minutes, and you can leave at any time.',
   },
   {
     to: '/',
-    icon: '🏠',
+    icon: 'home',
     title: 'Home: today at a glance',
     body: 'The countdown, what is due next, what still needs a decision, alerts and money so far. Further down, the Timeline lays out every dated task, payment and function up to the honeymoon. Tap any line on it to jump to where that thing is handled.',
   },
   {
     to: '/tasks',
-    icon: '✅',
+    icon: 'tasks',
     title: 'Tasks: deciding things',
     body: 'Every job is a task with an owner, a priority and a due date. Open one to compare its options (a venue, a photographer, an outfit), read the chat messages it came from, and mark the option you chose.',
   },
   {
     to: '/areas',
-    icon: '🗂️',
+    icon: 'areas',
     title: 'Areas: the same work by topic',
     body: 'Tasks, options and notes grouped by topic, such as stay, food, outfits, jewellery and the new home. Use it when you want everything about one subject together.',
   },
   {
     to: '/functions',
-    icon: '🎉',
+    icon: 'functions',
     title: 'Functions: the wedding days',
     body: 'Each event with its date, part of the day, colours and replies. "Pick looks together" lets you both swipe on colours and outfits, and "Results" shows where you agree.',
   },
   {
     to: '/guests',
-    icon: '👥',
+    icon: 'guests',
     title: 'Guests: who is coming and where they sleep',
     body: 'Households, who is invited to which day, and their replies. The rooms view places each household in a hotel room for each night.',
   },
   {
     to: '/budget',
-    icon: '💰',
+    icon: 'budget',
     title: 'Budget: paying for it',
     body: 'What is paid, what is still to pay and when, how it splits between Pranjal and Paridhi, and whether each month is covered.',
   },
   {
     to: '/knowledge',
-    icon: '📚',
+    icon: 'knowledge',
     title: 'Knowledge: quick answers',
     body: 'A short reference for dates, stay and food, money rules and the home move. The "Ask" button in the corner answers questions from these pages. Vendors, next to it in the menu, lists everyone being paid.',
   },
   {
     to: '/honeymoon',
-    icon: '🏝️',
+    icon: 'honeymoon',
     title: 'Honeymoon',
     body: 'The trip after the wedding: the day-by-day itinerary, "Getting there" for flights and routes, and a swipe deck for places and stays.',
   },
   {
     to: '/activity',
-    icon: '🔔',
+    icon: 'bell',
     title: 'Activity: what changed and what is waiting',
     body: 'History records every edit. Suggestions holds changes Claude proposes from new chat messages and bill photos; nothing changes until one of you accepts. "What\'s new" lists each version of the planner.',
   },
   {
     to: '/share',
-    icon: '🔗',
+    icon: 'share',
     title: 'Share: show family a part of it',
     body: 'Make a link to just the sections you choose. Family and vendors open it without signing in, links expire within 3 days, and you can revoke one at any time.',
   },
   {
     to: '/',
-    icon: '🔒',
+    icon: 'lock',
     title: 'Reading is open, editing needs the PIN',
     body: 'Anyone signed in can read everything. To add or change something, press an Add or Edit button or the lock in the header and enter the PIN. Editing locks itself after 30 minutes without activity. That is the tour; you can take it again from the menu.',
   },
@@ -162,7 +163,7 @@ export function TourProvider({ children }: { children: ReactNode }) {
       {offer && step === null && (
         <Paper shadow="lg" radius="md" p="md" withBorder style={cardStyle} role="dialog" aria-label="Take the tour">
           <Group justify="space-between" align="flex-start" wrap="nowrap" gap="xs">
-            <Text fw={700}>New here? 👋</Text>
+            <Text fw={600}>New here?</Text>
             <CloseButton size="sm" onClick={end} aria-label="Not now" />
           </Group>
           <Text size="sm" mt={4}>
@@ -188,13 +189,11 @@ export function TourProvider({ children }: { children: ReactNode }) {
               </Text>
               <CloseButton size="sm" onClick={end} aria-label="End the tour" />
             </Group>
-            <Progress value={((step + 1) / TOUR_STOPS.length) * 100} size="xs" color="rose" />
+            <Progress aria-label="Tour progress" value={((step + 1) / TOUR_STOPS.length) * 100} size="xs" color="rose" />
             <Group gap="xs" wrap="nowrap" align="flex-start">
-              <Text fz={22} lh={1.2} aria-hidden>
-                {stop.icon}
-              </Text>
+              <Icon name={stop.icon} size={28} />
               <Box style={{ minWidth: 0 }}>
-                <Text fw={700} lh={1.3}>
+                <Text fw={600} lh={1.3}>
                   {stop.title}
                 </Text>
                 <Text size="sm" mt={4}>

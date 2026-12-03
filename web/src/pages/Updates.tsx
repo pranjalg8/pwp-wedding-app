@@ -24,7 +24,7 @@ export function Updates() {
         <Card key={r.version} withBorder p="lg">
           <Stack gap="xs">
             <div>
-              <Text fw={700} fz="lg">
+              <Text fw={600} fz="lg">
                 {r.title}{' '}
                 {i < newOnOpen && <Badge color="rose" size="sm" ml={4}>New</Badge>}
               </Text>

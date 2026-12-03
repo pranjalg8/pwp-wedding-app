@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useRealtime } from '../hooks/useRealtime';
 import { Link } from 'react-router-dom';
-import { Accordion, Alert, Badge, Button, Group, Paper, SegmentedControl, Stack, Table, Text } from '@mantine/core';
+import { Accordion, Alert, Button, Group, Paper, SegmentedControl, Stack, Table, Text } from '@mantine/core';
 import { PageHeader } from '../components/PageHeader';
 import { notifications } from '@mantine/notifications';
 import { supabase, type PlanningItem, type Topic } from '../lib/supabase';
@@ -29,6 +29,7 @@ import { useEditMode } from '../hooks/useEditMode';
 import { SideBySide } from '../components/SideBySide';
 import { afterPartPayment, SCOPE_LABEL, SIDE_LABEL, buildAreas, buildPlan, filterScope, forSide, scheduleForSide, settingsForSide, sum, toCollect, withFullFunds, type Plan, type Scheduled, type Scope, type Side } from '../lib/budgetPlan';
 import { KIND_LABEL, STATUS_COLOR, STATUS_LABEL, formatAsOf, formatInr } from '../lib/topicMeta';
+import { Dot } from '../components/Dot';
 import { EmptyState } from '../components/EmptyState';
 
 type BudgetRow = Pick<PlanningItem, 'id' | 'title' | 'type' | 'status' | 'amount' | 'amount_kind' | 'amount_note' | 'as_of'> & {
@@ -80,26 +81,22 @@ function AmountsTable() {
                 <Table.Td>
                   <Text fw={500}>{r.title}</Text>
                   {r.amount_note && (
-                    <Text size="xs" c="dimmed" fs="italic">
+                    <Text size="xs" c="dimmed">
                       {r.amount_note}
                       {r.as_of ? ` (as of ${formatAsOf(r.as_of)})` : ''}
                     </Text>
                   )}
                 </Table.Td>
                 <Table.Td>
-                  <Text component={Link} to={`/topics/${r.topic.key}`} size="sm" c="rose.6">
+                  <Text component={Link} to={`/topics/${r.topic.key}`} size="sm" c="rose">
                     {r.topic.label}
                   </Text>
                 </Table.Td>
                 <Table.Td>
-                  <Badge color={r.amount_kind === 'paid' ? 'teal' : r.amount_kind === 'planned' ? 'blue' : 'gray'} variant="light">
-                    {KIND_LABEL[r.amount_kind ?? 'quote']}
-                  </Badge>
+                  <Text size="sm">{KIND_LABEL[r.amount_kind ?? 'quote']}</Text>
                 </Table.Td>
                 <Table.Td>
-                  <Badge color={STATUS_COLOR[r.status]} variant="light">
-                    {STATUS_LABEL[r.status]}
-                  </Badge>
+                  <Text size="sm"><Dot color={STATUS_COLOR[r.status]} /> {STATUS_LABEL[r.status]}</Text>
                 </Table.Td>
                 <Table.Td ta="right" fw={600}>
                   {formatInr(r.amount ?? 0)}
@@ -116,7 +113,7 @@ function AmountsTable() {
             {rows.length === 0 && (
               <Table.Tr>
                 <Table.Td colSpan={isUnlocked ? 6 : 5}>
-                  <EmptyState compact emoji="💰" title="No budgeted items yet" hint="Add an amount to an item and it will show up here." />
+                  <EmptyState compact icon="budget" title="No budgeted items yet" hint="Add an amount to an item and it will show up here." />
                 </Table.Td>
               </Table.Tr>
             )}
@@ -265,29 +262,25 @@ export function Budget() {
       <PageHeader
         title="Budget"
         subtitle="What is paid, what is still to pay, and whether each month is covered."
-        action={
-        <Stack gap={6} align="flex-end">
-          <QuoteUpload topics={topics} />
-          <SegmentedControl
-            size="xs"
-            value={scope}
-            onChange={(v) => setScope(v as Scope)}
-            data={(['gold', 'wedding', 'post_wedding', 'all'] as Scope[]).map((s) => ({ value: s, label: SCOPE_LABEL[s] }))}
-            aria-label="Which spending to show"
-          />
-          <SegmentedControl
-            value={side}
-            onChange={(v) => setSide(v as Side)}
-            data={(['both', 'pranjal', 'paridhi'] as Side[]).map((s) => ({ value: s, label: SIDE_LABEL[s] }))}
-            aria-label="Whose share to show"
-          />
-        </Stack>
-        }
+        action={<QuoteUpload topics={topics} />}
       />
 
-      <BudgetReview input={reviewInput} stored={storedFlags} onFix={(f) => void fix(f)} />
+      <div className="budget-filters">
+        <SegmentedControl
+          value={side}
+          onChange={(v) => setSide(v as Side)}
+          data={(['both', 'pranjal', 'paridhi'] as Side[]).map((s) => ({ value: s, label: SIDE_LABEL[s] }))}
+          aria-label="Whose share to show"
+        />
+        <SegmentedControl
+          value={scope}
+          onChange={(v) => setScope(v as Scope)}
+          data={(['all', 'wedding', 'gold', 'post_wedding'] as Scope[]).map((s) => ({ value: s, label: SCOPE_LABEL[s] }))}
+          aria-label="Which spending to show"
+        />
+      </div>
 
-      <Section step={1} title="Where the money stands" hint="Paid, still to pay, and the funds you have to cover it.">
+      <Section title="Where the money stands" hint="Paid, still to pay, and the funds you have to cover it.">
         <Stack gap="md">
         {scope !== 'all' && (
           <Text size="xs" c="dimmed">
@@ -295,12 +288,12 @@ export function Budget() {
             Funds are one pool, so funds available, the month balances and "left after paying all" count all of them together.
           </Text>
         )}
-        <SideBySide plans={plans} side={side} onPick={setSide} />
         <BudgetSummary side={side} plan={plan} settings={viewSettings} notScheduled={notScheduled} outsideBudget={outsideBudget} today={today} onEditSettings={() => setSettingsOpen(true)} />
+        <BudgetReview input={reviewInput} stored={storedFlags} onFix={(f) => void fix(f)} />
         </Stack>
       </Section>
 
-      <Section step={2} title="Month by month" hint="What falls due each month and the funds left after paying it. Overdue payments are counted from today.">
+      <Section title="Month by month" hint="What falls due each month and the funds left after paying it. Overdue payments are counted from today.">
         <PlanCheck changes={lineChanges} isUnlocked={isUnlocked} onSaved={reload} />
         <MonthPlan
           plan={plan}
@@ -316,10 +309,14 @@ export function Budget() {
         />
       </Section>
 
-      <Section step={3} title="By area" hint="Each area's budget against what is paid and still to pay. The tree rolls every payment up into its area and header.">
+      <Section title="Whose share" hint="Each person's part of the money side by side. Pick a column to see the page for that person.">
+        <SideBySide plans={plans} side={side} onPick={setSide} />
+      </Section>
+
+      <Section title="By area" hint="Each area's budget against what is paid and still to pay. The tree rolls every payment up into its area and header.">
         <Stack gap="sm">
           <SegmentedControl
-            size="xs"
+            style={{ alignSelf: 'flex-start' }}
             value={areaView}
             onChange={(v) => setAreaView(v as 'areas' | 'tree')}
             data={[
@@ -342,7 +339,7 @@ export function Budget() {
         </Stack>
       </Section>
 
-      <Section step={4} title="The records" hint="The payments made and every planner item with an amount, for checking the figures above.">
+      <Section title="The records" hint="The payments made and every planner item with an amount, for checking the figures above.">
         <Accordion variant="separated" radius="md" multiple>
           <Accordion.Item value="ledger">
             <Accordion.Control>

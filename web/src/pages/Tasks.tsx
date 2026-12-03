@@ -1,8 +1,8 @@
+import { Icon } from '../components/Icon';
 import { useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   Accordion,
-  Badge,
   Box,
   Chip,
   Group,
@@ -19,9 +19,8 @@ import { supabase, type PlanningItem, type Task, type TaskOption, type Topic } f
 import {
   OPTION_STATUS_LABEL,
   OWNER_LABEL,
-  STATUS_COLOR,
   STATUS_LABEL,
-  TOPIC_EMOJI,
+  topicIcon,
   dueBadge,
   formatInr,
   summarizeMoney,
@@ -62,35 +61,21 @@ function TaskCard({ task, topic, options, items }: { task: Task; topic?: Topic; 
     >
       <Group justify="space-between" wrap="nowrap" align="flex-start" gap="sm">
         <Group gap="sm" wrap="nowrap" align="flex-start" style={{ minWidth: 0 }}>
-          <Text fz={24} lh={1}>
-            {(topic && TOPIC_EMOJI[topic.key]) ?? '✨'}
-          </Text>
+          <Box c="dimmed"><Icon name={topicIcon(topic?.key)} /></Box>
           <Text fw={600} style={{ overflowWrap: 'anywhere' }}>
             {task.title}
           </Text>
         </Group>
-        {task.priority === 'high' && !isDone(task) && (
-          <Badge color="red" variant="filled" size="sm" style={{ flexShrink: 0 }}>
-            High
-          </Badge>
+        {due && (
+          <Text size="sm" c={due.color === 'red' ? 'red' : due.color === 'orange' ? 'orange' : 'dimmed'} fw={due.color === 'red' ? 600 : 400} style={{ flexShrink: 0 }}>
+            {due.label}
+          </Text>
         )}
       </Group>
 
-      <Group gap={6} mt="xs">
-        <Badge color={STATUS_COLOR[task.status]} variant="light">
-          {STATUS_LABEL[task.status]}
-        </Badge>
-        {task.owner && (
-          <Badge color="gray" variant="outline">
-            {OWNER_LABEL[task.owner]}
-          </Badge>
-        )}
-        {due && (
-          <Badge color={due.color} variant="light" tt="none">
-            {due.label}
-          </Badge>
-        )}
-      </Group>
+      <Text size="sm" c="dimmed" mt="xs">
+        {[STATUS_LABEL[task.status], task.owner ? OWNER_LABEL[task.owner] : null, task.priority === 'high' && !isDone(task) ? 'High priority' : null].filter(Boolean).join(' · ')}
+      </Text>
 
       <Text size="sm" mt="xs" c={chosen.length > 0 ? 'teal' : 'dimmed'} fw={chosen.length > 0 ? 600 : 400}>
         {optionLine}
@@ -171,7 +156,7 @@ export function Tasks() {
     if (list.length === 0) return null;
     return (
       <Stack gap="sm">
-        <Text fw={700} c="dimmed" tt="uppercase" size="sm">
+        <Text fw={600} c="dimmed" size="sm">
           {title} ({list.length})
         </Text>
         <SimpleGrid cols={{ base: 1, sm: 2, lg: 3 }} spacing="md">
@@ -206,15 +191,16 @@ export function Tasks() {
               </Chip>
               {areasWithTasks.map((t) => (
                 <Chip key={t.id} value={t.id} size="sm" variant="light">
-                  {TOPIC_EMOJI[t.key] ?? ''} {t.label}
+                  <Icon name={topicIcon(t.key)} size={14} /> {t.label}
                 </Chip>
               ))}
             </Group>
           </Chip.Group>
         </ScrollArea>
         <Group grow align="flex-end">
-          <TextInput placeholder="Search tasks" value={query} onChange={(e) => setQuery(e.currentTarget.value)} />
+          <TextInput aria-label="Search tasks" placeholder="Search tasks" value={query} onChange={(e) => setQuery(e.currentTarget.value)} />
           <Select
+            aria-label="Owner"
             placeholder="Anyone"
             clearable
             data={[
@@ -260,7 +246,7 @@ export function Tasks() {
       {loaded && !loadError && visible.length === 0 && (
         tasks.length === 0 ? (
           <EmptyState
-            emoji="📝"
+            icon="tasks"
             title="No tasks yet"
             hint="Add the first thing you need to sort out for the wedding."
             action={
@@ -270,7 +256,7 @@ export function Tasks() {
             }
           />
         ) : (
-          <EmptyState emoji="🔍" title="No tasks match" hint="Try another area, person or search word." />
+          <EmptyState icon="search" title="No tasks match" hint="Try another area, person or search word." />
         )
       )}
 

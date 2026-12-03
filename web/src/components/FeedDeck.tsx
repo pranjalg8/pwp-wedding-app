@@ -1,3 +1,4 @@
+import { Icon, type IconName } from './Icon';
 import { useEffect, useRef, useState } from 'react';
 import { ActionIcon, Badge, Group, Stack, Text, Tooltip } from '@mantine/core';
 import {
@@ -156,10 +157,10 @@ export function FeedDeck({
     return () => window.removeEventListener('keydown', onKey);
   });
 
-  const btn = (dir: SwipeDir, icon: string, label: string, color: string, size = 52) => (
+  const btn = (dir: SwipeDir, icon: IconName, label: string, color: string, size = 52) => (
     <Tooltip label={label} withArrow>
       <ActionIcon size={size} radius="xl" variant="light" color={color} aria-label={label} onClick={() => commit(dir)} disabled={!top}>
-        <Text fz={size > 50 ? 24 : 18}>{icon}</Text>
+        <Icon name={icon} size={size > 50 ? 24 : 18} />
       </ActionIcon>
     </Tooltip>
   );
@@ -177,20 +178,20 @@ export function FeedDeck({
       </div>
 
       <Group justify="center" gap="md" mt="lg" wrap="nowrap">
-        {btn('left', '⏰', 'Later', 'yellow')}
-        {btn('down', '⏳', 'Waiting on someone', 'gray', 44)}
+        {btn('left', 'alarm', 'Later', 'yellow')}
+        {btn('down', 'wait', 'Waiting on someone', 'gray', 44)}
         <Tooltip label="Undo" withArrow>
           <ActionIcon size={36} radius="xl" variant="subtle" color="gray" aria-label="Undo last swipe" onClick={onUndo} disabled={!canUndo}>
-            <Text fz={16}>↩</Text>
+            <Icon name="undo" size={16} />
           </ActionIcon>
         </Tooltip>
         <Tooltip label="Drop, not a task" withArrow>
           <ActionIcon size={36} radius="xl" variant="subtle" color="red" aria-label="Drop card" onClick={() => top && onDrop(top)} disabled={!top}>
-            <Text fz={16}>🗑</Text>
+            <Icon name="trash" size={16} />
           </ActionIcon>
         </Tooltip>
-        {btn('up', '🎯', 'Focus time', 'blue', 44)}
-        {btn('right', '✓', 'Done', 'teal')}
+        {btn('up', 'target', 'Focus time', 'blue', 44)}
+        {btn('right', 'check', 'Done', 'teal')}
       </Group>
       <Text ta="center" size="xs" c="dimmed" mt="sm">
         Swipe right done · left later · up focus · down waiting

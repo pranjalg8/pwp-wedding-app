@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Accordion, Alert, Badge, Button, Group, Stack, Text } from '@mantine/core';
+import { Accordion, Alert, Button, Group, Paper, Stack, Text, Title } from '@mantine/core';
 import { notifications } from '@mantine/notifications';
 import { supabase } from '../lib/supabase';
 import { useEditMode } from '../hooks/useEditMode';
@@ -62,14 +62,12 @@ export function BudgetReview({ input, stored, onFix }: { input: ReviewInput; sto
   const row = (x: Shown) => (
     <Group key={x.print} justify="space-between" align="flex-start" wrap="wrap" gap="xs">
       <div style={{ minWidth: 0, flex: '1 1 260px' }}>
-        <Group gap={6} wrap="nowrap">
-          <Badge size="xs" color={COLOR[x.flag.severity]} variant="light">
-            {SEVERITY_LABEL[x.flag.severity]}
-          </Badge>
-          <Text size="sm" fw={600}>
-            {x.stored?.question ?? x.flag.message}
+        <Text size="sm" fw={600}>
+          <Text span inherit c={COLOR[x.flag.severity]}>
+            {SEVERITY_LABEL[x.flag.severity]}:{' '}
           </Text>
-        </Group>
+            {x.stored?.question ?? x.flag.message}
+        </Text>
         {x.stored?.question && (
           <Text size="xs" c="dimmed" mt={2}>
             {x.flag.message}
@@ -122,10 +120,15 @@ export function BudgetReview({ input, stored, onFix }: { input: ReviewInput; sto
   }
 
   return (
-    <Alert color={loud.some((x) => x.flag.severity === 'error') ? 'red' : loud.length ? 'orange' : 'blue'} variant="light" title={`Budget review: ${loud.length} thing${loud.length === 1 ? '' : 's'} to check${quiet.length ? `, ${quiet.length} more for your information` : ''}`}>
+    <Paper p="lg">
       <Stack gap="sm">
         <Group justify="space-between" gap="sm">
-          <Text size="sm">Nothing has been changed. Each line asks you before anything is touched.</Text>
+          <div>
+            <Title order={2} size="h4">{`Budget review: ${loud.length} thing${loud.length === 1 ? '' : 's'} to check${quiet.length ? `, ${quiet.length} more for your information` : ''}`}</Title>
+            <Text size="sm" c="dimmed">
+              Nothing has been changed. Each line asks you before anything is touched.
+            </Text>
+          </div>
           {reviewButton}
         </Group>
         {loud.map(row)}
@@ -143,7 +146,7 @@ export function BudgetReview({ input, stored, onFix }: { input: ReviewInput; sto
         )}
         {decided.length > 0 && <Reviewed items={decided} onReopen={(x) => decide(x, 'open')} />}
       </Stack>
-    </Alert>
+    </Paper>
   );
 }
 

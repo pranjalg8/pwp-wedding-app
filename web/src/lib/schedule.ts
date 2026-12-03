@@ -16,6 +16,6 @@ export function whenLabel(fn: { slot: 'first_half' | 'second_half'; start_time?:
 
 export const FUNCTION_STATUS_LABEL = { open: 'Open', in_progress: 'In progress', decided: 'Decided' } as const;
 
-// One soft tint per function so the cards are easy to tell apart at a glance.
-const TINTS = ['rose', 'grape', 'blue', 'teal', 'orange', 'pink'];
+// One soft colour per function (index.css, .fn-card) so the cards are easy to tell apart at a glance.
+const TINTS = ['rose', 'lilac', 'sky', 'leaf', 'marigold', 'bougainvillea'];
 export const tintFor = (index: number) => TINTS[index % TINTS.length];

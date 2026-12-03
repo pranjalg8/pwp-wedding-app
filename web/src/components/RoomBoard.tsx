@@ -496,7 +496,7 @@ const RoomTile = memo(function RoomTile({
       }}
     >
       <Group justify="space-between" gap={4} wrap="nowrap">
-        <Text size="xs" fw={700}>
+        <Text size="xs" fw={600}>
           {room.label}
         </Text>
         <Text size="xs" c={people > room.capacity ? 'red' : 'dimmed'}>
@@ -524,7 +524,7 @@ const RoomTile = memo(function RoomTile({
         ))}
       </Stack>
       {issues.some((i) => i === 'stairs' || i === 'not_open') && (
-        <Text size="10px" c="red" lh={1.2} mt={2}>
+        <Text size="xs" c="red" lh={1.2} mt={2}>
           {issues.includes('stairs') ? 'No lift' : 'Night not open'}
         </Text>
       )}

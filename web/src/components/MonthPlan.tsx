@@ -1,4 +1,4 @@
-import { Badge, Button, Divider, Group, Paper, Stack, Text } from '@mantine/core';
+import { Button, Divider, Group, Paper, Stack, Text } from '@mantine/core';
 import { daysBetween, shortDate, type MonthRow, type Plan, type Scheduled, type Side, type TopicRef } from '../lib/budgetPlan';
 import { formatInr } from '../lib/topicMeta';
 import { EditButton } from './EditButton';
@@ -23,6 +23,7 @@ function PaymentLine({
   onEdit: (p: Scheduled) => void;
 }) {
   const area = topics.find((t) => t.id === p.topic_id)?.label;
+  const meta = [area, p.amount === 0 ? 'included, nothing to pay' : p.is_estimate ? 'estimate' : null].filter(Boolean).join(' · ');
   return (
     <Group justify="space-between" align="flex-start" wrap="wrap" gap="xs">
       <Group gap="sm" align="flex-start" wrap="nowrap" style={{ minWidth: 0, flex: '1 1 240px' }}>
@@ -34,26 +35,15 @@ function PaymentLine({
             <Text size="sm" fw={500} style={{ overflowWrap: 'anywhere' }}>
               {p.payee}
             </Text>
-            {p.amount === 0 ? (
-              <Badge size="xs" variant="light" color="teal" tt="none">
-                Included
-              </Badge>
-            ) : (
-              p.is_estimate && (
-                <Badge size="xs" variant="light" color="orange" tt="none">
-                  Estimate
-                </Badge>
-              )
-            )}
             {late ? (
-              <Badge size="xs" variant="light" color="red" tt="none">
+              <Text span size="sm" c="red" fw={600}>
                 {late} day{late === 1 ? '' : 's'} overdue
-              </Badge>
+              </Text>
             ) : null}
           </Group>
-          {area && (
-            <Text size="xs" c="rose.6">
-              {area}
+          {meta && (
+            <Text size="xs" c="dimmed">
+              {meta}
             </Text>
           )}
           {p.quantity != null && p.rate != null && (
@@ -72,7 +62,7 @@ function PaymentLine({
       </Group>
       <Group gap="xs" wrap="nowrap" style={{ flexShrink: 0, paddingLeft: 60 }} align="center">
         <div style={{ textAlign: 'right' }}>
-          <Text size="sm" fw={700} c={p.inflow ? 'teal' : undefined} style={{ whiteSpace: 'nowrap' }}>
+          <Text size="sm" fw={600} c={p.inflow ? 'teal' : undefined} style={{ whiteSpace: 'nowrap' }}>
             {p.inflow ? `+${formatInr(-p.amount)}` : formatInr(p.amount)}
           </Text>
           {whole !== undefined && whole - p.amount > 0.005 && (
@@ -105,17 +95,17 @@ function PaymentLine({
 function Verdict({ m }: { m: MonthRow }) {
   if (m.balance === null) return null;
   return m.balance >= 0 ? (
-    <Badge variant="light" color="teal" tt="none">
-      Covered · {formatInr(m.balance)} left
-    </Badge>
+    <Text size="sm" fw={600} c="teal" ta="right">
+      {formatInr(m.balance)} left
+    </Text>
   ) : (
-    <Badge variant="light" color="red" tt="none">
+    <Text size="sm" fw={600} c="red" ta="right">
       Short by {formatInr(Math.abs(m.balance))}
-    </Badge>
+    </Text>
   );
 }
 
-// Step 2: month by month. For each month, what falls due, what was paid, and the funds left after paying everything up
+// Month by month. For each month, what falls due, what was paid, and the funds left after paying everything up
 // to then, with the payments listed underneath so the number can be traced to the payments behind it.
 export function MonthPlan({
   plan,
@@ -141,7 +131,7 @@ export function MonthPlan({
   onEdit: (p: Scheduled) => void;
 }) {
   return (
-    <Paper withBorder p="lg">
+    <Paper p="lg">
       <Stack gap="md">
         <Group justify="flex-end">
           <EditButton size="compact-md" onClick={onAdd}>
@@ -153,10 +143,10 @@ export function MonthPlan({
           <>
             <Stack gap="xs">
               <Group justify="space-between" gap="sm">
-                <Text fw={700} c="red">
+                <Text fw={600} c="red">
                   Overdue
                 </Text>
-                <Text fw={700} c="red">
+                <Text fw={600} c="red">
                   {formatInr(plan.overdueTotal)}
                 </Text>
               </Group>
@@ -173,11 +163,11 @@ export function MonthPlan({
             {i > 0 && <Divider mb="md" />}
             <Group justify="space-between" align="center" gap="sm" mb={m.items.length > 0 ? 'xs' : 0}>
               <Group gap="xs">
-                <Text fw={700}>{m.label}</Text>
+                <Text ff="heading" fz={22} fw={600}>{m.label}</Text>
                 {m.isCurrent && (
-                  <Badge size="xs" variant="light" color="rose">
+                  <Text span size="sm" c="rose" fw={600}>
                     This month
-                  </Badge>
+                  </Text>
                 )}
               </Group>
               <Group gap="sm">

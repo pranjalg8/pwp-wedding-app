@@ -1,11 +1,13 @@
 import { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Alert, Badge, Box, Button, Group, Menu, Modal, Paper, SegmentedControl, Select, SimpleGrid, Stack, Text, Textarea, TextInput, UnstyledButton } from '@mantine/core';
+import { Alert, Box, Button, Group, Menu, Modal, Paper, Progress, SegmentedControl, Select, SimpleGrid, Stack, Text, Textarea, TextInput, Title } from '@mantine/core';
 import { notifications } from '@mantine/notifications';
 import { WEDDING_DAY } from '../lib/rsvp';
 import { supabase } from '../lib/supabase';
 import { useProfile } from '../hooks/useProfile';
 import { UndoMessage } from './UndoMessage';
+import { FilterChips } from './FilterChips';
+import { Icon } from './Icon';
 import { EmptyState } from './EmptyState';
 import type { RsvpDay } from '../lib/rsvp';
 import type { Invite } from '../lib/rsvp';
@@ -66,17 +68,17 @@ function DayChips({ track }: { track: HouseholdTrack }) {
       {track.days.map((d) => {
         const parts = [
           d.coming > 0 && { t: `${d.coming} yes`, c: 'teal' },
-          d.maybe > 0 && { t: `${d.maybe} maybe`, c: 'yellow.9' },
+          d.maybe > 0 && { t: `${d.maybe} maybe`, c: 'orange' },
           d.declined > 0 && { t: `${d.declined} no`, c: 'red' },
           d.noReply > 0 && { t: `${d.noReply} no reply`, c: 'dimmed' },
         ].filter(Boolean) as { t: string; c: string }[];
         return (
           <Group key={d.date} gap={8} wrap="wrap">
-            <Text size="sm" fw={700} w={56}>
+            <Text size="sm" fw={600} w={56}>
               {shortDay(d.date)}
             </Text>
             {track.kind === 'wedding' && d.date === WEDDING_DAY && (
-              <Text size="sm" c="grape.8" fw={600}>
+              <Text size="sm" c="grape" fw={600}>
                 wedding only
               </Text>
             )}
@@ -101,24 +103,24 @@ function StatusLine({ track }: { track: HouseholdTrack }) {
   const s = track.lastInvite;
   if (track.needsReminder)
     return (
-      <Text fw={700} c="orange.8">
-        ⏰ Reminder due · invite sent {track.daysSinceInvite} days ago
+      <Text fw={600} c="orange">
+        Reminder due · invite sent {track.daysSinceInvite} days ago
       </Text>
     );
   if (track.stage === 'replied')
     return (
-      <Text fw={700} c="teal.8">
-        ✓ Replied{s ? ` · sent ${shortDate(s.sent_at)} by ${OWNER_LABEL[s.sent_by]}` : ''}
+      <Text fw={600} c="teal">
+        Replied{s ? ` · sent ${shortDate(s.sent_at)} by ${OWNER_LABEL[s.sent_by]}` : ''}
       </Text>
     );
   if (s)
     return (
-      <Text fw={700} c="blue.8">
+      <Text fw={600} c="blue">
         Sent {shortDate(s.sent_at)} by {OWNER_LABEL[s.sent_by]} · {CHANNEL_LABEL[s.channel]}
       </Text>
     );
   return (
-    <Text fw={700} c="dimmed">
+    <Text fw={600} c="dimmed">
       Not sent yet
     </Text>
   );
@@ -200,6 +202,14 @@ export function InviteTracker({
     })
     .filter((g) => !q || g.name.toLowerCase().includes(q) || (g.list_group ?? '').toLowerCase().includes(q));
 
+  // What to do first comes first: reminders due, then invites to send, then the ones already with the family.
+  const groupOf = (g: TrackedGuest) => {
+    const t = tracks[g.id];
+    return t.needsReminder ? 'Reminder due' : t.stage === 'not_sent' ? 'To send' : t.stage === 'sent' ? 'Waiting for a reply' : t.stage === 'replied' ? 'Replied' : 'Not invited to a day yet';
+  };
+  const groups = ['Reminder due', 'To send', 'Waiting for a reply', 'Replied', 'Not invited to a day yet']
+    .map((label) => ({ label, rows: visible.filter((g) => groupOf(g) === label) }))
+    .filter((grp) => grp.rows.length > 0);
   const shownOwners = owner === 'all' ? OWNERS : [owner];
   const stageCount = (s: StageFilter) =>
     mine.filter((g) => {
@@ -268,68 +278,49 @@ export function InviteTracker({
     <Stack gap="md">
       <SegmentedControl size="md" fullWidth value={owner} onChange={(v) => setOwner(v as OwnerFilter)} data={ownerData} aria-label="Whose households" />
 
-      <SimpleGrid cols={{ base: 1, sm: shownOwners.length }} spacing="sm">
+      <SimpleGrid cols={{ base: 1, md: shownOwners.length }} spacing="sm">
         {shownOwners.map((o) => {
           const c = counts[o];
+          const total = Math.max(1, c.households);
           return (
-            <Paper key={o} withBorder p="md" radius="lg">
-              <Group justify="space-between" align="baseline">
-                <Text fw={700} fz="lg">
-                  {OWNER_LABEL[o]}
-                </Text>
+            <Paper key={o} p="md">
+              <Group justify="space-between" align="baseline" gap="xs">
+                <Title order={2} size="h3">{OWNER_LABEL[o]}</Title>
                 <Text size="sm" c="dimmed">
                   {c.households} households · {c.people} people
                 </Text>
               </Group>
-              <Group gap="lg" mt={6}>
-                <div>
-                  <Text fz={28} fw={700} lh={1}>
-                    {c.sent}
-                  </Text>
-                  <Text size="xs" c="dimmed">
-                    sent
-                  </Text>
-                </div>
-                <div>
-                  <Text fz={28} fw={700} lh={1}>
-                    {c.replied}
-                  </Text>
-                  <Text size="xs" c="dimmed">
-                    replied
-                  </Text>
-                </div>
-                <div>
-                  <Text fz={28} fw={700} lh={1} c={c.needsReminder > 0 ? 'orange.8' : undefined}>
-                    {c.needsReminder}
-                  </Text>
-                  <Text size="xs" c="dimmed">
-                    reminder due
-                  </Text>
-                </div>
-              </Group>
-              <Text size="xs" c="dimmed" mt="sm">
-                Cards: {c.cards.both} both days · {c.cards.day2} 15 Feb whole day · {c.cards.wedding} wedding only
+              <Text mt="xs">
+                <b>{c.sent}</b> of {c.households} invites sent, <b>{c.replied}</b> replied
               </Text>
-              <Stack gap={2} mt={4}>
+              <Progress.Root size={12} mt={8} aria-hidden>
+                <Progress.Section value={(c.sent / total) * 100} color="teal" />
+              </Progress.Root>
+              <Stack gap={2} mt="sm">
                 {days.map((d) => {
                   const b = c.byDay[d.date];
                   return (
                     <Text key={d.date} size="sm">
-                      <Text span fw={700}>
+                      <Text span fw={600}>
                         {d.label}:
                       </Text>{' '}
                       {b.coming} yes{b.maybe ? ` · ${b.maybe} maybe` : ''} of {b.invited} invited
                     </Text>
                   );
                 })}
+                <Text size="sm" c="dimmed">
+                  Cards: {c.cards.both} both days · {c.cards.day2} 15 Feb whole day · {c.cards.wedding} wedding only
+                </Text>
               </Stack>
             </Paper>
           );
         })}
       </SimpleGrid>
 
-      <Group gap="xs" wrap="wrap">
-        {(
+      <FilterChips
+        value={stage}
+        onChange={setStage}
+        options={(
           [
             ['all', 'All'],
             ['to_send', 'To send'],
@@ -337,37 +328,14 @@ export function InviteTracker({
             ['waiting', 'Waiting'],
             ['replied', 'Replied'],
           ] as [StageFilter, string][]
-        ).map(([v, label]) => {
-          const on = stage === v;
-          return (
-            <UnstyledButton
-              key={v}
-              onClick={() => setStage(v)}
-              aria-pressed={on}
-              style={{
-                padding: '9px 16px',
-                borderRadius: 999,
-                border: `1px solid ${on ? 'var(--mantine-color-dark-8)' : 'var(--mantine-color-default-border)'}`,
-                background: on ? 'var(--mantine-color-dark-8)' : undefined,
-                color: on ? 'white' : undefined,
-              }}
-            >
-              <Text size="md" fw={500} span>
-                {label}{' '}
-                <Text span fw={700}>
-                  {stageCount(v)}
-                </Text>
-              </Text>
-            </UnstyledButton>
-          );
-        })}
-      </Group>
+        ).map(([value, label]) => ({ value, label, n: stageCount(value) }))}
+      />
 
       <Group gap="sm" align="flex-end" wrap="wrap">
-        <TextInput style={{ flex: 1, minWidth: 200 }} size="md" radius="xl" placeholder="Search a name" aria-label="Search households" value={query} onChange={(e) => setQuery(e.currentTarget.value)} />
+        <TextInput style={{ flex: 1, minWidth: 200 }} size="md" leftSection={<Icon name="search" />} placeholder="Search a name" aria-label="Search households" value={query} onChange={(e) => setQuery(e.currentTarget.value)} />
         <Select
           size="md"
-          label="I am"
+          label="Sending as"
           w={140}
           allowDeselect={false}
           data={OWNERS.map((o) => ({ value: o, label: OWNER_LABEL[o] }))}
@@ -377,17 +345,25 @@ export function InviteTracker({
       </Group>
 
       {visible.length === 0 ? (
-        <EmptyState emoji="📭" title="Nothing here" hint={stage === 'all' ? 'No households for this person yet.' : 'Try another filter.'} />
+        <EmptyState icon="mailbox" title="Nothing here" hint={stage === 'all' ? 'No households for this person yet.' : 'Try another filter.'} />
       ) : (
         <Stack gap="sm">
-          {visible.map((g) => {
+          {groups.map((grp) => (
+            <Stack key={grp.label} gap="sm" mt="xs">
+              <Title order={2} size="h3">
+                {grp.label}{' '}
+                <Text span size="md" c="dimmed" ff="text">
+                  {grp.rows.length}
+                </Text>
+              </Title>
+              {grp.rows.map((g) => {
             const t = tracks[g.id];
             const hasPhone = (phonesOf.get(g.id) ?? []).length > 0;
             return (
-              <Paper key={g.id} withBorder p="md" radius="lg" style={{ borderLeft: `5px solid var(--mantine-color-${t.needsReminder ? 'orange-6' : t.stage === 'replied' ? 'teal-6' : t.lastInvite ? 'blue-5' : 'gray-4'})` }}>
+              <Paper key={g.id} p="md">
                 <Group justify="space-between" align="flex-start" wrap="nowrap" gap="sm">
                   <div style={{ minWidth: 0 }}>
-                    <Text fz={20} fw={700} lh={1.2}>
+                    <Text ff="heading" fz={24} fw={600} lh={1.2}>
                       {g.name}
                     </Text>
                     <Text size="sm" c="dimmed">
@@ -398,9 +374,9 @@ export function InviteTracker({
                   {isUnlocked ? (
                     <Menu position="bottom-end">
                       <Menu.Target>
-                        <Badge size="lg" variant="light" style={{ cursor: 'pointer', flexShrink: 0 }} rightSection="▾">
+                        <Button size="compact-md" variant="subtle" color="gray" style={{ flexShrink: 0 }} rightSection={<Icon name="down" size={14} />}>
                           {OWNER_LABEL[g.handled_by]}
-                        </Badge>
+                        </Button>
                       </Menu.Target>
                       <Menu.Dropdown>
                         <Menu.Label>Who handles this household</Menu.Label>
@@ -411,11 +387,11 @@ export function InviteTracker({
                         ))}
                       </Menu.Dropdown>
                     </Menu>
-                  ) : (
-                    <Badge size="lg" variant="light" style={{ flexShrink: 0 }}>
+                  ) : owner === 'all' ? (
+                    <Text size="sm" c="dimmed" style={{ flexShrink: 0 }}>
                       {OWNER_LABEL[g.handled_by]}
-                    </Badge>
-                  )}
+                    </Text>
+                  ) : null}
                 </Group>
 
                 <Box mt="xs">
@@ -425,19 +401,19 @@ export function InviteTracker({
                   <DayChips track={t} />
                 </Box>
 
-                <SimpleGrid cols={{ base: 1, xs: isUnlocked ? 3 : 2 }} spacing="xs" mt="md">
-                  <Button size="lg" color="teal" variant={t.stage === 'replied' ? 'light' : 'filled'} onClick={() => setSending(g)}>
+                <div className="invite-actions">
+                  <Button size="lg" color="teal" variant={t.stage === 'replied' ? 'default' : 'filled'} onClick={() => setSending(g)}>
                     {t.stage === 'replied' ? 'Message again' : t.lastInvite ? 'Send reminder' : 'Send on WhatsApp'}
                   </Button>
                   <Button size="lg" variant="default" onClick={() => setMarking(g)}>
                     Mark sent
                   </Button>
                   {isUnlocked && (
-                    <Button size="lg" variant="light" onClick={() => onAnswer(g.id)}>
+                    <Button size="lg" variant="default" onClick={() => onAnswer(g.id)}>
                       Set answers
                     </Button>
                   )}
-                </SimpleGrid>
+                </div>
                 {!hasPhone && (
                   <Text size="xs" c="dimmed" mt={6}>
                     No phone number saved: WhatsApp will ask whom to send it to.
@@ -469,6 +445,8 @@ export function InviteTracker({
               </Paper>
             );
           })}
+            </Stack>
+          ))}
         </Stack>
       )}
 
@@ -558,9 +536,9 @@ function SendModal({
   }
 
   return (
-    <Modal opened onClose={onClose} title={<Text fw={700} fz="lg">{kind === 'invite' ? 'Send invite' : 'Send reminder'}: {guest.name}</Text>} size="lg" fullScreen={window.innerWidth < 600}>
+    <Modal opened onClose={onClose} title={<Text fw={600} fz="lg">{kind === 'invite' ? 'Send invite' : 'Send reminder'}: {guest.name}</Text>} size="lg" fullScreen={window.innerWidth < 600}>
       <Stack>
-        <SegmentedControl
+        <SegmentedControl aria-label="Language"
           size="md"
           fullWidth
           value={lang}
@@ -662,7 +640,7 @@ function MarkSentModal({
   }
 
   return (
-    <Modal opened onClose={onClose} title={<Text fw={700} fz="lg">Mark sent: {guest.name}</Text>} size="md">
+    <Modal opened onClose={onClose} title={<Text fw={600} fz="lg">Mark sent: {guest.name}</Text>} size="md">
       <Stack>
         <Text size="sm" fw={600}>
           How?
@@ -674,7 +652,7 @@ function MarkSentModal({
             </Button>
           ))}
         </SimpleGrid>
-        <SegmentedControl
+        <SegmentedControl aria-label="What was sent"
           size="md"
           fullWidth
           value={kind}

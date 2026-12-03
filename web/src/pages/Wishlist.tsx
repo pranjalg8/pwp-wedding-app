@@ -1,3 +1,4 @@
+import { Icon } from '../components/Icon';
 import { useMemo, useState } from 'react';
 import { ActionIcon, Anchor, Badge, Button, Card, CopyButton, Group, Image, SegmentedControl, SimpleGrid, Stack, Switch, Text, Tooltip } from '@mantine/core';
 import { notifications } from '@mantine/notifications';
@@ -101,7 +102,6 @@ export function Wishlist() {
     <Stack gap="lg">
       <PageHeader
         title="Gift wishlist"
-        icon="🎁"
         subtitle="What we need for the new home. Friends see the same list and can mark what they will gift, so nothing is bought twice."
         action={
           <EditButton onClick={() => setEditing('new')} leftSection={<span aria-hidden>＋</span>}>
@@ -145,7 +145,7 @@ export function Wishlist() {
             <Stat label="Whole list" value={totals.hi ? (totals.lo === totals.hi ? formatPrice(totals.lo, totals.lo) : formatPrice(totals.lo, totals.hi)) : '—'} />
           </Group>
           {categories.length > 1 && (
-            <SegmentedControl
+            <SegmentedControl aria-label="Category"
               value={filter}
               onChange={setFilter}
               data={[{ value: 'all', label: 'All' }, ...categories.map((c) => ({ value: c, label: c }))]}
@@ -162,7 +162,7 @@ export function Wishlist() {
                     <Image src={item.image_url} alt="" h={170} fit="contain" fallbackSrc="data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10'/%3E" />
                   ) : (
                     <Group h={110} justify="center" bg="var(--mantine-color-gray-light)">
-                      <Text fz={36} aria-hidden>🎁</Text>
+                      <Icon name="gift" size={28} />
                     </Group>
                   )}
                   <Stack gap={6} p="md">
@@ -210,7 +210,6 @@ export function Wishlist() {
 
       {loaded && !loadError && items.length === 0 && (
         <EmptyState
-          emoji="🎁"
           title="No gifts on the list yet"
           hint="Add things we need for the new home: paste a link from Amazon, Flipkart or any shop and we will try to fill in the name, picture and price. Or just add a picture and a price range."
           action={<EditButton onClick={() => setEditing('new')}>Add the first gift</EditButton>}
@@ -227,7 +226,7 @@ export function Wishlist() {
 function Stat({ label, value }: { label: string; value: string }) {
   return (
     <div>
-      <Text size="xs" c="dimmed" tt="uppercase" fw={700} style={{ letterSpacing: 0.6 }}>{label}</Text>
+      <Text size="xs" c="dimmed" fw={600}>{label}</Text>
       <Text fw={600} fz="lg">{value}</Text>
     </div>
   );
