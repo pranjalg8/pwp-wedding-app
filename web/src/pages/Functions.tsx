@@ -10,7 +10,7 @@ import { supabase } from '../lib/supabase';
 import { useEditMode } from '../hooks/useEditMode';
 import { useGuestInvites } from '../hooks/useGuestInvites';
 import { FunctionCard, type OutfitOption, type WeddingFunction } from '../components/FunctionCard';
-import { FUNCTION_STATUS_LABEL } from '../lib/schedule';
+import { FUNCTION_STATUS_LABEL, tintFor } from '../lib/schedule';
 import { MealsPlan } from '../components/MealsPlan';
 
 export type Site = { id: string; name: string };
@@ -169,6 +169,7 @@ export function Functions() {
               <FunctionCard
                 key={r.id}
                 fn={r}
+                tint={tintFor(rows.indexOf(r))}
                 outfits={outfits}
                 detailed
                 showRsvp={!r.family_only}

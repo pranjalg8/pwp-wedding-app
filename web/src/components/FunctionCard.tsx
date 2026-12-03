@@ -79,6 +79,7 @@ function StatusTrack({ status }: { status: WeddingFunction['status'] }) {
 
 export function FunctionCard({
   fn,
+  tint,
   outfits = [],
   detailed = false,
   showRsvp = false,
@@ -88,6 +89,7 @@ export function FunctionCard({
   onEdit,
 }: {
   fn: WeddingFunction;
+  tint: string;
   outfits?: OutfitOption[];
   detailed?: boolean;
   showRsvp?: boolean;
@@ -179,11 +181,11 @@ export function FunctionCard({
   );
 
   return to ? (
-    <Paper component={Link} to={to} p="md" className="topic-card" style={{ textDecoration: 'none', color: 'inherit', display: 'block' }}>
+    <Paper component={Link} to={to} p="md" className="topic-card fn-card" data-tint={tint} style={{ textDecoration: 'none', color: 'inherit', display: 'block' }}>
       {body}
     </Paper>
   ) : (
-    <Paper p="md">
+    <Paper p="md" className="fn-card" data-tint={tint}>
       {body}
     </Paper>
   );

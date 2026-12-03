@@ -390,6 +390,23 @@ html { scroll-padding-top: 72px; scroll-padding-bottom: calc(var(--bottom-nav-he
 .honeymoon-booking-card { background: var(--mantine-color-rose-8); }
 @media (max-width: 48em) { .honeymoon-hero::after { background: linear-gradient(0deg, rgba(12, 37, 44, 0.87), rgba(12, 37, 44, 0.18)); }.honeymoon-hero-copy { right: 24px; } }
 
+/* Function cards: one colour each. Pills sit on the page colour so they stay readable. */
+.fn-card { border-color: transparent; --mantine-color-dimmed: #5a514c; }
+[data-mantine-color-scheme='dark'] .fn-card { --mantine-color-dimmed: #c4bbb5; }
+.fn-card .mantine-Badge-root { background: var(--mantine-color-body); }
+.fn-card[data-tint='rose'] { background: #f9dde6; }
+[data-mantine-color-scheme='dark'] .fn-card[data-tint='rose'] { background: #42222e; }
+.fn-card[data-tint='lilac'] { background: #eadff5; }
+[data-mantine-color-scheme='dark'] .fn-card[data-tint='lilac'] { background: #352a46; }
+.fn-card[data-tint='sky'] { background: #d9e8f5; }
+[data-mantine-color-scheme='dark'] .fn-card[data-tint='sky'] { background: #223444; }
+.fn-card[data-tint='leaf'] { background: #d8ecdd; }
+[data-mantine-color-scheme='dark'] .fn-card[data-tint='leaf'] { background: #22392b; }
+.fn-card[data-tint='marigold'] { background: #fae6c8; }
+[data-mantine-color-scheme='dark'] .fn-card[data-tint='marigold'] { background: #43321b; }
+.fn-card[data-tint='bougainvillea'] { background: #f7d9ee; }
+[data-mantine-color-scheme='dark'] .fn-card[data-tint='bougainvillea'] { background: #42233a; }
+
 .topic-card { transition: border-color 150ms ease, background-color 150ms ease; }
 .topic-card:hover { border-color: var(--mantine-color-dimmed); }
 

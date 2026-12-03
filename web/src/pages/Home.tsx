@@ -20,6 +20,7 @@ import { EmptyState } from '../components/EmptyState';
 import { PlanTimeline } from '../components/PlanTimeline';
 import { useTour } from '../hooks/useTour';
 import { dueLabel, dueSoon, type DuePayment } from '../lib/duePayments';
+import { tintFor } from '../lib/schedule';
 
 type TaskRow = Pick<Task, 'id' | 'title' | 'topic_id' | 'owner' | 'priority' | 'due_date' | 'status' | 'sort_order'>;
 type OptionRow = { task_id: string; name: string; status: string };
@@ -264,8 +265,8 @@ export function Home() {
           </Anchor>
         </Group>
         <SimpleGrid cols={{ base: 1, sm: 2, lg: 3 }} spacing="md">
-          {functions.map((f) => (
-            <FunctionCard key={f.id} fn={f} outfits={outfits} showRsvp={!f.family_only} rsvp={totals[f.event_date]} to="/functions" />
+          {functions.map((f, i) => (
+            <FunctionCard key={f.id} fn={f} tint={tintFor(i)} outfits={outfits} showRsvp={!f.family_only} rsvp={totals[f.event_date]} to="/functions" />
           ))}
         </SimpleGrid>
       </Stack>
