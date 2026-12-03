@@ -1,4 +1,4 @@
-import { Box, Group, Paper, SimpleGrid, Stack, Text, Title, UnstyledButton } from '@mantine/core';
+import { Box, Group, Stack, Text, Title, UnstyledButton } from '@mantine/core';
 import { Icon, type IconName } from './Icon';
 import { RsvpBar } from './RsvpBar';
 import type { RsvpDay } from './RsvpEditor';
@@ -83,17 +83,19 @@ export function GuestsOverview({
   return (
     <Stack gap="xl">
       {waits.length > 0 && (
-        <Paper p={0} style={{ overflow: 'hidden' }}>
-          <Title order={2} size="h3" px="md" py="sm">
+        <section>
+          <Title order={2} size="h3" mb="xs">
             What needs you
           </Title>
-          {waits.map((w) => (
-            <NeedRow key={w.label} {...w} />
-          ))}
-        </Paper>
+          <div className="ruled">
+            {waits.map((w) => (
+              <NeedRow key={w.label} {...w} />
+            ))}
+          </div>
+        </section>
       )}
 
-      <Paper p="lg">
+      <section>
         <Stack gap="md">
           <Group justify="space-between" align="baseline" gap="xs">
             <Title order={2} size="h3">Replies so far</Title>
@@ -119,11 +121,11 @@ export function GuestsOverview({
             ))}
           </div>
         </Stack>
-      </Paper>
+      </section>
 
       <Stack gap="sm">
         <Title order={2} size="h3">Day by day</Title>
-        <SimpleGrid cols={{ base: 1, md: 2 }} spacing="md">
+        <div className="ruled-cols">
           {days.map((d) => {
             const t = totals[d.date];
             const have = roomsAvailable(sites, nights, d.date);
@@ -133,7 +135,7 @@ export function GuestsOverview({
             const other = verdict(have.other, least.other, most.other);
             const upTo = t ? t.confirmed + t.maybe + t.invited : 0;
             return (
-              <Paper key={d.date} p="lg">
+              <div key={d.date}>
                 <Stack gap="md">
                   <div>
                     <Title order={3} size="h4">{dayLabel(d.date)}</Title>
@@ -173,10 +175,10 @@ export function GuestsOverview({
                     </Group>
                   </Box>
                 </Stack>
-              </Paper>
+              </div>
             );
           })}
-        </SimpleGrid>
+        </div>
         {extraNights.length > 0 && (
           <Text size="sm" c="dimmed">
             {extraNights.map((n) => {

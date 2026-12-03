@@ -185,7 +185,7 @@ export function TourProvider({ children }: { children: ReactNode }) {
           <Stack gap="xs">
             <Group justify="space-between" align="center" wrap="nowrap" gap="xs">
               <Text size="xs" c="dimmed" fw={600}>
-                Tour · {step + 1} of {TOUR_STOPS.length}
+                Tour, {step + 1} of {TOUR_STOPS.length}
               </Text>
               <CloseButton size="sm" onClick={end} aria-label="End the tour" />
             </Group>

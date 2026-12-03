@@ -226,8 +226,7 @@ export function RoomBoard({
             <b>{placedHouseholds}</b> of <b>{total}</b> households in a room
             {tray.length > 0 && (
               <Text span size="sm" c="dimmed">
-                {' '}
-                · {tray.length} still to place
+                , {tray.length} still to place
               </Text>
             )}
           </Text>
@@ -235,7 +234,7 @@ export function RoomBoard({
             <Text size="xs" c="orange">
               {[problems > 0 ? `${problems} room${problems === 1 ? '' : 's'} to check` : null, extra > 0 ? `${extra} household${extra === 1 ? ' has' : 's have'} more rooms than needed` : null]
                 .filter(Boolean)
-                .join(' · ')}
+                .join(', ')}
             </Text>
           )}
         </Stack>
@@ -422,9 +421,9 @@ function HouseholdChip({
         {h.g.name}
       </Text>
       <Text size="xs" c="dimmed" lh={1.25}>
-        {h.people} {h.people === 1 ? 'person' : 'people'} · {placed > 0 ? `${placed} of ${h.roomsNeeded}` : h.roomsNeeded} room{h.roomsNeeded === 1 ? '' : 's'}
-        {late && h.firstNight ? ` · from ${nightShort(h.firstNight)}` : ''}
-        {h.g.needs_lift ? ' · lift' : ''}
+        {h.people} {h.people === 1 ? 'person' : 'people'}, {placed > 0 ? `${placed} of ${h.roomsNeeded}` : h.roomsNeeded} room{h.roomsNeeded === 1 ? '' : 's'}
+        {late && h.firstNight ? `, from ${nightShort(h.firstNight)}` : ''}
+        {h.g.needs_lift ? ', lift' : ''}
       </Text>
     </UnstyledButton>
   );
@@ -518,8 +517,8 @@ const RoomTile = memo(function RoomTile({
             title={`${o.guest.name} (${o.people})`}
             style={{ cursor: canDrop ? 'grab' : undefined }}
           >
-            {first(o.guest.name)} · {o.people}
-            {o.stay.locked ? ' · pinned' : ''}
+            {first(o.guest.name)}, {o.people}
+            {o.stay.locked ? ', pinned' : ''}
           </Text>
         ))}
       </Stack>

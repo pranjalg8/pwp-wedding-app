@@ -29,7 +29,7 @@ export function Updates() {
                 {i < newOnOpen && <Badge color="rose" size="sm" ml={4}>New</Badge>}
               </Text>
               <Text size="xs" c="dimmed">
-                Version {r.version} · {new Date(r.date + 'T00:00:00').toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' })}
+                Version {r.version}, {new Date(r.date + 'T00:00:00').toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' })}
               </Text>
             </div>
             <Stack gap={6}>

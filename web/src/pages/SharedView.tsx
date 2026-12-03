@@ -54,7 +54,7 @@ function Contact({ c, size = 'xs' }: { c: Row | null | undefined; size?: 'xs' | 
     <Text size={size} component="div">
       {parts.map((p, i) => (
         <span key={i}>
-          {i > 0 && ' · '}
+          {i > 0 && ', '}
           {p}
         </span>
       ))}
@@ -152,7 +152,7 @@ function Tasks({ tasks, onStatus }: { tasks: unknown; onStatus?: Edits['taskStat
                   {t.title}
                 </Text>
                 <Text size="xs" c="dimmed">
-                  {[t.area, t.owner ? OWNER_LABEL[t.owner] : null, t.due_date ? `due ${shortDay(t.due_date)}` : null].filter(Boolean).join(' · ')}
+                  {[t.area, t.owner ? OWNER_LABEL[t.owner] : null, t.due_date ? `due ${shortDay(t.due_date)}` : null].filter(Boolean).join(', ')}
                 </Text>
               </div>
               <Badge color={STATUS_COLOR[t.status]} variant="light" style={{ flexShrink: 0 }}>
@@ -194,7 +194,7 @@ function Tasks({ tasks, onStatus }: { tasks: unknown; onStatus?: Edits['taskStat
                 <Text size="sm" fw={600}>
                   {[t.money.paid > 0 ? `Paid ${formatInr(t.money.paid)}` : null, t.money.planned > 0 ? `Planned ${formatInr(t.money.planned)}` : null, t.money.openLow > 0 ? `Open quotes ${formatInr(t.money.openLow)}${t.money.openHigh !== t.money.openLow ? ` to ${formatInr(t.money.openHigh)}` : ''}` : null]
                     .filter(Boolean)
-                    .join(' · ') || 'No amounts yet'}
+                    .join(', ') || 'No amounts yet'}
                 </Text>
               )}
               {(t.options as Row[]).length === 0 ? (
@@ -244,7 +244,7 @@ function Functions({ fns }: { fns: unknown }) {
             </Badge>
           </Group>
           <Text size="sm" c="dimmed">
-            {day(f.event_date)} · {f.slot === 'first_half' ? 'First half' : 'Second half'}
+            {day(f.event_date)}, {f.slot === 'first_half' ? 'First half' : 'Second half'}
           </Text>
           {f.theme && <Text size="sm" mt="xs">{f.theme}</Text>}
           {(f.colours.length > 0 || f.avoid_colours.length > 0) && (
@@ -428,7 +428,7 @@ function Guests({ g, onRsvp }: { g: Row; onRsvp?: Edits['rsvp'] }) {
                     {h.name}
                   </Text>
                   <Text size="xs" c="dimmed">
-                    {[h.family_members, h.group, h.location].filter(Boolean).join(' · ')}
+                    {[h.family_members, h.group, h.location].filter(Boolean).join(', ')}
                   </Text>
                   <Text size="xs" c="dimmed">
                     {h.persons} {h.persons === 1 ? 'person' : 'people'}
@@ -471,14 +471,14 @@ function Rooms({ r }: { r: Row }) {
           <Group justify="space-between" wrap="nowrap" gap="sm">
             <Text fw={600}>{s.name}</Text>
             <Group gap={4} wrap="nowrap">
-              <Text size="sm" c="dimmed">{s.role === 'main' ? 'Main stay' : 'Elsewhere'} · {s.has_lift ? 'lift' : 'no lift'}</Text>
+              <Text size="sm" c="dimmed">{s.role === 'main' ? 'Main stay' : 'Elsewhere'}, {s.has_lift ? 'lift' : 'no lift'}</Text>
             </Group>
           </Group>
           <Text size="sm" mt={4}>
-            {(s.nights as Row[]).map((n) => `${shortDay(n.night)}: ${n.rooms} rooms`).join(' · ')}
+            {(s.nights as Row[]).map((n) => `${shortDay(n.night)}: ${n.rooms} rooms`).join(', ')}
           </Text>
           <Text size="xs" c="dimmed" mt={4}>
-            {[s.floors, s.people_per_room ? `${s.people_per_room} people a room` : null, s.distance_note, s.booking_note, s.notes].filter(Boolean).join(' · ')}
+            {[s.floors, s.people_per_room ? `${s.people_per_room} people a room` : null, s.distance_note, s.booking_note, s.notes].filter(Boolean).join(', ')}
           </Text>
           <Text size="xs" mt={4}>
             {s.placedRooms > 0 ? `${s.placedRooms} rooms placed with households` : 'No households placed here yet'}
@@ -542,7 +542,7 @@ function Budget({ b }: { b: Row }) {
                     {p.payee}
                   </Text>
                   <Text size="xs" c="dimmed">
-                    {[shortDay(p.due_date), p.area, p.is_estimate ? 'estimate' : null, p.status !== 'pending' ? p.status : null].filter(Boolean).join(' · ')}
+                    {[shortDay(p.due_date), p.area, p.is_estimate ? 'estimate' : null, p.status !== 'pending' ? p.status : null].filter(Boolean).join(', ')}
                   </Text>
                 </div>
                 <Text size="sm" fw={600} style={{ flexShrink: 0 }}>
@@ -565,7 +565,7 @@ function Budget({ b }: { b: Row }) {
                   {p.payee}
                 </Text>
                 <Text size="xs" c="dimmed">
-                  {[shortDay(p.paid_on), p.purpose].filter(Boolean).join(' · ')}
+                  {[shortDay(p.paid_on), p.purpose].filter(Boolean).join(', ')}
                 </Text>
               </div>
               <Text size="sm" fw={600} style={{ flexShrink: 0 }}>
@@ -603,7 +603,7 @@ function Vendors({ v }: { v: unknown }) {
                     {OPTION_STATUS_LABEL[x.status]}
                   </Badge>
                 </Table.Td>
-                <Table.Td>{x.contact && (x.contact.person || x.contact.phone || x.contact.email) ? <Contact c={x.contact} size="sm" /> : '—'}</Table.Td>
+                <Table.Td>{x.contact && (x.contact.person || x.contact.phone || x.contact.email) ? <Contact c={x.contact} size="sm" /> : 'None'}</Table.Td>
               </Table.Tr>
             ))}
           </Table.Tbody>
@@ -751,7 +751,7 @@ export function SharedView() {
           </Title>
           <Group gap="xs" mt={4}>
             <Text size="sm" c="dimmed">
-              Shared view · {link.access === 'edit' ? 'can edit' : 'view only'}
+              Shared view, {link.access === 'edit' ? 'can edit' : 'view only'}
             </Text>
             <Text size="sm" c="dimmed">
               {timeLeft(link.expiresAt)}

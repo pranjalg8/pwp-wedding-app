@@ -31,7 +31,7 @@ function dayLabel(iso: string) {
 
 function EntryLine({ e }: { e: TimelineEntry }) {
   const meta = SECTION_META[e.section];
-  const note = [e.detail, e.state === 'done' ? 'Done' : null].filter(Boolean).join(' · ');
+  const note = [e.detail, e.state === 'done' ? 'Done' : null].filter(Boolean).join(', ');
   return (
     <Link to={e.to} className="time-row" data-milestone={e.milestone || undefined}>
       <Text span size="sm" c={e.state === 'overdue' ? 'red' : 'dimmed'} fw={e.state === 'overdue' ? 600 : 400}>

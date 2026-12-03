@@ -294,7 +294,7 @@ function LinkRow({ link, onRevoke }: { link: ShareLink; onRevoke: (l: ShareLink)
           </Group>
         )}
         <Text size="xs" c="dimmed">
-          Created {when(link.created_at)} · expires {when(link.expires_at)} ·{' '}
+          Created {when(link.created_at)}, expires {when(link.expires_at)},{' '}
           {link.use_count === 0 ? 'not opened yet' : `opened ${link.use_count} time${link.use_count === 1 ? '' : 's'}, last ${link.last_used_at ? when(link.last_used_at) : ''}`}
         </Text>
       </Stack>

@@ -207,8 +207,8 @@ export function Home() {
                     detail={[
                       n.task.owner ? OWNER_LABEL[n.task.owner as keyof typeof OWNER_LABEL] : 'Unassigned',
                       n.openOptions > 0 ? `${n.openOptions} option${n.openOptions === 1 ? '' : 's'}, none chosen` : null,
-                      n.task.priority === 'high' ? 'High priority' : null,
-                    ].filter(Boolean).join(' · ')}
+                      n.task.priority === 'high' ? 'high priority' : null,
+                    ].filter(Boolean).join(', ')}
                     when={n.days === null ? undefined : dueLabel(n.days)}
                     late={n.days !== null && n.days < 0}
                   />

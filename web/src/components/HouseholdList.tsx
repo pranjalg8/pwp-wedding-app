@@ -140,7 +140,7 @@ export function HouseholdList({
         const placed = placedOf.get(g.id);
         let room: { text: string; color: string };
         if (placed && placed.size > 0) room = { text: [...placed].map(([site, n]) => `${siteName[site]} ${rooms(n)}`).join(', '), color: 'teal' };
-        else if (!need) room = { text: '—', color: 'dimmed' };
+        else if (!need) room = { text: 'None', color: 'dimmed' };
         else if (need.main + need.other === 0) room = { text: 'None needed', color: 'dimmed' };
         else room = { text: 'Not placed', color: 'orange' };
         return { g, d: days.map((d) => ({ d, pill: answerPill(mine.find((i) => i.event_date === d.date), g.persons) })), room };
@@ -171,7 +171,7 @@ export function HouseholdList({
   }
 
   return (
-    <Paper withBorder p={0} style={{ overflow: 'hidden' }}>
+    <Paper radius={0} p={0} bg="transparent" style={{ border: 0, borderTop: '1px solid var(--mantine-color-default-border)', overflow: 'hidden' }}>
       <Box visibleFrom="md" style={{ overflowX: 'auto' }}>
         <Box style={{ minWidth: 860 }}>
           <Box
@@ -213,7 +213,7 @@ export function HouseholdList({
                   {g.name}
                 </Text>
                 <Text size="xs" c="dimmed" truncate>
-                  {[g.kind && g.kind !== 'guest' ? KIND_LABEL[g.kind] : null, g.list_group, g.location].filter(Boolean).join(' · ') || g.family_members || ' '}
+                  {[g.kind && g.kind !== 'guest' ? KIND_LABEL[g.kind] : null, g.list_group, g.location].filter(Boolean).join(', ') || g.family_members || ' '}
                 </Text>
                 <ContactsToggle count={contactsOf.get(g.id)?.length ?? 0} open={openContacts === g.id} onToggle={() => setOpenContacts(openContacts === g.id ? null : g.id)} name={g.name} />
                 {openContacts === g.id && <ContactList contacts={contactsOf.get(g.id) ?? []} />}
@@ -256,8 +256,8 @@ export function HouseholdList({
                   <Text fw={600}>{g.name}</Text>
                   <Text size="xs" c="dimmed">
                     {g.persons} {g.persons === 1 ? 'person' : 'people'}
-                    {g.kind && g.kind !== 'guest' ? ` · ${KIND_LABEL[g.kind]}` : ''}
-                    {[g.list_group, g.location].filter(Boolean).length > 0 ? ` · ${[g.list_group, g.location].filter(Boolean).join(' · ')}` : ''}
+                    {g.kind && g.kind !== 'guest' ? `, ${KIND_LABEL[g.kind]}` : ''}
+                    {[g.list_group, g.location].filter(Boolean).length > 0 ? `, ${[g.list_group, g.location].filter(Boolean).join(', ')}` : ''}
                   </Text>
                   <ContactsToggle count={contactsOf.get(g.id)?.length ?? 0} open={openContacts === g.id} onToggle={() => setOpenContacts(openContacts === g.id ? null : g.id)} name={g.name} />
                   {openContacts === g.id && <ContactList contacts={contactsOf.get(g.id) ?? []} />}

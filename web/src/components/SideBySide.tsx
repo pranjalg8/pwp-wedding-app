@@ -11,15 +11,15 @@ export function SideBySide({ plans, side, onPick }: { plans: Record<Side, Plan>;
     { label: 'Paid so far', cell: (p) => ({ text: formatInr(p.paidTotal) }) },
     { label: 'Still to pay', cell: (p) => ({ text: formatInr(p.pendingTotal) }) },
     { label: 'Funds available', cell: (p) => ({ text: p.fundsNow === null ? 'Not set' : formatInr(p.fundsNow) }) },
-    { label: 'Left after paying all', cell: (p) => (p.leftAfterAll === null ? { text: '—' } : { text: signed(p.leftAfterAll), red: p.leftAfterAll < 0 }) },
+    { label: 'Left after paying all', cell: (p) => (p.leftAfterAll === null ? { text: 'Not set' } : { text: signed(p.leftAfterAll), red: p.leftAfterAll < 0 }) },
     {
       label: 'First top-up needed',
       cell: (p) => {
         const t = topUps(p);
-        return p.fundsNow === null ? { text: '—' } : t.length ? { text: `${formatInr(t[0].amount)} by ${shortDate(t[0].by)}`, red: true } : { text: 'None' };
+        return p.fundsNow === null ? { text: 'Not set' } : t.length ? { text: `${formatInr(t[0].amount)} by ${shortDate(t[0].by)}`, red: true } : { text: 'None' };
       },
     },
-    { label: 'First short month', cell: (p) => (p.fundsNow === null ? { text: '—' } : p.firstShort ? { text: p.firstShort.label, red: true } : { text: 'None' }) },
+    { label: 'First short month', cell: (p) => (p.fundsNow === null ? { text: 'Not set' } : p.firstShort ? { text: p.firstShort.label, red: true } : { text: 'None' }) },
   ];
   return (
     <Paper p="sm">
@@ -47,7 +47,7 @@ export function SideBySide({ plans, side, onPick }: { plans: Record<Side, Plan>;
                   const c = r.cell(plans[s]);
                   return (
                     <Table.Td key={s} ta="right" style={{ whiteSpace: 'nowrap', cursor: 'pointer', background: side === s ? 'var(--mantine-color-default-hover)' : undefined }} onClick={() => onPick(s)}>
-                      <Text size="sm" fw={side === s ? 600 : 400} c={c.red ? 'red' : c.text === 'Not set' || c.text === '—' ? 'dimmed' : undefined}>
+                      <Text size="sm" fw={side === s ? 600 : 400} c={c.red ? 'red' : c.text === 'Not set' ? 'dimmed' : undefined}>
                         {c.text}
                       </Text>
                     </Table.Td>

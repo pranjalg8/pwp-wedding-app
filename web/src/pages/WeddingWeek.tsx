@@ -232,7 +232,7 @@ function FunctionPicker({ days, value, onChange }: { days: Fn[]; value: string; 
       orientation="vertical"
       value={value}
       onChange={onChange}
-      data={days.map((f) => ({ value: f.id, label: `${f.name} · ${dayLabel(f.event_date)}` }))}
+      data={days.map((f) => ({ value: f.id, label: `${f.name}, ${dayLabel(f.event_date)}` }))}
     />
   );
 }

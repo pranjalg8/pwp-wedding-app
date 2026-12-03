@@ -125,7 +125,7 @@ export function FunctionCard({
               {fn.name}
             </Text>
             <Text size="xs" c="dimmed">
-              {[whenLabel(fn), venue].filter(Boolean).join(' · ')}
+              {[whenLabel(fn), venue].filter(Boolean).join(', ')}
             </Text>
           </div>
         </Group>

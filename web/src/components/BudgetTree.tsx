@@ -13,7 +13,7 @@ type Props = {
   budgets: { gold: number | null; wedding: number | null; post_wedding: number | null };
 };
 
-const money = (n: number) => (Math.abs(n) < 0.005 ? <Text component="span" size="sm" c="dimmed">—</Text> : formatInr(Math.round(n)));
+const money = (n: number) => (Math.abs(n) < 0.005 ? <Text component="span" size="sm" c="dimmed">₹0</Text> : formatInr(Math.round(n)));
 
 // The budget as a tree: headers, then areas, then the payments. Each row rolls up what is below it, so a header's
 // figures are the sum of its areas and an area's are the sum of its payments.
@@ -92,7 +92,7 @@ export function BudgetTree({ topics, paid, schedule, side, budgets }: Props) {
           <Text size="xs">{l.label}</Text>
           <Text size="xs" c="dimmed">
             {l.kind === 'paid' ? 'Paid' : 'Due'} {shortDate(l.date)}
-            {l.kind === 'pending' && l.estimate ? ' · estimate' : ''}
+            {l.kind === 'pending' && l.estimate ? ', estimate' : ''}
           </Text>
         </Table.Td>
         <Table.Td />

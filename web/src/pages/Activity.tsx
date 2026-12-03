@@ -46,7 +46,7 @@ function AuditTable({ entries, kind }: { entries: AuditEntry[]; kind: 'manual' |
                 <Text size="xs" c="dimmed">
                   {[e.device_info?.nickname as string, describeDevice(e.device_info?.user_agent as string)]
                     .filter(Boolean)
-                    .join(' — ') || '—'}
+                    .join(', ') || 'Not known'}
                 </Text>
               </Table.Td>
             )}

@@ -370,8 +370,7 @@ export function Budget() {
                         <Text size="sm" style={{ minWidth: 0 }} truncate>
                           {p.payee}
                           <Text span size="xs" c="dimmed">
-                            {' '}
-                            · {p.status === 'paid' ? 'paid' : `due ${p.due_date}`}
+                            , {p.status === 'paid' ? 'paid' : `due ${p.due_date}`}
                           </Text>
                         </Text>
                         <Group gap={6} wrap="nowrap">

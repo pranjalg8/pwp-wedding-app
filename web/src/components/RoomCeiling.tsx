@@ -99,7 +99,7 @@ export function RoomCeiling({ guests, invites, sites, nights, days }: { guests: 
                 </Text>
               </Group>
               <Text size="xs" c="dimmed">
-                {rooms(s.rooms)} usable rooms · {s.hint.toLowerCase()}
+                {rooms(s.rooms)} usable rooms, {s.hint.toLowerCase()}
               </Text>
             </Paper>
           ))}

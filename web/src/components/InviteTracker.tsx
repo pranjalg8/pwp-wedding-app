@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Alert, Box, Button, Group, Menu, Modal, Paper, Progress, SegmentedControl, Select, SimpleGrid, Stack, Text, Textarea, TextInput, Title } from '@mantine/core';
+import { Alert, Box, Button, Group, Menu, Modal, Progress, SegmentedControl, Select, SimpleGrid, Stack, Text, Textarea, TextInput, Title } from '@mantine/core';
 import { notifications } from '@mantine/notifications';
 import { WEDDING_DAY } from '../lib/rsvp';
 import { supabase } from '../lib/supabase';
@@ -104,19 +104,19 @@ function StatusLine({ track }: { track: HouseholdTrack }) {
   if (track.needsReminder)
     return (
       <Text fw={600} c="orange">
-        Reminder due · invite sent {track.daysSinceInvite} days ago
+        Reminder due, invite sent {track.daysSinceInvite} days ago
       </Text>
     );
   if (track.stage === 'replied')
     return (
       <Text fw={600} c="teal">
-        Replied{s ? ` · sent ${shortDate(s.sent_at)} by ${OWNER_LABEL[s.sent_by]}` : ''}
+        Replied{s ? `, sent ${shortDate(s.sent_at)} by ${OWNER_LABEL[s.sent_by]}` : ''}
       </Text>
     );
   if (s)
     return (
       <Text fw={600} c="blue">
-        Sent {shortDate(s.sent_at)} by {OWNER_LABEL[s.sent_by]} · {CHANNEL_LABEL[s.channel]}
+        Sent {shortDate(s.sent_at)} by {OWNER_LABEL[s.sent_by]}, {CHANNEL_LABEL[s.channel]}
       </Text>
     );
   return (
@@ -278,16 +278,16 @@ export function InviteTracker({
     <Stack gap="md">
       <SegmentedControl size="md" fullWidth value={owner} onChange={(v) => setOwner(v as OwnerFilter)} data={ownerData} aria-label="Whose households" />
 
-      <SimpleGrid cols={{ base: 1, md: shownOwners.length }} spacing="sm">
+      <div className="ruled-cols">
         {shownOwners.map((o) => {
           const c = counts[o];
           const total = Math.max(1, c.households);
           return (
-            <Paper key={o} p="md">
+            <div key={o}>
               <Group justify="space-between" align="baseline" gap="xs">
                 <Title order={2} size="h3">{OWNER_LABEL[o]}</Title>
                 <Text size="sm" c="dimmed">
-                  {c.households} households · {c.people} people
+                  {c.households} households, {c.people} people
                 </Text>
               </Group>
               <Text mt="xs">
@@ -304,18 +304,18 @@ export function InviteTracker({
                       <Text span fw={600}>
                         {d.label}:
                       </Text>{' '}
-                      {b.coming} yes{b.maybe ? ` · ${b.maybe} maybe` : ''} of {b.invited} invited
+                      {b.coming} yes{b.maybe ? `, ${b.maybe} maybe` : ''} of {b.invited} invited
                     </Text>
                   );
                 })}
                 <Text size="sm" c="dimmed">
-                  Cards: {c.cards.both} both days · {c.cards.day2} 15 Feb whole day · {c.cards.wedding} wedding only
+                  Cards: {c.cards.both} both days, {c.cards.day2} 15 Feb whole day, {c.cards.wedding} wedding only
                 </Text>
               </Stack>
-            </Paper>
+            </div>
           );
         })}
-      </SimpleGrid>
+      </div>
 
       <FilterChips
         value={stage}
@@ -349,26 +349,27 @@ export function InviteTracker({
       ) : (
         <Stack gap="sm">
           {groups.map((grp) => (
-            <Stack key={grp.label} gap="sm" mt="xs">
-              <Title order={2} size="h3">
+            <section key={grp.label} style={{ marginTop: 20 }}>
+              <Title order={2} size="h3" mb={8}>
                 {grp.label}{' '}
                 <Text span size="md" c="dimmed" ff="text">
                   {grp.rows.length}
                 </Text>
               </Title>
+              <div className="ruled">
               {grp.rows.map((g) => {
             const t = tracks[g.id];
             const hasPhone = (phonesOf.get(g.id) ?? []).length > 0;
             return (
-              <Paper key={g.id} p="md">
+              <div key={g.id} className="invite-row">
                 <Group justify="space-between" align="flex-start" wrap="nowrap" gap="sm">
                   <div style={{ minWidth: 0 }}>
-                    <Text ff="heading" fz={24} fw={600} lh={1.2}>
+                    <Text fz={20} fw={600} lh={1.3}>
                       {g.name}
                     </Text>
                     <Text size="sm" c="dimmed">
                       {g.persons} {g.persons === 1 ? 'person' : 'people'}
-                      {g.list_group ? ` · ${g.list_group}` : ''}
+                      {g.list_group ? `, ${g.list_group}` : ''}
                     </Text>
                   </div>
                   {isUnlocked ? (
@@ -394,12 +395,10 @@ export function InviteTracker({
                   ) : null}
                 </Group>
 
-                <Box mt="xs">
+                <Stack gap={8}>
                   <StatusLine track={t} />
-                </Box>
-                <Box mt="xs">
                   <DayChips track={t} />
-                </Box>
+                </Stack>
 
                 <div className="invite-actions">
                   <Button size="lg" color="teal" variant={t.stage === 'replied' ? 'default' : 'filled'} onClick={() => setSending(g)}>
@@ -415,13 +414,13 @@ export function InviteTracker({
                   )}
                 </div>
                 {!hasPhone && (
-                  <Text size="xs" c="dimmed" mt={6}>
+                  <Text size="xs" c="dimmed" className="invite-more">
                     No phone number saved: WhatsApp will ask whom to send it to.
                   </Text>
                 )}
 
                 {t.sends.length > 0 && (
-                  <Box component="details" mt="sm">
+                  <Box component="details" className="invite-more">
                     <Text component="summary" size="sm" c="dimmed" style={{ cursor: 'pointer' }}>
                       History ({t.sends.length})
                     </Text>
@@ -429,8 +428,8 @@ export function InviteTracker({
                       {t.sends.map((s) => (
                         <Group key={s.id} justify="space-between" wrap="nowrap" gap="xs">
                           <Text size="sm">
-                            {shortDate(s.sent_at)} · {KIND_LABEL[s.kind]} · {CHANNEL_LABEL[s.channel]} · {OWNER_LABEL[s.sent_by]}
-                            {s.note ? ` · ${s.note}` : ''}
+                            {shortDate(s.sent_at)}, {KIND_LABEL[s.kind]}, {CHANNEL_LABEL[s.channel]}, {OWNER_LABEL[s.sent_by]}
+                            {s.note ? `, ${s.note}` : ''}
                           </Text>
                           {isUnlocked && (
                             <Button size="compact-xs" variant="subtle" color="red" onClick={() => void removeSend(s, g)}>
@@ -442,10 +441,11 @@ export function InviteTracker({
                     </Stack>
                   </Box>
                 )}
-              </Paper>
+              </div>
             );
           })}
-            </Stack>
+              </div>
+            </section>
           ))}
         </Stack>
       )}

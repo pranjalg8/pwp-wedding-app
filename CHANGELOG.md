@@ -2,6 +2,15 @@
 
 Every version of the planner, newest first. This file is generated from `web/src/data/releases.json`; edit that file and run `npm run changelog`. The same list shows in the app under Activity, What's new.
 
+## 1.33 - 2026-12-03: Plainer lists and clearer text
+
+**Improved**
+
+- Guests and Invites are plain lists divided by lines, instead of a box around everything.
+- The decorative lettering is kept for page titles and the countdown; other headings use the text font, on a cooler white page.
+- Boxes you type in have a clearer edge, and the outline when moving with a keyboard is easier to see in the dark.
+- Details read as plain words with commas, and a missing value says so instead of showing a dash.
+
 ## 1.32 - 2026-12-03: A new look
 
 **Improved**

@@ -125,7 +125,7 @@ export function BudgetSummary({
             hint={
               plan.pendingCount === 0
                 ? 'Nothing scheduled yet'
-                : `${plan.pendingCount} payment${plan.pendingCount === 1 ? '' : 's'}${plan.estimateTotal > 0 ? ` · ${formatInr(plan.estimateTotal)} estimated` : ''}`
+                : `${plan.pendingCount} payment${plan.pendingCount === 1 ? '' : 's'}${plan.estimateTotal > 0 ? `, ${formatInr(plan.estimateTotal)} estimated` : ''}`
             }
           />
           <Stat

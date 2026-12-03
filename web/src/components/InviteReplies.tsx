@@ -278,8 +278,8 @@ export function InviteReplies({
                       {g?.name ?? 'A household no longer on the list'}
                     </Text>
                     <Text size="xs" c="dimmed">
-                      From {r.responder_name} · {when(r.submitted_at)}
-                      {older > 0 ? ` · replaces ${older} earlier repl${older === 1 ? 'y' : 'ies'}` : ''}
+                      From {r.responder_name}, {when(r.submitted_at)}
+                      {older > 0 ? `, replaces ${older} earlier repl${older === 1 ? 'y' : 'ies'}` : ''}
                     </Text>
                   </div>
                   {isUnlocked && g && (
@@ -314,9 +314,9 @@ export function InviteReplies({
                   <Text size="sm">
                     <b>Room:</b>{' '}
                     {r.needs_room && r.arrive_on && r.leave_on
-                      ? `needed from ${dayLabel(r.arrive_on)}, leaving ${dayLabel(r.leave_on)}${r.room_share === true ? ' · happy to share' : r.room_share === false ? ' · wants own room' : ''}`
+                      ? `needed from ${dayLabel(r.arrive_on)}, leaving ${dayLabel(r.leave_on)}${r.room_share === true ? ', happy to share' : r.room_share === false ? ', wants own room' : ''}`
                       : 'not needed, heading home after'}
-                    {r.travel ? ` · ${r.travel}` : ''}
+                    {r.travel ? `, ${r.travel}` : ''}
                     {r.needs_room && r.arrive_on && r.leave_on ? (
                       <Text span size="xs" c="dimmed">
                         {placed ? ' (Apply updates their room dates)' : ' (Apply saves these for when they get a room)'}
@@ -329,7 +329,7 @@ export function InviteReplies({
                     <b>Stay:</b> {r.arrive_on ? `arriving ${dayLabel(r.arrive_on)}` : ''}
                     {r.arrive_on && r.leave_on ? ', ' : ''}
                     {r.leave_on ? `leaving ${dayLabel(r.leave_on)}` : ''}
-                    {r.travel ? `${r.arrive_on || r.leave_on ? ' · ' : ''}${r.travel}` : ''}
+                    {r.travel ? `${r.arrive_on || r.leave_on ? ', ' : ''}${r.travel}` : ''}
                     {r.arrive_on && r.leave_on ? (
                       <Text span size="xs" c="dimmed">
                         {placed ? ' (Apply updates their room dates)' : ' (Apply saves these for when they get a room)'}
@@ -410,7 +410,7 @@ export function InviteReplies({
                         <Table.Td ff="monospace">{codeOf.get(g.id)}</Table.Td>
                         <Table.Td>
                           <Text size="xs" c="dimmed">
-                            {last ? `${last.status === 'new' ? 'To review' : last.status === 'applied' ? 'Applied' : 'Dismissed'} · ${when(last.submitted_at)}` : 'None yet'}
+                            {last ? `${last.status === 'new' ? 'To review' : last.status === 'applied' ? 'Applied' : 'Dismissed'}, ${when(last.submitted_at)}` : 'None yet'}
                           </Text>
                         </Table.Td>
                         <Table.Td>

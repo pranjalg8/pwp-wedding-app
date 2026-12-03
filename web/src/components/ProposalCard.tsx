@@ -5,7 +5,7 @@ import { notifications } from '@mantine/notifications';
 import { supabase, type Suggestion, type SuggestionPayload, type Topic } from '../lib/supabase';
 import { topicIcon, formatInr } from '../lib/topicMeta';
 
-const fmtDate = (d?: string | null) => (d ? new Date(d + 'T00:00:00').toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : '—');
+const fmtDate = (d?: string | null) => (d ? new Date(d + 'T00:00:00').toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : 'No date');
 
 async function openSource(documentId: string) {
   const { data: doc } = await supabase.from('documents').select('storage_path').eq('id', documentId).maybeSingle();

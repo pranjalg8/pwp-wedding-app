@@ -229,15 +229,15 @@ export function TopicDetail() {
                       .map((m) => (
                         <Paper key={m.id} p="xs" bg="var(--mantine-color-default-hover)" radius="md">
                           <Text size="xs" c="dimmed">
-                            {m.from_me ? 'Pranjal' : (m.sender_name ?? 'Someone')} ·{' '}
+                            {m.from_me ? 'Pranjal' : (m.sender_name ?? 'Someone')},{' '}
                             {new Date(m.timestamp).toLocaleString('en-IN', {
                               day: 'numeric',
                               month: 'short',
                               hour: 'numeric',
                               minute: '2-digit',
                               timeZone: 'Asia/Kolkata',
-                            })}{' '}
-                            · {m.chat_name}
+                            })}
+                            , {m.chat_name}
                           </Text>
                           <Text size="sm" style={{ overflowWrap: 'anywhere', whiteSpace: 'pre-wrap' }}>
                             {m.text || `[${m.media_type || 'media'}]`}

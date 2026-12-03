@@ -74,12 +74,12 @@ function TaskCard({ task, topic, options, items }: { task: Task; topic?: Topic; 
       </Group>
 
       <Text size="sm" c="dimmed" mt="xs">
-        {[STATUS_LABEL[task.status], task.owner ? OWNER_LABEL[task.owner] : null, task.priority === 'high' && !isDone(task) ? 'High priority' : null].filter(Boolean).join(' · ')}
+        {[STATUS_LABEL[task.status], task.owner ? OWNER_LABEL[task.owner] : null, task.priority === 'high' && !isDone(task) ? 'high priority' : null].filter(Boolean).join(', ')}
       </Text>
 
       <Text size="sm" mt="xs" c={chosen.length > 0 ? 'teal' : 'dimmed'} fw={chosen.length > 0 ? 600 : 400}>
         {optionLine}
-        {parked > 0 ? ` · ${parked} parked` : ''}
+        {parked > 0 ? `, ${parked} parked` : ''}
       </Text>
 
       {(money.paid > 0 || money.planned > 0) && (

@@ -61,7 +61,7 @@ export function AlternativeHoneymoon({ plan, planKey, nextLabel, onFlip }: { pla
         {heroUrl && <Image src={heroUrl} alt={`${plan.label} lagoon`} h={{ base: 410, sm: 470 }} fit="cover" />}
         <Box className="honeymoon-hero-copy">
           <Badge color="dark" variant="filled" size="lg">
-            {formatRange(dates.honeymoon, { upper: true })} · {nightsBetween(dates.honeymoon)} NIGHTS
+            {formatRange(dates.honeymoon, { upper: true })}, {nightsBetween(dates.honeymoon)} NIGHTS
           </Badge>
           <Title c="white" fz={{ base: 42, sm: 68 }} lh={0.96} mt="md">
             {plan.title}
@@ -87,7 +87,7 @@ export function AlternativeHoneymoon({ plan, planKey, nextLabel, onFlip }: { pla
             value={option.id}
             onChange={chooseOption}
             allowDeselect={false}
-            data={plan.options.map((o) => ({ value: o.id, label: `${o.name} · ${rupee(altTotal(o.budget))} planned` }))}
+            data={plan.options.map((o) => ({ value: o.id, label: `${o.name}, ${rupee(altTotal(o.budget))} planned` }))}
             style={{ flex: 1, minWidth: 260 }}
           />
           <Button variant="filled" color="dark" onClick={onFlip}>
@@ -121,7 +121,7 @@ export function AlternativeHoneymoon({ plan, planKey, nextLabel, onFlip }: { pla
             The plan
           </Text>
           <Text size="sm" c="dimmed">
-            {rupee(planned)} planned of {rupee(plan.cap)} · {over ? `${rupee(flex)} over` : `${rupee(flex)} breathing room`}
+            {rupee(planned)} planned of {rupee(plan.cap)}, {over ? `${rupee(flex)} over` : `${rupee(flex)} breathing room`}
           </Text>
         </Paper>
       </SimpleGrid>
@@ -243,7 +243,7 @@ export function AlternativeHoneymoon({ plan, planKey, nextLabel, onFlip }: { pla
           <Group justify="space-between">
             <div>
               <Text size="xs" fw={600} c="rose">
-                Easy budget · {rupee(plan.cap)} cap
+                Easy budget, {rupee(plan.cap)} cap
               </Text>
               <Title order={2}>{rupee(planned)} planned</Title>
             </div>
@@ -253,7 +253,7 @@ export function AlternativeHoneymoon({ plan, planKey, nextLabel, onFlip }: { pla
           <Text size="sm" c="dimmed" mt={6}>
             {over
               ? `${rupee(flex)} over the cap. This only works if the package lands at the low end or you shorten the stay.`
-              : `${Math.round((planned / plan.cap) * 100)}% assigned · ${rupee(flex)} still free for a dreamier room, a better flight time, or a little splurge.`}{' '}
+              : `${Math.round((planned / plan.cap) * 100)}% assigned, ${rupee(flex)} still free for a dreamier room, a better flight time, or a little splurge.`}{' '}
             {plan.budgetNote ?? 'Flights are quotes; the rest are estimates.'}
           </Text>
           <SimpleGrid cols={2} spacing="xs" mt="lg">

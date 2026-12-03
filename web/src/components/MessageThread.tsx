@@ -42,7 +42,7 @@ export function MessageThread({
               <Group justify="space-between" wrap="nowrap" align="flex-start" gap="xs">
                 <div style={{ minWidth: 0 }}>
                   <Text size="xs" c="dimmed">
-                    {m.from_me ? 'Pranjal' : (m.sender_name ?? 'Someone')} ·{' '}
+                    {m.from_me ? 'Pranjal' : (m.sender_name ?? 'Someone')},{' '}
                     {new Date(m.timestamp).toLocaleString('en-IN', {
                       day: 'numeric',
                       month: 'short',

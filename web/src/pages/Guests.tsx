@@ -229,7 +229,7 @@ export function Guests() {
     <Stack gap="lg">
       <PageHeader
         title="Guests"
-        subtitle={`Pranjal's side · ${people} people in ${guests.length} households`}
+        subtitle={`Pranjal's side, ${people} people in ${guests.length} households`}
         action={family && tab === 'invites' ? undefined : (
           <Group gap="xs">
             <Menu position="bottom-end" shadow="md">

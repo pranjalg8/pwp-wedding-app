@@ -83,7 +83,7 @@ export function RoomingList({
 
       <Group justify="space-between" gap="sm" wrap="wrap">
         <Text size="sm">
-          <b>{rows.length}</b> room{rows.length === 1 ? '' : 's'} · <b>{people}</b> {people === 1 ? 'person' : 'people'}
+          <b>{rows.length}</b> room{rows.length === 1 ? '' : 's'}, <b>{people}</b> {people === 1 ? 'person' : 'people'}
         </Text>
         <Group gap="xs">
           <Button size="compact-md" variant="light" disabled={rows.length === 0} onClick={() => download(`${fileBase}.csv`, roomingCsv(rows), 'text/csv;charset=utf-8')}>

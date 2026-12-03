@@ -23,7 +23,7 @@ function PaymentLine({
   onEdit: (p: Scheduled) => void;
 }) {
   const area = topics.find((t) => t.id === p.topic_id)?.label;
-  const meta = [area, p.amount === 0 ? 'included, nothing to pay' : p.is_estimate ? 'estimate' : null].filter(Boolean).join(' · ');
+  const meta = [area, p.amount === 0 ? 'included, nothing to pay' : p.is_estimate ? 'estimate' : null].filter(Boolean).join(', ');
   return (
     <Group justify="space-between" align="flex-start" wrap="wrap" gap="xs">
       <Group gap="sm" align="flex-start" wrap="nowrap" style={{ minWidth: 0, flex: '1 1 240px' }}>
@@ -50,7 +50,7 @@ function PaymentLine({
             <Text size="xs" c="dimmed">
               {p.quantity} {p.unit || 'x'} at ₹{p.rate.toLocaleString('en-IN')}
               {p.adjustment ? `, ${p.adjustment < 0 ? 'less' : 'plus'} ₹${Math.abs(p.adjustment).toLocaleString('en-IN')}` : ''}
-              {p.basis ? ' · follows the plan' : ''}
+              {p.basis ? ', follows the plan' : ''}
             </Text>
           )}
           {p.note && (
@@ -181,8 +181,7 @@ export function MonthPlan({
                   )}
                   {m.paid > 0 && (
                     <Text span size="sm" c="dimmed">
-                      {' '}
-                      · {formatInr(m.paid)} paid
+                      , {formatInr(m.paid)} paid
                     </Text>
                   )}
                 </Text>
