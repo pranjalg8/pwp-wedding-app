@@ -67,7 +67,7 @@ function TravelView({
                 style={{
                   borderColor: active ? 'var(--mantine-color-rose-6)' : undefined,
                   borderWidth: active ? 2 : 1,
-                  background: active ? 'var(--mantine-color-rose-0)' : undefined,
+                  background: active ? 'var(--mantine-color-rose-light)' : undefined,
                 }}
               >
                 {o.tag && (
@@ -78,7 +78,7 @@ function TravelView({
                 <Text fw={600} size="sm" lh={1.25}>
                   {o.name}
                 </Text>
-                <Text fz={22} fw={600} mt={6} c={active ? 'rose.7' : undefined}>
+                <Text fz={22} fw={600} mt={6} c={active ? 'var(--mantine-color-rose-text)' : undefined}>
                   {o.total}
                 </Text>
               </Card>

@@ -22,7 +22,7 @@ export function ActivityLayout() {
                 size="sm"
                 variant={isActive ? 'filled' : 'light'}
                 color={isActive ? 'rose' : 'gray'}
-                rightSection={s.count > 0 ? <Badge size="xs" circle color={isActive ? 'dark' : 'rose'}>{s.count}</Badge> : undefined}
+                rightSection={s.count > 0 ? <Badge size="sm" miw="max-content" color={isActive ? 'dark' : 'rose'}>{s.count}</Badge> : undefined}
               >
                 {s.label}
               </Button>

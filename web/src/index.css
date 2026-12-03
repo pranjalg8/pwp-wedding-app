@@ -25,6 +25,7 @@ h1, h2, h3, h4 { font-variant-numeric: lining-nums; }
   --ink: #ece7e3;
   --rampart-left: #3b3533;
 }
+:root:root[data-mantine-color-scheme='dark'] { --mantine-color-red-text: #e39c92; }
 [data-mantine-color-scheme='dark'] body { background: #171514; }
 
 [data-mantine-color-scheme='light'] :is(h1, h2, h3) { color: #5e321f; }

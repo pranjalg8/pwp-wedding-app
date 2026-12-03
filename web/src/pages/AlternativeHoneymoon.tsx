@@ -190,7 +190,7 @@ export function AlternativeHoneymoon({ plan, planKey, nextLabel, onFlip }: { pla
               <Text size="xs" fw={600}>
                 {day.day}
               </Text>
-              <Text size="xs" c={selected === index ? 'rose.8' : 'dimmed'}>
+              <Text size="xs" c={selected === index ? 'var(--mantine-color-rose-light-color)' : 'dimmed'}>
                 {day.place}
               </Text>
             </UnstyledButton>
@@ -221,7 +221,7 @@ export function AlternativeHoneymoon({ plan, planKey, nextLabel, onFlip }: { pla
                 <MomentRow key={`${current.day}-${m.time}-${m.label}`} moment={m} />
               ))}
             </Stack>
-            <Paper bg="var(--mantine-color-rose-0)" p="sm" radius="md">
+            <Paper bg="var(--mantine-color-rose-light)" p="sm" radius="md">
               <Text size="sm">
                 <Text span fw={600}>Tonight:</Text> {current.dinner}
               </Text>
