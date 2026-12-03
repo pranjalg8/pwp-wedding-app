@@ -52,7 +52,7 @@ function PaymentLine({
             ) : null}
           </Group>
           {area && (
-            <Text size="xs" c="rose.6">
+            <Text size="xs" c="rose">
               {area}
             </Text>
           )}
@@ -72,7 +72,7 @@ function PaymentLine({
       </Group>
       <Group gap="xs" wrap="nowrap" style={{ flexShrink: 0, paddingLeft: 60 }} align="center">
         <div style={{ textAlign: 'right' }}>
-          <Text size="sm" fw={700} c={p.inflow ? 'teal' : undefined} style={{ whiteSpace: 'nowrap' }}>
+          <Text size="sm" fw={600} c={p.inflow ? 'teal' : undefined} style={{ whiteSpace: 'nowrap' }}>
             {p.inflow ? `+${formatInr(-p.amount)}` : formatInr(p.amount)}
           </Text>
           {whole !== undefined && whole - p.amount > 0.005 && (
@@ -153,10 +153,10 @@ export function MonthPlan({
           <>
             <Stack gap="xs">
               <Group justify="space-between" gap="sm">
-                <Text fw={700} c="red">
+                <Text fw={600} c="red">
                   Overdue
                 </Text>
-                <Text fw={700} c="red">
+                <Text fw={600} c="red">
                   {formatInr(plan.overdueTotal)}
                 </Text>
               </Group>
@@ -173,7 +173,7 @@ export function MonthPlan({
             {i > 0 && <Divider mb="md" />}
             <Group justify="space-between" align="center" gap="sm" mb={m.items.length > 0 ? 'xs' : 0}>
               <Group gap="xs">
-                <Text fw={700}>{m.label}</Text>
+                <Text fw={600}>{m.label}</Text>
                 {m.isCurrent && (
                   <Badge size="xs" variant="light" color="rose">
                     This month

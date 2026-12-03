@@ -1,3 +1,4 @@
+import { EmojiIcon } from '../components/EmojiIcon';
 import { useState } from 'react';
 import { Accordion, Anchor, Badge, Box, Button, Card, Group, Image, List, Paper, Progress, Select, SimpleGrid, Stack, Text, ThemeIcon, Title, UnstyledButton } from '@mantine/core';
 import { altImageUrl, altTotal, getAltOptionId, setAltOptionId, type AltMoment, type AltPlan } from '../data/alternativePlan';
@@ -12,11 +13,9 @@ const rupee = (n: number) => {
 function MomentRow({ moment }: { moment: AltMoment }) {
   return (
     <Group gap="sm" wrap="nowrap" align="flex-start">
-      <ThemeIcon variant="light" color="rose" radius="xl" size="lg">
-        {moment.icon}
-      </ThemeIcon>
+      <ThemeIcon variant="light" color="rose" size="lg"><EmojiIcon emoji={moment.icon} /></ThemeIcon>
       <div>
-        <Text size="xs" c="rose.7" fw={800} tt="uppercase">
+        <Text size="xs" c="rose" fw={600}>
           {moment.time}
         </Text>
         <Text size="sm" fw={600}>
@@ -58,7 +57,7 @@ export function AlternativeHoneymoon({ plan, planKey, nextLabel, onFlip }: { pla
 
   return (
     <Stack gap="xl" maw={1120} mx="auto" pb="xl">
-      <Paper className="honeymoon-hero honeymoon-reveal" radius="xl" style={{ overflow: 'hidden' }} shadow="lg">
+      <Paper className="honeymoon-hero" style={{ overflow: 'hidden' }}>
         {heroUrl && <Image src={heroUrl} alt={`${plan.label} lagoon`} h={{ base: 410, sm: 470 }} fit="cover" />}
         <Box className="honeymoon-hero-copy">
           <Badge color="dark" variant="filled" size="lg">
@@ -80,7 +79,7 @@ export function AlternativeHoneymoon({ plan, planKey, nextLabel, onFlip }: { pla
         </Box>
       </Paper>
 
-      <Paper withBorder p="md" radius="xl" className="honeymoon-reveal honeymoon-delay-1">
+      <Paper withBorder p="md" >
         <Group justify="space-between" align="flex-end" gap="md">
           <Select
             label={`Which version of ${plan.label}?`}
@@ -91,16 +90,16 @@ export function AlternativeHoneymoon({ plan, planKey, nextLabel, onFlip }: { pla
             data={plan.options.map((o) => ({ value: o.id, label: `${o.name} · ${rupee(altTotal(o.budget))} planned` }))}
             style={{ flex: 1, minWidth: 260 }}
           />
-          <Button variant="filled" color="dark" radius="xl" onClick={onFlip}>
-            🔄 Flip to {nextLabel}
+          <Button variant="filled" color="dark" onClick={onFlip}>
+            Flip to {nextLabel}
           </Button>
         </Group>
       </Paper>
 
-      <SimpleGrid cols={{ base: 1, sm: 3 }} spacing="md" className="honeymoon-reveal honeymoon-delay-1">
+      <SimpleGrid cols={{ base: 1, sm: 3 }} spacing="md" >
         <Paper withBorder p="lg" className="honeymoon-fact">
-          <Text fz={30}>🧭</Text>
-          <Text fw={800} mt={4}>
+          <EmojiIcon emoji="🧭" size={24} />
+          <Text fw={600} mt={4}>
             The route
           </Text>
           <Text size="sm" c="dimmed">
@@ -108,8 +107,8 @@ export function AlternativeHoneymoon({ plan, planKey, nextLabel, onFlip }: { pla
           </Text>
         </Paper>
         <Paper withBorder p="lg" className="honeymoon-fact">
-          <Text fz={30}>🫶</Text>
-          <Text fw={800} mt={4}>
+          <EmojiIcon emoji="🧭" size={24} />
+          <Text fw={600} mt={4}>
             The pace
           </Text>
           <Text size="sm" c="dimmed">
@@ -117,8 +116,8 @@ export function AlternativeHoneymoon({ plan, planKey, nextLabel, onFlip }: { pla
           </Text>
         </Paper>
         <Paper withBorder p="lg" className="honeymoon-fact">
-          <Text fz={30}>💸</Text>
-          <Text fw={800} mt={4}>
+          <EmojiIcon emoji="🧭" size={24} />
+          <Text fw={600} mt={4}>
             The plan
           </Text>
           <Text size="sm" c="dimmed">
@@ -127,7 +126,7 @@ export function AlternativeHoneymoon({ plan, planKey, nextLabel, onFlip }: { pla
         </Paper>
       </SimpleGrid>
 
-      <Card withBorder p="lg" radius="xl" className="honeymoon-reveal honeymoon-delay-2">
+      <Card withBorder p="lg" >
         <Group gap="xs" mb={6}>
           <Title order={3}>{option.name}</Title>
           {option.tag && (
@@ -139,20 +138,20 @@ export function AlternativeHoneymoon({ plan, planKey, nextLabel, onFlip }: { pla
         <Text>{option.summary}</Text>
         <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="md" mt="md">
           <div>
-            <Text fw={700} mb={6}>
+            <Text fw={600} mb={6}>
               What works
             </Text>
-            <List size="sm" spacing={4} icon={<ThemeIcon color="teal" size={18} radius="xl">✓</ThemeIcon>}>
+            <List size="sm" spacing={4} icon={<ThemeIcon color="teal" size={18}>✓</ThemeIcon>}>
               {option.pros.map((p) => (
                 <List.Item key={p}>{p}</List.Item>
               ))}
             </List>
           </div>
           <div>
-            <Text fw={700} mb={6}>
+            <Text fw={600} mb={6}>
               Watch out for
             </Text>
-            <List size="sm" spacing={4} icon={<ThemeIcon color="orange" size={18} radius="xl">!</ThemeIcon>}>
+            <List size="sm" spacing={4} icon={<ThemeIcon color="orange" size={18}>!</ThemeIcon>}>
               {option.cons.map((c) => (
                 <List.Item key={c}>{c}</List.Item>
               ))}
@@ -160,7 +159,7 @@ export function AlternativeHoneymoon({ plan, planKey, nextLabel, onFlip }: { pla
           </div>
         </SimpleGrid>
         <Stack gap={6} mt="md">
-          <Text fw={700}>Getting there</Text>
+          <Text fw={600}>Getting there</Text>
           {option.travel.map((t) => (
             <Group key={t.label} gap="xs" wrap="nowrap" align="flex-start">
               <Text size="sm" fw={600} style={{ minWidth: 130 }}>
@@ -174,10 +173,10 @@ export function AlternativeHoneymoon({ plan, planKey, nextLabel, onFlip }: { pla
         </Stack>
       </Card>
 
-      <div className="honeymoon-reveal honeymoon-delay-2">
+      <div >
         <Group justify="space-between" align="flex-end" mb="sm">
           <div>
-            <Title order={2}>Pick a day 👇</Title>
+            <Title order={2}>Pick a day </Title>
             <Text c="dimmed">The whole trip at a glance. Tap for the tiny details.</Text>
           </div>
           <Badge color="rose" size="lg" variant="light">
@@ -187,8 +186,8 @@ export function AlternativeHoneymoon({ plan, planKey, nextLabel, onFlip }: { pla
         <div className="honeymoon-day-rail">
           {days.map((day, index) => (
             <UnstyledButton key={day.day} onClick={() => setSelected(index)} className={`honeymoon-day-chip ${selected === index ? 'is-selected' : ''}`} aria-pressed={selected === index}>
-              <Text fz={24}>{day.emoji}</Text>
-              <Text size="xs" fw={800}>
+              <EmojiIcon emoji={day.emoji} size={24} />
+              <Text size="xs" fw={600}>
                 {day.day}
               </Text>
               <Text size="xs" c={selected === index ? 'rose.8' : 'dimmed'}>
@@ -199,7 +198,7 @@ export function AlternativeHoneymoon({ plan, planKey, nextLabel, onFlip }: { pla
         </div>
       </div>
 
-      <Paper withBorder radius="xl" style={{ overflow: 'hidden' }} className="honeymoon-day-detail honeymoon-reveal honeymoon-delay-3">
+      <Paper withBorder style={{ overflow: 'hidden' }} className="honeymoon-day-detail">
         <SimpleGrid cols={{ base: 1, md: 2 }} spacing={0}>
           <Box className="honeymoon-day-image">{dayImage && <Image src={dayImage} alt={current.title} h={{ base: 260, md: 390 }} fit="cover" />}</Box>
           <Stack p={{ base: 'lg', sm: 'xl' }} gap="lg">
@@ -207,7 +206,7 @@ export function AlternativeHoneymoon({ plan, planKey, nextLabel, onFlip }: { pla
               <Badge color="teal" size="lg" variant="light">
                 {current.date}
               </Badge>
-              <Text fz={32}>{current.emoji}</Text>
+              <EmojiIcon emoji={current.emoji} size={24} />
             </Group>
             <div>
               <Title order={2} fz={{ base: 30, sm: 38 }}>
@@ -224,33 +223,33 @@ export function AlternativeHoneymoon({ plan, planKey, nextLabel, onFlip }: { pla
             </Stack>
             <Paper bg="var(--mantine-color-rose-0)" p="sm" radius="md">
               <Text size="sm">
-                🍽️ <Text span fw={700}>Tonight:</Text> {current.dinner}
+                <Text span fw={600}>Tonight:</Text> {current.dinner}
               </Text>
             </Paper>
           </Stack>
         </SimpleGrid>
       </Paper>
-      <Group justify="center" className="honeymoon-reveal honeymoon-delay-3">
-        <Button variant="light" color="rose" radius="xl" disabled={selected === 0} onClick={() => setSelected((v) => v - 1)}>
+      <Group justify="center" >
+        <Button variant="light" color="rose" disabled={selected === 0} onClick={() => setSelected((v) => v - 1)}>
           ← Previous
         </Button>
-        <Button color="rose" radius="xl" disabled={selected === days.length - 1} onClick={() => setSelected((v) => v + 1)}>
-          Next day ✨
+        <Button color="rose" disabled={selected === days.length - 1} onClick={() => setSelected((v) => v + 1)}>
+          Next day 
         </Button>
       </Group>
 
-      <SimpleGrid cols={{ base: 1, lg: 2 }} spacing="lg" className="honeymoon-reveal honeymoon-delay-4">
-        <Paper withBorder p="xl" radius="xl">
+      <SimpleGrid cols={{ base: 1, lg: 2 }} spacing="lg" >
+        <Paper withBorder p="xl">
           <Group justify="space-between">
             <div>
-              <Text size="xs" fw={800} c="rose.7" tt="uppercase">
+              <Text size="xs" fw={600} c="rose">
                 Easy budget · {rupee(plan.cap)} cap
               </Text>
               <Title order={2}>{rupee(planned)} planned</Title>
             </div>
-            <Text fz={40}>💸</Text>
+            <EmojiIcon emoji="🧭" size={24} />
           </Group>
-          <Progress value={Math.min(100, (planned / plan.cap) * 100)} color={over ? 'red' : 'rose'} size="lg" radius="xl" mt="lg" />
+          <Progress value={Math.min(100, (planned / plan.cap) * 100)} color={over ? 'red' : 'rose'} size="lg" mt="lg" />
           <Text size="sm" c="dimmed" mt={6}>
             {over
               ? `${rupee(flex)} over the cap. This only works if the package lands at the low end or you shorten the stay.`
@@ -261,32 +260,32 @@ export function AlternativeHoneymoon({ plan, planKey, nextLabel, onFlip }: { pla
             {costs.map(([icon, label, amount]) => (
               <Paper key={label} bg="var(--mantine-color-default-hover)" p="sm" radius="md">
                 <Text size="sm">
-                  {icon} {label}
+                  <EmojiIcon emoji={icon} size={16} /> {label}
                 </Text>
-                <Text fw={800} c={label === 'Over cap' ? 'red' : undefined}>
+                <Text fw={600} c={label === 'Over cap' ? 'red' : undefined}>
                   {amount}
                 </Text>
               </Paper>
             ))}
           </SimpleGrid>
         </Paper>
-        <Paper className="honeymoon-booking-card" p="xl" radius="xl" c="white">
-          <Text size="xs" fw={800} tt="uppercase" style={{ letterSpacing: 1 }}>
+        <Paper className="honeymoon-booking-card" p="xl" c="white">
+          <Text size="xs" fw={600}>
             Three things to lock first
           </Text>
           <Stack mt="lg" gap="md">
             <Text>
-              <Text span fw={800}>1. ✈️ Flights</Text>
+              <Text span fw={600}>1. Flights</Text>
               <br />
               <Text span size="sm">{option.lockFirst.flights}</Text>
             </Text>
             <Text>
-              <Text span fw={800}>2. 🏨 The stay</Text>
+              <Text span fw={600}>2. The stay</Text>
               <br />
               <Text span size="sm">{option.lockFirst.stay}</Text>
             </Text>
             <Text>
-              <Text span fw={800}>3. 🥂 Celebration dinner</Text>
+              <Text span fw={600}>3. Celebration dinner</Text>
               <br />
               <Text span size="sm">{option.lockFirst.dinner}</Text>
             </Text>
@@ -294,11 +293,11 @@ export function AlternativeHoneymoon({ plan, planKey, nextLabel, onFlip }: { pla
         </Paper>
       </SimpleGrid>
 
-      <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="md" className="honeymoon-reveal honeymoon-delay-4">
+      <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="md" >
         {plan.facts.map((f) => (
           <Paper key={f.label} withBorder p="md" radius="lg">
-            <Text fw={800}>
-              {f.icon} {f.label}
+            <Text fw={600}>
+              <EmojiIcon emoji={f.icon} size={16} /> {f.label}
             </Text>
             <Text size="sm" c="dimmed" mt={2}>
               {f.value}
@@ -307,8 +306,8 @@ export function AlternativeHoneymoon({ plan, planKey, nextLabel, onFlip }: { pla
         ))}
       </SimpleGrid>
 
-      <Paper withBorder p="lg" radius="xl">
-        <Text fw={700} mb={6}>
+      <Paper withBorder p="lg">
+        <Text fw={600} mb={6}>
           Read more
         </Text>
         <Group gap="md">

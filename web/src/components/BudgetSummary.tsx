@@ -8,10 +8,10 @@ const signed = (v: number) => (v < 0 ? `−${formatInr(-v)}` : formatInr(v));
 function Stat({ label, value, hint, color }: { label: string; value: string; hint?: string; color?: string }) {
   return (
     <div>
-      <Text size="xs" tt="uppercase" fw={600} c="dimmed" style={{ letterSpacing: 0.5 }}>
+      <Text size="xs" fw={600} c="dimmed">
         {label}
       </Text>
-      <Text fz={26} fw={700} lh={1.2} c={color}>
+      <Text fz={26} fw={600} lh={1.2} c={color}>
         {value}
       </Text>
       {hint && (
@@ -64,7 +64,7 @@ export function BudgetSummary({
     <Paper withBorder p="lg">
       <Stack gap="md">
         {side !== 'both' && (
-          <Text size="sm" fw={600} c="rose.6">
+          <Text size="sm" fw={600} c="rose">
             {SIDE_LABEL[side]}'s share only
           </Text>
         )}

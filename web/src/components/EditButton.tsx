@@ -1,3 +1,4 @@
+import { Icon } from './Icon';
 import type { ComponentPropsWithoutRef } from 'react';
 import { Button, type ButtonProps } from '@mantine/core';
 import { useEditMode } from '../hooks/useEditMode';
@@ -15,7 +16,7 @@ export function EditButton({ onClick, leftSection, title, ...rest }: EditButtonP
   return (
     <Button
       {...rest}
-      leftSection={isUnlocked ? leftSection : <span aria-hidden>🔒</span>}
+      leftSection={isUnlocked ? leftSection : <Icon name="lock" size={16} />}
       title={isUnlocked ? title : 'Enter the PIN to make changes'}
       onClick={() => requestUnlock(onClick)}
     />

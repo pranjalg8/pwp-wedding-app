@@ -1,3 +1,4 @@
+import { Icon } from '../components/Icon';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useLoad } from '../hooks/useLoad';
 import { useSearchParams } from 'react-router-dom';
@@ -183,7 +184,7 @@ export function Swipe({ scope = 'honeymoon' }: { scope?: 'honeymoon' | 'wedding'
   }
 
   if (visibleDecks.length === 0) {
-    return <EmptyState emoji="💞" title="No swipe decks yet" hint="Once there are looks to compare, you can swipe through them together here." />;
+    return <EmptyState icon="heart" title="No swipe decks yet" hint="Once there are looks to compare, you can swipe through them together here." />;
   }
 
   const section = (title: string, rows: SwipeCard[], hint?: string) =>
@@ -254,7 +255,7 @@ export function Swipe({ scope = 'honeymoon' }: { scope?: 'honeymoon' | 'wedding'
             />
           ) : (
             <Stack align="center" gap="xs" py="xl">
-              <Text size="48px">🎉</Text>
+              <Icon name="heart" size={36} />
               <Title order={4}>You're done with this deck</Title>
               <Text c="dimmed" ta="center">
                 {buckets.waiting.length > 0
@@ -276,7 +277,7 @@ export function Swipe({ scope = 'honeymoon' }: { scope?: 'honeymoon' | 'wedding'
             {section('Worth a chat', buckets.mixed, 'One yes, one no.')}
             {section('Both said no', buckets.bothNo)}
             {section(`Waiting on ${partnerName}`, buckets.waiting, 'Not both answered yet.')}
-            {cards.length === 0 && <EmptyState compact emoji="🃏" title="This deck has no cards" hint="Cards added to this deck will show up here." />}
+            {cards.length === 0 && <EmptyState compact icon="cards" title="This deck has no cards" hint="Cards added to this deck will show up here." />}
           </Stack>
         </Tabs.Panel>
       </Tabs>

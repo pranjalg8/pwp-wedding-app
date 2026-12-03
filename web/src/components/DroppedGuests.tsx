@@ -28,10 +28,10 @@ const sum = (xs: number[]) => xs.reduce((a, b) => a + b, 0);
 function Stat({ label, value, hint }: { label: string; value: string; hint?: string }) {
   return (
     <Paper withBorder p="md">
-      <Text size="xs" tt="uppercase" fw={600} c="dimmed" style={{ letterSpacing: 0.5 }}>
+      <Text size="xs" fw={600} c="dimmed">
         {label}
       </Text>
-      <Text fz={26} fw={700} mt={2}>
+      <Text fz={26} fw={600} mt={2}>
         {value}
       </Text>
       {hint && (

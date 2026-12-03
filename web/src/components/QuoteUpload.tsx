@@ -1,3 +1,4 @@
+import { Icon } from './Icon';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Alert, Button, Checkbox, FileButton, Group, Modal, Select, Stack, Text } from '@mantine/core';
@@ -86,7 +87,7 @@ export function QuoteUpload({ topics = [], label = 'Add a quote', variant = 'lig
 
   return (
     <>
-      <Button variant={variant} color="rose" size="sm" leftSection={<span aria-hidden>📎</span>} onClick={() => setOpened(true)}>
+      <Button variant={variant} color="rose" size="sm" leftSection={<Icon name="paperclip" size={16} />} onClick={() => setOpened(true)}>
         {label}
       </Button>
       <Modal opened={opened} onClose={() => { setOpened(false); reset(); }} title="Add a quote or contract" centered>

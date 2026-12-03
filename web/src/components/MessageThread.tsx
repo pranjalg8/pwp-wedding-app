@@ -32,7 +32,7 @@ export function MessageThread({
 
   return (
     <Stack gap={6}>
-      <Anchor component="button" type="button" size="xs" c="rose.6" ta="left" onClick={() => setOpen((o) => !o)}>
+      <Anchor component="button" type="button" size="xs" c="rose" ta="left" onClick={() => setOpen((o) => !o)}>
         {open ? 'Hide' : 'Show'} {label} ({rows.length})
       </Anchor>
       <Collapse expanded={open}>

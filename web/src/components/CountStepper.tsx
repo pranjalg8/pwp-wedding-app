@@ -34,7 +34,7 @@ export function CountStepper({
       <Group gap={8} wrap="nowrap" style={{ minWidth: 0 }}>
         <Box w={10} h={10} style={{ borderRadius: '50%', flexShrink: 0, background: `var(--mantine-color-${color}-6)` }} />
         <div style={{ minWidth: 0 }}>
-          <Text size="sm" fw={700} lh={1.2}>
+          <Text size="sm" fw={600} lh={1.2}>
             {label}
           </Text>
           {hint && (
@@ -58,7 +58,7 @@ export function CountStepper({
             −
           </span>
         </ActionIcon>
-        <Text w={32} ta="center" fw={700} fz={22} aria-live="polite" aria-label={`${label}: ${value}`}>
+        <Text w={32} ta="center" fw={600} fz={22} aria-live="polite" aria-label={`${label}: ${value}`}>
           {value}
         </Text>
         <ActionIcon

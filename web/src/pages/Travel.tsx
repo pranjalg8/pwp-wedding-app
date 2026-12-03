@@ -1,3 +1,4 @@
+import { Icon } from '../components/Icon';
 import { useMemo, useState } from 'react';
 import { Alert, Badge, Card, Group, List, Loader, SimpleGrid, Stack, Text, ThemeIcon, Timeline, Title, UnstyledButton } from '@mantine/core';
 import { PageHeader } from '../components/PageHeader';
@@ -74,10 +75,10 @@ function TravelView({
                     {o.tag}
                   </Badge>
                 )}
-                <Text fw={700} size="sm" lh={1.25}>
+                <Text fw={600} size="sm" lh={1.25}>
                   {o.name}
                 </Text>
-                <Text fz={22} fw={800} mt={6} c={active ? 'rose.7' : undefined}>
+                <Text fz={22} fw={600} mt={6} c={active ? 'rose.7' : undefined}>
                   {o.total}
                 </Text>
               </Card>
@@ -92,10 +93,10 @@ function TravelView({
         <SimpleGrid cols={{ base: 2, sm: 4 }} spacing="sm" mt="md">
           {option.stats.map((s) => (
             <div key={s.label}>
-              <Text size="xs" c="dimmed" tt="uppercase" fw={700}>
+              <Text size="xs" c="dimmed" fw={600}>
                 {s.label}
               </Text>
-              <Text fw={700}>{s.value}</Text>
+              <Text fw={600}>{s.value}</Text>
             </div>
           ))}
         </SimpleGrid>
@@ -103,7 +104,7 @@ function TravelView({
 
       <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="md">
         <Card withBorder p="md">
-          <Text fw={700} mb={6}>
+          <Text fw={600} mb={6}>
             What works
           </Text>
           <List
@@ -121,7 +122,7 @@ function TravelView({
           </List>
         </Card>
         <Card withBorder p="md">
-          <Text fw={700} mb={6}>
+          <Text fw={600} mb={6}>
             Watch out for
           </Text>
           <List
@@ -142,7 +143,7 @@ function TravelView({
 
       {option.extra && option.extra.length > 0 && (
         <Card withBorder p="md">
-          <Text fw={700} mb={6}>
+          <Text fw={600} mb={6}>
             Fares and transfers
           </Text>
           <Stack gap={6}>
@@ -183,7 +184,7 @@ function TravelView({
               {d.items.map((e, i) => (
                 <Timeline.Item
                   key={`${d.day}-${i}`}
-                  bullet={<span style={{ fontSize: 16 }}>{KIND_ICON[e.kind]}</span>}
+                  bullet={<Icon name={KIND_ICON[e.kind]} size={14} />}
                   title={
                     <Group gap="xs" wrap="wrap">
                       {e.time && (
@@ -220,7 +221,7 @@ function TravelView({
       </Stack>
 
       <Card withBorder p="lg">
-        <Text fw={700} mb={6}>
+        <Text fw={600} mb={6}>
           Before you book this one
         </Text>
         <List size="sm" spacing={4} type="ordered">

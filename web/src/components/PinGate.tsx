@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
 import { ActionIcon, Button, Group, Modal, PinInput, Text, Tooltip } from '@mantine/core';
+import { Icon } from './Icon';
 import { useEditMode } from '../hooks/useEditMode';
 
 const LOCK_HINT = 'Edit mode stays on across refreshes and pages, and switches off after 30 minutes without activity';
@@ -117,9 +118,7 @@ export function PinGateIcon() {
         aria-label={label}
         aria-pressed={isUnlocked}
       >
-        <span aria-hidden style={{ fontSize: 18, lineHeight: 1 }}>
-          {isUnlocked ? '🔓' : '🔒'}
-        </span>
+        <Icon name={isUnlocked ? 'unlock' : 'lock'} />
       </ActionIcon>
     </Tooltip>
   );

@@ -496,7 +496,7 @@ const RoomTile = memo(function RoomTile({
       }}
     >
       <Group justify="space-between" gap={4} wrap="nowrap">
-        <Text size="xs" fw={700}>
+        <Text size="xs" fw={600}>
           {room.label}
         </Text>
         <Text size="xs" c={people > room.capacity ? 'red' : 'dimmed'}>

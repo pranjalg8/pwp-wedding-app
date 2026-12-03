@@ -108,17 +108,17 @@ export function AreaBudget({ rows, onEditBudgets }: { rows: AreaRow[]; onEditBud
               })}
               <Table.Tr>
                 <Table.Td>
-                  <Text size="sm" fw={700}>
+                  <Text size="sm" fw={600}>
                     All areas
                   </Text>
                 </Table.Td>
-                <Table.Td ta="right" fw={700} style={{ whiteSpace: 'nowrap' }}>
+                <Table.Td ta="right" fw={600} style={{ whiteSpace: 'nowrap' }}>
                   {budgetTotal > 0 ? formatInr(budgetTotal) : '—'}
                 </Table.Td>
-                <Table.Td ta="right" fw={700} style={{ whiteSpace: 'nowrap' }}>
+                <Table.Td ta="right" fw={600} style={{ whiteSpace: 'nowrap' }}>
                   {formatInr(paidTotal)}
                 </Table.Td>
-                <Table.Td ta="right" fw={700} style={{ whiteSpace: 'nowrap' }}>
+                <Table.Td ta="right" fw={600} style={{ whiteSpace: 'nowrap' }}>
                   {formatInr(pendingTotal)}
                 </Table.Td>
                 <Table.Td />

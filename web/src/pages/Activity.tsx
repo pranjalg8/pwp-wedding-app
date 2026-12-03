@@ -13,7 +13,7 @@ function AuditTable({ entries, kind }: { entries: AuditEntry[]; kind: 'manual' |
       <Box mt="md">
         <EmptyState
           compact
-          emoji="📜"
+          icon="history"
           title="Nothing logged yet"
           hint={kind === 'link' ? 'Changes made through a shared link will show up here.' : 'Changes will show up here as they happen.'}
         />

@@ -382,7 +382,7 @@ export function Guests() {
                     >
                       <Text size="sm" fw={500} span>
                         {v.label}{' '}
-                        <Text span fw={700}>
+                        <Text span fw={600}>
                           {v.n}
                         </Text>
                       </Text>

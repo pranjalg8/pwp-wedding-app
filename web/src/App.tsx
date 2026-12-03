@@ -1,6 +1,8 @@
+import { Icon, type IconName } from './components/Icon';
+import { Names } from './components/Names';
 import { HashRouter, Link, NavLink, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { Suspense, lazy, useState, type ComponentType, type LazyExoticComponent } from 'react';
-import { AppShell, Badge, Box, Burger, Button, Divider, Drawer, Group, Loader, Menu, Paper, Stack, Text, Title } from '@mantine/core';
+import { AppShell, Box, Burger, Button, Divider, Drawer, Group, Loader, Menu, Paper, Stack, Text, Title } from '@mantine/core';
 import { useDisclosure } from '@mantine/hooks';
 import { useAuth } from './hooks/useAuth';
 import { useProfile } from './hooks/useProfile';
@@ -71,33 +73,35 @@ function RouteBoundary({ children }: { children: React.ReactNode }) {
   return <ErrorBoundary resetKey={pathname}>{children}</ErrorBoundary>;
 }
 
-const NAV_GROUPS = [
+type NavItem = { to: string; label: string; icon: IconName; end?: boolean };
+
+const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
   {
     label: 'Plan',
     items: [
-      { to: '/', label: 'Home', icon: '🏠', end: true },
-      { to: '/tasks', label: 'Tasks', icon: '✅' },
-      { to: '/areas', label: 'Areas', icon: '🗂️' },
-      { to: '/functions', label: 'Functions', icon: '🎉' },
-      { to: '/guests', label: 'Guests', icon: '👥' },
-      { to: '/week', label: 'Wedding week', icon: '🧳' },
+      { to: '/', label: 'Home', icon: 'home', end: true },
+      { to: '/tasks', label: 'Tasks', icon: 'tasks' },
+      { to: '/areas', label: 'Areas', icon: 'areas' },
+      { to: '/functions', label: 'Functions', icon: 'functions' },
+      { to: '/guests', label: 'Guests', icon: 'guests' },
+      { to: '/week', label: 'Wedding week', icon: 'week' },
     ],
   },
   {
     label: 'Money and people',
     items: [
-      { to: '/budget', label: 'Budget', icon: '💰' },
-      { to: '/vendors', label: 'Vendors', icon: '🤝' },
-      { to: '/knowledge', label: 'Knowledge', icon: '📚' },
-      { to: '/honeymoon', label: 'Honeymoon', icon: '🏝️' },
+      { to: '/budget', label: 'Budget', icon: 'budget' },
+      { to: '/vendors', label: 'Vendors', icon: 'vendors' },
+      { to: '/knowledge', label: 'Knowledge', icon: 'knowledge' },
+      { to: '/honeymoon', label: 'Honeymoon', icon: 'honeymoon' },
     ],
   },
   {
     label: 'Share and history',
     items: [
-      { to: '/wishlist', label: 'Gift wishlist', icon: '🎁' },
-      { to: '/share', label: 'Share', icon: '🔗' },
-      { to: '/activity', label: 'Activity', icon: '🔔' },
+      { to: '/wishlist', label: 'Gift wishlist', icon: 'gift' },
+      { to: '/share', label: 'Share', icon: 'share' },
+      { to: '/activity', label: 'Activity', icon: 'bell' },
     ],
   },
 ];
@@ -107,35 +111,26 @@ const TAB_PATHS = ['/feed', '/tasks', '/guests', '/budget'];
 
 // The same grouped list is used in the desktop sidebar and in the phone drawer.
 // Shown only to profiles granted the 'my_feed' feature.
-const FEED_GROUP = { label: 'Mine', items: [{ to: '/feed', label: 'My feed', icon: '⚡', end: false }] };
+const FEED_GROUP: { label: string; items: NavItem[] } = { label: 'Mine', items: [{ to: '/feed', label: 'My feed', icon: 'feed', end: false }] };
 
 function NavLinks({ onNavigate, pending = 0 }: { onNavigate?: () => void; pending?: number }) {
   const hasFeed = useFeature('my_feed');
   const groups = hasFeed ? [FEED_GROUP, ...NAV_GROUPS] : NAV_GROUPS;
   return (
-    <Stack gap="md">
+    <Stack gap={24}>
       {groups.map((group) => (
-        <Stack key={group.label} gap={4}>
-          <Text size="xs" fw={700} tt="uppercase" c="dimmed" px="sm" style={{ letterSpacing: 0.6 }}>
+        <Stack key={group.label} gap={2}>
+          <Text size="sm" c="dimmed" px={10} mb={6}>
             {group.label}
           </Text>
           {group.items.map((n) => (
             <NavLink key={n.to} to={n.to} end={n.end} onClick={onNavigate} style={{ textDecoration: 'none' }}>
               {({ isActive }) => (
-                <Button
-                  component="span"
-                  variant={isActive ? 'light' : 'subtle'}
-                  color={isActive ? 'rose' : 'gray'}
-                  size="md"
-                  fullWidth
-                  justify="flex-start"
-                  fw={isActive ? 600 : 500}
-                  style={isActive ? { boxShadow: 'inset 3px 0 0 var(--mantine-color-rose-6)' } : undefined}
-                  leftSection={<span aria-hidden>{n.icon}</span>}
-                  rightSection={n.to === '/activity' && pending > 0 ? <Badge size="sm" color="rose" variant="filled">{pending}</Badge> : undefined}
-                >
-                  {n.label}
-                </Button>
+                <span className="nav-row" data-active={isActive || undefined}>
+                  <Icon name={n.icon} />
+                  <span className="nav-label">{n.label}</span>
+                  {n.to === '/activity' && pending > 0 && <span className="nav-count">{pending}</span>}
+                </span>
               )}
             </NavLink>
           ))}
@@ -168,7 +163,7 @@ function Shell({ children }: { children: React.ReactNode }) {
             <Burger opened={drawerOpened} onClick={toggle} hiddenFrom="lg" size="sm" aria-label="Menu" />
             <Title order={4} style={{ whiteSpace: 'nowrap' }}>
               <Link to="/" style={{ textDecoration: 'none', color: 'inherit' }}>
-                Pranjal <Text span inherit c="rose.6">&amp;</Text> Paridhi
+                <Names />
               </Link>
             </Title>
           </Group>
@@ -179,7 +174,7 @@ function Shell({ children }: { children: React.ReactNode }) {
             <PinGateButton />
             <Menu position="bottom-end" width={220}>
               <Menu.Target>
-                <Button variant="subtle" color="gray" size="sm" rightSection={<Text span size="xs">▾</Text>}>
+                <Button variant="subtle" color="gray" size="sm" rightSection={<Icon name="down" size={14} />}>
                   {profile?.display_name}
                 </Button>
               </Menu.Target>
@@ -201,7 +196,7 @@ function Shell({ children }: { children: React.ReactNode }) {
         <NavLinks pending={pending} />
       </AppShell.Navbar>
 
-      <Drawer opened={drawerOpened} onClose={close} size="xs" title={`Hi, ${profile?.display_name ?? ''}`} hiddenFrom="lg">
+      <Drawer opened={drawerOpened} onClose={close} size="xs" title={profile?.display_name} hiddenFrom="lg">
         <Stack>
           <NavLinks onNavigate={close} pending={pending} />
           <Divider />
@@ -249,13 +244,13 @@ function FamilyApp() {
         <AppShell.Header className="app-chrome">
           <Group h="100%" px="md" justify="space-between" wrap="nowrap">
             <Title order={4} style={{ whiteSpace: 'nowrap' }}>
-              Pranjal <Text span inherit c="rose.6">&amp;</Text> Paridhi
+              <Names />
             </Title>
             <Group gap="xs" wrap="nowrap">
               <PinGateIcon />
               <Menu position="bottom-end">
                 <Menu.Target>
-                  <Button variant="subtle" color="gray" size="sm" rightSection={<Text span size="xs">▾</Text>}>
+                  <Button variant="subtle" color="gray" size="sm" rightSection={<Icon name="down" size={14} />}>
                     {profile?.display_name}
                   </Button>
                 </Menu.Target>
@@ -286,13 +281,12 @@ function FamilyApp() {
 // Shown when someone signs in with an email that is not on the list.
 function NotAllowed() {
   return (
-    <Box className="hero brand-backdrop">
-      <Paper p="xl" maw={420} w="100%" ta="center" shadow="lg">
+    <Box className="brand-backdrop">
+      <Paper p="xl" maw={420} w="100%" ta="center">
         <Title order={2}>
-          Pranjal <Text span inherit c="rose.6">&amp;</Text> Paridhi
+          <Names />
         </Title>
-        <div className="page-ornament" style={{ margin: '10px auto 0' }} aria-hidden />
-        <Text mt="md">Your account isn't on the allowed list yet.</Text>
+                <Text mt="md">Your account isn't on the allowed list yet.</Text>
         <Text size="sm" c="dimmed" mt={4}>
           Ask Pranjal to add your profile in Supabase, then sign in again.
         </Text>

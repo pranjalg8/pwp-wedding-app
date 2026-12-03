@@ -10,7 +10,7 @@ type GuestRooms = { id: string; persons: number; rooms_inside: number | string; 
 
 const rooms = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(1));
 const dayLabel = (d: string) => new Date(d + 'T00:00:00').toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' });
-const LABEL = { letterSpacing: 0.6 } as const;
+const LABEL = { } as const;
 
 // Whether the rooms we have cover what the invited households need: from those who have said yes to everyone who
 // has not said no.
@@ -31,7 +31,7 @@ function NeedCard({ big, label, action, onClick }: { big: number; label: string;
           </Text>
           <Text fw={500}>{label}</Text>
         </Group>
-        <Text c="rose.7" fw={600} mt={6}>
+        <Text c="rose" fw={600} mt={6}>
           {action} →
         </Text>
       </Paper>
@@ -81,7 +81,7 @@ export function GuestsOverview({
   return (
     <Stack gap="xl">
       <Stack gap="sm">
-        <Text size="xs" tt="uppercase" fw={600} c="dimmed" style={LABEL}>
+        <Text size="xs" fw={600} c="dimmed" style={LABEL}>
           What needs you
         </Text>
         <SimpleGrid cols={{ base: 1, sm: 3 }} spacing="md">
@@ -127,7 +127,7 @@ export function GuestsOverview({
       </Paper>
 
       <Stack gap="sm">
-        <Text size="xs" tt="uppercase" fw={600} c="dimmed" style={LABEL}>
+        <Text size="xs" fw={600} c="dimmed" style={LABEL}>
           Day by day
         </Text>
         <SimpleGrid cols={{ base: 1, md: 2 }} spacing="md">

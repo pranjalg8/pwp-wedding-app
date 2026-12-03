@@ -1,3 +1,4 @@
+import { Names } from '../components/Names';
 import { useState } from 'react';
 import { Box, Button, Paper, Text, TextInput, Title } from '@mantine/core';
 import { supabase } from '../lib/supabase';
@@ -25,24 +26,20 @@ export function Login() {
   }
 
   return (
-    <Box className="hero brand-backdrop">
-      <Paper shadow="lg" p={{ base: 'lg', sm: 30 }} maw={420} w="100%">
-        <Title order={1} ta="center" fz={{ base: 30, sm: 36 }}>
-          Pranjal{' '}
-          <Text span inherit c="rose.6" fs="italic">
-            &amp;
-          </Text>{' '}
-          Paridhi
+    <Box className="brand-backdrop">
+      <div className="brand-art" aria-hidden />
+      <Paper className="brand-card" p={{ base: 24, sm: 32 }} maw={420} w="100%">
+        <Title order={1} ta="center" fw={400}>
+          <Names large />
         </Title>
-        <div className="page-ornament" style={{ margin: '10px auto 0' }} aria-hidden />
         <Text c="dimmed" size="sm" ta="center" mt="sm">
-          Our wedding planner. Sign in with your email.
+          Our wedding planner, 12 to 16 February 2027
         </Text>
 
         <Box mt="xl">
           {sent ? (
             <Text ta="center">
-              💌 Check your email for a sign-in link.
+              Check your email for a sign-in link.
             </Text>
           ) : (
             <form onSubmit={handleSubmit}>
@@ -61,7 +58,7 @@ export function Login() {
                 </Text>
               )}
               <Button type="submit" fullWidth mt="xl" loading={sending}>
-                Send magic link
+                Email me a sign-in link
               </Button>
             </form>
           )}

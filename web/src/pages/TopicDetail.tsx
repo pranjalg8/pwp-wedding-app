@@ -13,7 +13,7 @@ import { useRealtime } from '../hooks/useRealtime';
 import { getTopics } from '../lib/topics';
 import { firstError } from '../lib/loadState';
 import { LoadError, PageSkeleton } from '../components/PageSkeleton';
-import { KIND_LABEL, STATUS_COLOR, STATUS_LABEL, TOPIC_EMOJI, formatAsOf, formatInr } from '../lib/topicMeta';
+import { KIND_LABEL, STATUS_COLOR, STATUS_LABEL, topicIcon, formatAsOf, formatInr } from '../lib/topicMeta';
 
 const STATUS_ORDER: Record<string, number> = { open: 0, in_progress: 1, decided: 2, done: 3 };
 
@@ -109,7 +109,7 @@ export function TopicDetail() {
   if (status === 'missing')
     return (
       <EmptyState
-        emoji="🔍"
+        icon="search"
         title={`No area called "${topicKey}"`}
         action={
           <Anchor component={Link} to="/areas">
@@ -128,7 +128,7 @@ export function TopicDetail() {
         ← All areas
       </Anchor>
       <PageHeader
-        icon={TOPIC_EMOJI[topic.key] ?? '✨'}
+        icon={topicIcon(topic.key)}
         title={topic.label}
         action={<EditButton onClick={() => setEditingItem('new')}>Add item</EditButton>}
       />
@@ -138,7 +138,7 @@ export function TopicDetail() {
 
       {sorted.length === 0 && !loadError && (
         <EmptyState
-          emoji={TOPIC_EMOJI[topic.key] ?? '🌸'}
+          icon={topicIcon(topic.key)}
           title="Nothing here yet"
           hint="Add the first item for this area, like a quote, a booking or a note."
           action={
@@ -205,7 +205,7 @@ export function TopicDetail() {
                     component="button"
                     type="button"
                     size="xs"
-                    c="rose.6"
+                    c="rose"
                     onClick={(e: React.MouseEvent) => {
                       e.stopPropagation();
                       toggleSources(item.id);
@@ -242,7 +242,7 @@ export function TopicDetail() {
                 )}
               </Stack>
               <Stack gap={4} align="flex-end" style={{ flexShrink: 0 }}>
-                {item.amount != null && <Text fw={700}>{formatInr(item.amount)}</Text>}
+                {item.amount != null && <Text fw={600}>{formatInr(item.amount)}</Text>}
                 {item.amount != null && item.amount_kind && (
                   <Badge size="xs" color={item.amount_kind === 'paid' ? 'teal' : item.amount_kind === 'planned' ? 'blue' : 'gray'} variant="light">
                     {KIND_LABEL[item.amount_kind]}

@@ -1,5 +1,28 @@
 [
   {
+    "version": "1.32",
+    "date": "2026-12-03",
+    "title": "A new look",
+    "items": [
+      {
+        "kind": "improved",
+        "text": "The whole planner has a new look taken from the fort and bougainvillea painting, with one set of line icons in place of emoji, clearer text and calmer colours in light and dark."
+      },
+      {
+        "kind": "improved",
+        "text": "Home now has one What needs you list. Late work, open decisions and payments due soon appear once each, most urgent first, with a separate list for tidying up."
+      },
+      {
+        "kind": "improved",
+        "text": "The timeline is shorter to read, and task cards show status, owner and priority in one line."
+      },
+      {
+        "kind": "improved",
+        "text": "Areas opens with its totals; the countdown is on Home, where a row of fort battlements fills week by week."
+      }
+    ]
+  },
+  {
     "version": "1.31",
     "date": "2026-12-02",
     "title": "Paridhi's share collected ad hoc",

@@ -164,7 +164,7 @@ export function HouseholdList({
 
   if (guests.length === 0) {
     return (
-      <EmptyState emoji="🔍" title="No households match" hint="Try another search or filter." />
+      <EmptyState icon="search" title="No households match" hint="Try another search or filter." />
     );
   }
 
@@ -176,18 +176,18 @@ export function HouseholdList({
             style={{ display: 'grid', gridTemplateColumns: columns, gap: 12, alignItems: 'center', padding: '10px 20px', borderBottom: '1px solid var(--mantine-color-default-border)' }}
           >
             {isUnlocked && <Checkbox aria-label="Tick all households shown" checked={allTicked} onChange={toggleAll} />}
-            <Text size="xs" tt="uppercase" fw={600} c="dimmed" style={{ letterSpacing: 0.5 }}>
+            <Text size="xs" fw={600} c="dimmed">
               Household
             </Text>
-            <Text size="xs" tt="uppercase" fw={600} c="dimmed" ta="right" style={{ letterSpacing: 0.5 }}>
+            <Text size="xs" fw={600} c="dimmed" ta="right">
               People
             </Text>
             {days.map((d) => (
-              <Text key={d.date} size="xs" tt="uppercase" fw={600} c="dimmed" style={{ letterSpacing: 0.5 }}>
+              <Text key={d.date} size="xs" fw={600} c="dimmed">
                 {d.label}
               </Text>
             ))}
-            <Text size="xs" tt="uppercase" fw={600} c="dimmed" style={{ letterSpacing: 0.5 }}>
+            <Text size="xs" fw={600} c="dimmed">
               Room
             </Text>
             {isUnlocked && <span />}

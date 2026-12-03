@@ -76,10 +76,10 @@ function Home({ d }: { d: Row }) {
           ['Done', c.done],
         ].map(([label, n]) => (
           <Paper key={label as string} withBorder p="md">
-            <Text size="xs" tt="uppercase" fw={600} c="dimmed">
+            <Text size="xs" fw={600} c="dimmed">
               {label}
             </Text>
-            <Text fz={26} fw={700}>
+            <Text fz={26} fw={600}>
               {n}
             </Text>
           </Paper>
@@ -87,11 +87,11 @@ function Home({ d }: { d: Row }) {
       </SimpleGrid>
       <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="md">
         <Paper withBorder p="md">
-          <Text fw={700} mb="xs">
+          <Text fw={600} mb="xs">
             Due next
           </Text>
           {(d.upcoming as Row[]).length === 0 ? (
-            <EmptyState compact emoji="🗓️" title="Nothing due right now" hint="Anything with a date will show up here." />
+            <EmptyState compact icon="calendar" title="Nothing due right now" hint="Anything with a date will show up here." />
           ) : (
             <Stack gap="xs">
               {(d.upcoming as Row[]).map((t) => (
@@ -113,11 +113,11 @@ function Home({ d }: { d: Row }) {
           )}
         </Paper>
         <Paper withBorder p="md">
-          <Text fw={700} mb="xs">
+          <Text fw={600} mb="xs">
             Needs a decision
           </Text>
           {(d.needsDecision as string[]).length === 0 ? (
-            <EmptyState compact emoji="🎉" title="All decided" hint="Everything with options already has a pick." />
+            <EmptyState compact icon="functions" title="All decided" hint="Everything with options already has a pick." />
           ) : (
             <Stack gap={6}>
               {(d.needsDecision as string[]).map((t) => (
@@ -195,7 +195,7 @@ function Tasks({ tasks, onStatus }: { tasks: unknown; onStatus?: Edits['taskStat
                 </Text>
               )}
               {(t.options as Row[]).length === 0 ? (
-                <EmptyState compact emoji="🧾" title="No options yet" hint="Choices will appear here as they come in." />
+                <EmptyState compact icon="receipt" title="No options yet" hint="Choices will appear here as they come in." />
               ) : (
                 (t.options as Row[]).map((o) => (
                   <Group key={o.name} align="flex-start" wrap="nowrap" gap="sm">
@@ -235,7 +235,7 @@ function Functions({ fns }: { fns: unknown }) {
       {(fns as Row[]).map((f) => (
         <Paper key={f.name} withBorder p="md">
           <Group justify="space-between" wrap="nowrap" gap="sm">
-            <Text fw={700}>{f.name}</Text>
+            <Text fw={600}>{f.name}</Text>
             <Badge variant="light" color={f.status === 'decided' ? 'teal' : f.status === 'in_progress' ? 'blue' : 'orange'}>
               {f.status === 'decided' ? 'Decided' : f.status === 'in_progress' ? 'In progress' : 'Open'}
             </Badge>
@@ -319,7 +319,7 @@ function AnswerEditor({ name, persons, answer, onSave }: { name: string; persons
     <Paper withBorder radius="md" p="sm" mt="xs">
       <Stack gap="sm">
         <Group justify="space-between" wrap="nowrap" gap="xs">
-          <Text size="sm" fw={700}>
+          <Text size="sm" fw={600}>
             {day(answer.date)}
           </Text>
           <Text size="xs" c="dimmed">
@@ -373,7 +373,7 @@ function Guests({ g, onRsvp }: { g: Row; onRsvp?: Edits['rsvp'] }) {
     <Stack gap="md">
       <Paper withBorder p="md">
         <Group align="baseline" gap="xs" mb="sm">
-          <Text fz={30} fw={700} lh={1}>
+          <Text fz={30} fw={600} lh={1}>
             {g.people}
           </Text>
           <Text c="dimmed">people in {g.households} households</Text>
@@ -388,7 +388,7 @@ function Guests({ g, onRsvp }: { g: Row; onRsvp?: Edits['rsvp'] }) {
       </Paper>
       {days.length > 0 && (
         <Paper withBorder p="md">
-          <Text fw={700} mb="xs">
+          <Text fw={600} mb="xs">
             People by day
           </Text>
           <Table verticalSpacing="xs">
@@ -466,7 +466,7 @@ function Rooms({ r }: { r: Row }) {
       {(r.sites as Row[]).map((s) => (
         <Paper key={s.name} withBorder p="md">
           <Group justify="space-between" wrap="nowrap" gap="sm">
-            <Text fw={700}>{s.name}</Text>
+            <Text fw={600}>{s.name}</Text>
             <Group gap={4} wrap="nowrap">
               <Badge size="sm" variant="light" color={s.role === 'main' ? 'rose' : 'gray'}>
                 {s.role === 'main' ? 'Main stay' : 'Elsewhere'}
@@ -489,7 +489,7 @@ function Rooms({ r }: { r: Row }) {
       ))}
       {r.placements && (r.placements as Row[]).length > 0 && (
         <Paper withBorder p="md">
-          <Text fw={700} mb="xs">
+          <Text fw={600} mb="xs">
             Who is staying where
           </Text>
           <Stack gap={4}>
@@ -520,21 +520,21 @@ function Budget({ b }: { b: Row }) {
           ['Added each month', s?.monthly_addition ? formatInr(Number(s.monthly_addition)) : 'None'],
         ].map(([l, v]) => (
           <Paper key={l} withBorder p="md">
-            <Text size="xs" tt="uppercase" fw={600} c="dimmed">
+            <Text size="xs" fw={600} c="dimmed">
               {l}
             </Text>
-            <Text fz={22} fw={700}>
+            <Text fz={22} fw={600}>
               {v}
             </Text>
           </Paper>
         ))}
       </SimpleGrid>
       <Paper withBorder p="md">
-        <Text fw={700} mb="xs">
+        <Text fw={600} mb="xs">
           Payments due
         </Text>
         {(b.schedule as Row[]).length === 0 ? (
-          <EmptyState compact emoji="🌿" title="Nothing scheduled" hint="No payments are due at the moment." />
+          <EmptyState compact icon="calendar" title="Nothing scheduled" hint="No payments are due at the moment." />
         ) : (
           <Stack gap="xs">
             {(b.schedule as Row[]).map((p, i) => (
@@ -556,7 +556,7 @@ function Budget({ b }: { b: Row }) {
         )}
       </Paper>
       <Paper withBorder p="md">
-        <Text fw={700} mb="xs">
+        <Text fw={600} mb="xs">
           Payments made
         </Text>
         <Stack gap="xs">
@@ -621,7 +621,7 @@ function Honeymoon({ h }: { h: Row }) {
   return (
     <Stack gap="sm">
       {items.length === 0 && (
-        <EmptyState emoji="🌴" title="Nothing here yet" hint="The honeymoon plans are still being dreamt up. Check back soon!" />
+        <EmptyState icon="honeymoon" title="Nothing here yet" hint="The honeymoon plans are still being dreamt up. Check back soon!" />
       )}
       {items.map((i, n) => (
         <Paper key={n} withBorder p="md">
@@ -748,7 +748,7 @@ export function SharedView() {
       <Stack gap="lg">
         <div>
           <Title order={2}>
-            Pranjal <Text span c="rose.6">&amp;</Text> Paridhi
+            Pranjal <Text span c="rose">&amp;</Text> Paridhi
           </Title>
           <Group gap="xs" mt={4}>
             <Badge variant="light" color="gray" tt="none">

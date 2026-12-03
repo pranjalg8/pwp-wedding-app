@@ -91,7 +91,7 @@ export function RoomCeiling({ guests, invites, sites, nights, days }: { guests: 
                 {s.key === 'both' || s.key === 'split' ? s.label : `Everyone for ${dayLabel(s.key)} only`}
               </Text>
               <Group align="baseline" gap={6}>
-                <Text fz={30} fw={700} lh={1.2}>
+                <Text fz={30} fw={600} lh={1.2}>
                   {s.people}
                 </Text>
                 <Text size="sm" c="dimmed">

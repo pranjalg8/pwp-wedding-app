@@ -87,7 +87,7 @@ function AmountsTable() {
                   )}
                 </Table.Td>
                 <Table.Td>
-                  <Text component={Link} to={`/topics/${r.topic.key}`} size="sm" c="rose.6">
+                  <Text component={Link} to={`/topics/${r.topic.key}`} size="sm" c="rose">
                     {r.topic.label}
                   </Text>
                 </Table.Td>
@@ -116,7 +116,7 @@ function AmountsTable() {
             {rows.length === 0 && (
               <Table.Tr>
                 <Table.Td colSpan={isUnlocked ? 6 : 5}>
-                  <EmptyState compact emoji="💰" title="No budgeted items yet" hint="Add an amount to an item and it will show up here." />
+                  <EmptyState compact icon="budget" title="No budgeted items yet" hint="Add an amount to an item and it will show up here." />
                 </Table.Td>
               </Table.Tr>
             )}

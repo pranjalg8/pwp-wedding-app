@@ -360,7 +360,7 @@ export function ShareLinks() {
       )}
 
       <Paper withBorder p="md">
-        <Text fw={700} mb={4}>
+        <Text fw={600} mb={4}>
           Active links ({active.length})
         </Text>
         {loaded && active.length === 0 ? (

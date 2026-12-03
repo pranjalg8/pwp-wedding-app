@@ -72,11 +72,11 @@ function DayChips({ track }: { track: HouseholdTrack }) {
         ].filter(Boolean) as { t: string; c: string }[];
         return (
           <Group key={d.date} gap={8} wrap="wrap">
-            <Text size="sm" fw={700} w={56}>
+            <Text size="sm" fw={600} w={56}>
               {shortDay(d.date)}
             </Text>
             {track.kind === 'wedding' && d.date === WEDDING_DAY && (
-              <Text size="sm" c="grape.8" fw={600}>
+              <Text size="sm" c="grape" fw={600}>
                 wedding only
               </Text>
             )}
@@ -101,24 +101,24 @@ function StatusLine({ track }: { track: HouseholdTrack }) {
   const s = track.lastInvite;
   if (track.needsReminder)
     return (
-      <Text fw={700} c="orange.8">
-        ⏰ Reminder due · invite sent {track.daysSinceInvite} days ago
+      <Text fw={600} c="orange">
+        Reminder due · invite sent {track.daysSinceInvite} days ago
       </Text>
     );
   if (track.stage === 'replied')
     return (
-      <Text fw={700} c="teal.8">
+      <Text fw={600} c="teal">
         ✓ Replied{s ? ` · sent ${shortDate(s.sent_at)} by ${OWNER_LABEL[s.sent_by]}` : ''}
       </Text>
     );
   if (s)
     return (
-      <Text fw={700} c="blue.8">
+      <Text fw={600} c="blue.8">
         Sent {shortDate(s.sent_at)} by {OWNER_LABEL[s.sent_by]} · {CHANNEL_LABEL[s.channel]}
       </Text>
     );
   return (
-    <Text fw={700} c="dimmed">
+    <Text fw={600} c="dimmed">
       Not sent yet
     </Text>
   );
@@ -274,7 +274,7 @@ export function InviteTracker({
           return (
             <Paper key={o} withBorder p="md" radius="lg">
               <Group justify="space-between" align="baseline">
-                <Text fw={700} fz="lg">
+                <Text fw={600} fz="lg">
                   {OWNER_LABEL[o]}
                 </Text>
                 <Text size="sm" c="dimmed">
@@ -283,7 +283,7 @@ export function InviteTracker({
               </Group>
               <Group gap="lg" mt={6}>
                 <div>
-                  <Text fz={28} fw={700} lh={1}>
+                  <Text fz={28} fw={600} lh={1}>
                     {c.sent}
                   </Text>
                   <Text size="xs" c="dimmed">
@@ -291,7 +291,7 @@ export function InviteTracker({
                   </Text>
                 </div>
                 <div>
-                  <Text fz={28} fw={700} lh={1}>
+                  <Text fz={28} fw={600} lh={1}>
                     {c.replied}
                   </Text>
                   <Text size="xs" c="dimmed">
@@ -299,7 +299,7 @@ export function InviteTracker({
                   </Text>
                 </div>
                 <div>
-                  <Text fz={28} fw={700} lh={1} c={c.needsReminder > 0 ? 'orange.8' : undefined}>
+                  <Text fz={28} fw={600} lh={1} c={c.needsReminder > 0 ? 'orange.8' : undefined}>
                     {c.needsReminder}
                   </Text>
                   <Text size="xs" c="dimmed">
@@ -315,7 +315,7 @@ export function InviteTracker({
                   const b = c.byDay[d.date];
                   return (
                     <Text key={d.date} size="sm">
-                      <Text span fw={700}>
+                      <Text span fw={600}>
                         {d.label}:
                       </Text>{' '}
                       {b.coming} yes{b.maybe ? ` · ${b.maybe} maybe` : ''} of {b.invited} invited
@@ -354,7 +354,7 @@ export function InviteTracker({
             >
               <Text size="md" fw={500} span>
                 {label}{' '}
-                <Text span fw={700}>
+                <Text span fw={600}>
                   {stageCount(v)}
                 </Text>
               </Text>
@@ -377,7 +377,7 @@ export function InviteTracker({
       </Group>
 
       {visible.length === 0 ? (
-        <EmptyState emoji="📭" title="Nothing here" hint={stage === 'all' ? 'No households for this person yet.' : 'Try another filter.'} />
+        <EmptyState icon="mailbox" title="Nothing here" hint={stage === 'all' ? 'No households for this person yet.' : 'Try another filter.'} />
       ) : (
         <Stack gap="sm">
           {visible.map((g) => {
@@ -387,7 +387,7 @@ export function InviteTracker({
               <Paper key={g.id} withBorder p="md" radius="lg" style={{ borderLeft: `5px solid var(--mantine-color-${t.needsReminder ? 'orange-6' : t.stage === 'replied' ? 'teal-6' : t.lastInvite ? 'blue-5' : 'gray-4'})` }}>
                 <Group justify="space-between" align="flex-start" wrap="nowrap" gap="sm">
                   <div style={{ minWidth: 0 }}>
-                    <Text fz={20} fw={700} lh={1.2}>
+                    <Text fz={20} fw={600} lh={1.2}>
                       {g.name}
                     </Text>
                     <Text size="sm" c="dimmed">
@@ -558,7 +558,7 @@ function SendModal({
   }
 
   return (
-    <Modal opened onClose={onClose} title={<Text fw={700} fz="lg">{kind === 'invite' ? 'Send invite' : 'Send reminder'}: {guest.name}</Text>} size="lg" fullScreen={window.innerWidth < 600}>
+    <Modal opened onClose={onClose} title={<Text fw={600} fz="lg">{kind === 'invite' ? 'Send invite' : 'Send reminder'}: {guest.name}</Text>} size="lg" fullScreen={window.innerWidth < 600}>
       <Stack>
         <SegmentedControl
           size="md"
@@ -662,7 +662,7 @@ function MarkSentModal({
   }
 
   return (
-    <Modal opened onClose={onClose} title={<Text fw={700} fz="lg">Mark sent: {guest.name}</Text>} size="md">
+    <Modal opened onClose={onClose} title={<Text fw={600} fz="lg">Mark sent: {guest.name}</Text>} size="md">
       <Stack>
         <Text size="sm" fw={600}>
           How?

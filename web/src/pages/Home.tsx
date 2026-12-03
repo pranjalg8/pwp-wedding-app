@@ -1,21 +1,21 @@
+import { Icon, type IconName } from '../components/Icon';
+import { needsYou } from '../lib/needsYou';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Anchor, Badge, Box, Group, Paper, SimpleGrid, Stack, Text, Title } from '@mantine/core';
+import { Anchor, Box, Button, Grid, Group, Paper, SimpleGrid, Stack, Text, Title } from '@mantine/core';
 import { CountdownHero } from '../components/CountdownHero';
 import { supabase, type PlanningItem, type Task } from '../lib/supabase';
-import { OWNER_LABEL, TOPIC_EMOJI, daysToDue, dueBadge, formatInr, formatInrCompact, summarizeMoney } from '../lib/topicMeta';
+import { OWNER_LABEL, topicIcon, daysToDue, formatInr, formatInrCompact, summarizeMoney } from '../lib/topicMeta';
 import { usePlanFacts } from '../hooks/usePlanFacts';
 import { usePendingSuggestions } from '../hooks/usePendingSuggestions';
 import { useGuestInvites } from '../hooks/useGuestInvites';
 import { splitOf } from '../lib/rsvp';
-import { useProfile } from '../hooks/useProfile';
 import { daysUntil, formatRange } from '../lib/planFacts';
 import { useRealtime } from '../hooks/useRealtime';
 import { getTopics } from '../lib/topics';
 import { firstError } from '../lib/loadState';
 import { LoadError, PageSkeleton } from '../components/PageSkeleton';
 import { FunctionCard, type OutfitOption, type WeddingFunction } from '../components/FunctionCard';
-import { tintFor } from '../lib/schedule';
 import { EmptyState } from '../components/EmptyState';
 import { PlanTimeline } from '../components/PlanTimeline';
 import { useTour } from '../hooks/useTour';
@@ -30,48 +30,24 @@ type ScheduledRow = DuePayment;
 const isDone = (t: TaskRow) => t.status === 'done' || t.status === 'decided';
 const STALE_SYNC_DAYS = 3;
 
-function Panel({ title, to, linkLabel = 'See all', children }: { title: string; to?: string; linkLabel?: string; children: React.ReactNode }) {
-  return (
-    <Paper withBorder p="md" h="100%">
-      <Group justify="space-between" mb="sm" wrap="nowrap">
-        <Text fw={700}>{title}</Text>
-        {to && (
-          <Anchor component={Link} to={to} size="sm" c="rose.6">
-            {linkLabel}
-          </Anchor>
-        )}
-      </Group>
-      {children}
-    </Paper>
-  );
-}
+const COMPACT = 8;
 
-function TaskLine({ task, detail, badge }: { task: TaskRow; detail: string; badge?: { label: string; color: string } | null }) {
+function NeedRow({ to, icon, title, detail, when, late }: { to: string; icon: IconName; title: string; detail?: string; when?: string; late?: boolean }) {
   return (
-    <Link to={`/tasks/${task.id}`} style={{ textDecoration: 'none', color: 'inherit', display: 'block' }}>
-      <Group justify="space-between" wrap="nowrap" align="flex-start" gap="sm">
-        <div style={{ minWidth: 0 }}>
-          <Text size="sm" fw={600} style={{ overflowWrap: 'anywhere' }}>
-            {task.title}
-          </Text>
-          <Text size="xs" c="dimmed">
-            {detail}
-          </Text>
-        </div>
-        {badge && (
-          <Badge color={badge.color} variant="light" tt="none" style={{ flexShrink: 0 }}>
-            {badge.label}
-          </Badge>
-        )}
-      </Group>
+    <Link to={to} className="need-row">
+      <Icon name={icon} />
+      <div style={{ minWidth: 0 }}>
+        <Text fw={500} style={{ overflowWrap: 'anywhere' }}>{title}</Text>
+        {detail && <Text size="sm" c="dimmed">{detail}</Text>}
+      </div>
+      {when && <Text className="need-when" size="sm" c={late ? 'red' : 'dimmed'} fw={late ? 600 : 400}>{when}</Text>}
     </Link>
   );
 }
 
-type Alert = { key: string; color: string; text: string; to: string };
+type Notice = { key: string; icon: IconName; text: string; to: string };
 
 export function Home() {
-  const { profile } = useProfile();
   const tour = useTour();
   const { dates } = usePlanFacts();
   const pendingSuggestions = usePendingSuggestions();
@@ -86,6 +62,7 @@ export function Home() {
   const [unsorted, setUnsorted] = useState(0);
   const [lastSynced, setLastSynced] = useState<string | null>(null);
   const [now] = useState(() => Date.now());
+  const [showAllNeeds, setShowAllNeeds] = useState(false);
   const [loaded, setLoaded] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
 
@@ -122,19 +99,16 @@ export function Home() {
 
   useRealtime(['tasks', 'task_options', 'planning_items', 'wedding_functions', 'payments', 'payment_schedule'], load, { immediate: true });
 
-  const emoji = (t: TaskRow) => (t.topic_id && TOPIC_EMOJI[topicKeyById[t.topic_id]]) || '✨';
-  const byDue = (a: TaskRow, b: TaskRow) => (a.due_date ?? '9999').localeCompare(b.due_date ?? '9999') || a.sort_order - b.sort_order;
   const open = tasks.filter((t) => !isDone(t));
 
-  const nextUp = open.filter((t) => t.due_date).sort(byDue).slice(0, 5);
-
   const optionsOf = (id: string) => options.filter((o) => o.task_id === id);
-  const needsDecision = open
-    .filter((t) => {
-      const mine = optionsOf(t.id);
-      return mine.length > 0 && !mine.some((o) => o.status === 'chosen') && mine.some((o) => o.status !== 'on_hold' && o.status !== 'rejected');
-    })
-    .sort((a, b) => Number(b.priority === 'high') - Number(a.priority === 'high') || byDue(a, b));
+  // Tasks with live options and nothing chosen yet, with how many options are still open.
+  const undecided = new Map<string, number>();
+  for (const t of open) {
+    const mine = optionsOf(t.id);
+    const live = mine.filter((o) => o.status !== 'on_hold' && o.status !== 'rejected').length;
+    if (live > 0 && !mine.some((o) => o.status === 'chosen')) undecided.set(t.id, live);
+  }
 
   const money = summarizeMoney(items);
   const unverified = payments.filter((p) => p.verification !== 'receipt_checked');
@@ -142,51 +116,39 @@ export function Home() {
 
   const dueNow = dueSoon(scheduled, new Date(now).toLocaleDateString('en-CA'));
 
-  const alerts: Alert[] = [];
-  for (const t of open) {
-    if (!t.due_date) continue;
-    const d = daysToDue(t.due_date);
-    if (d <= 14) {
-      alerts.push({
-        key: `due-${t.id}`,
-        color: d < 0 ? 'red' : 'orange',
-        text: `${t.title}: ${d < 0 ? `${Math.abs(d)} days overdue` : d === 0 ? 'due today' : `due in ${d} days`}`,
-        to: `/tasks/${t.id}`,
-      });
-    }
-  }
+  const needs = needsYou(open, undecided, dueNow, daysToDue);
+  const needsShown = showAllNeeds ? needs : needs.slice(0, COMPACT);
+
+  const notices: Notice[] = [];
   if (unverified.length > 0) {
-    alerts.push({
-      key: 'payments',
-      color: 'orange',
+    notices.push({
+      key: 'payments', icon: 'receipt',
       text: `${unverified.length} payment${unverified.length === 1 ? '' : 's'} (${formatInr(unverifiedTotal)}) not checked against a receipt`,
       to: '/budget',
     });
   }
   if (pendingSuggestions > 0) {
-    alerts.push({
-      key: 'suggestions',
-      color: 'rose',
+    notices.push({
+      key: 'suggestions', icon: 'chat',
       text: `${pendingSuggestions} suggestion${pendingSuggestions === 1 ? '' : 's'} from the chats to review`,
       to: '/activity/suggestions',
     });
   }
   const awaiting = new Set(invites.filter((i) => splitOf(i).noReply > 0).map((i) => i.guest_id)).size;
   if (awaiting > 0) {
-    alerts.push({
-      key: 'rsvp',
-      color: 'blue',
+    notices.push({
+      key: 'rsvp', icon: 'guests',
       text: `${awaiting} invited household${awaiting === 1 ? '' : 's'} with people who have not replied`,
       to: '/guests',
     });
   }
   if (unsorted > 0) {
-    alerts.push({ key: 'unsorted', color: 'blue', text: `${unsorted} chat messages not filed under a task yet`, to: '/areas' });
+    notices.push({ key: 'unsorted', icon: 'mailbox', text: `${unsorted} chat messages not filed under a task yet`, to: '/areas' });
   }
   if (lastSynced) {
     const days = Math.floor((now - new Date(lastSynced).getTime()) / 86_400_000);
     if (days >= STALE_SYNC_DAYS) {
-      alerts.push({ key: 'sync', color: 'orange', text: `Chat data was last synced ${days} days ago`, to: '/activity' });
+      notices.push({ key: 'sync', icon: 'flip', text: `Chat data was last synced ${days} days ago`, to: '/activity' });
     }
   }
 
@@ -196,20 +158,20 @@ export function Home() {
   return (
     <Stack gap="lg">
       <CountdownHero
-        eyebrow={`${profile?.display_name ? `Hi ${profile.display_name} · ` : ''}${formatRange(dates.wedding, { full: true })}`}
+        eyebrow={formatRange(dates.wedding, { full: true })}
         days={days}
         note={
           !loaded
             ? '\u00a0'
             : open.length === 0
-            ? 'Everything is decided. Time to celebrate.'
-            : `${open.length} task${open.length === 1 ? '' : 's'} to finish, ${needsDecision.length} waiting on a decision.`
+            ? 'Everything is decided'
+            : `${open.length} task${open.length === 1 ? '' : 's'} to finish, ${undecided.size} waiting on a decision`
         }
       />
 
-      <Text size="sm" c="dimmed" mt={-8}>
+      <Text size="sm" c="dimmed" >
         New to the planner?{' '}
-        <Anchor component="button" type="button" size="sm" c="rose.6" onClick={tour.start}>
+        <Anchor component="button" type="button" size="sm" c="rose" onClick={tour.start}>
           Take the two-minute tour
         </Anchor>
       </Text>
@@ -219,132 +181,90 @@ export function Home() {
       {!loaded ? (
         <PageSkeleton cards={4} />
       ) : (
-      <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="md">
-        <Panel title="Next up" to="/tasks">
-          {nextUp.length === 0 ? (
-            <EmptyState compact emoji="🗓️" title="Nothing due right now" hint="Give a task a due date and it will show up here." />
-          ) : (
-            <Stack gap="sm">
-              {nextUp.map((t) => (
-                <TaskLine
-                  key={t.id}
-                  task={t}
-                  detail={`${emoji(t)} ${t.owner ? OWNER_LABEL[t.owner] : 'Unassigned'}`}
-                  badge={dueBadge(t.due_date, false)}
-                />
-              ))}
-            </Stack>
-          )}
-        </Panel>
-
-        <Panel title="Needs a decision" to="/tasks">
-          {needsDecision.length === 0 ? (
-            <EmptyState compact emoji="🎉" title="All decided" hint="Every task with options has a pick." />
-          ) : (
-            <Stack gap="sm">
-              {needsDecision.slice(0, 5).map((t) => {
-                const live = optionsOf(t.id).filter((o) => o.status !== 'on_hold' && o.status !== 'rejected').length;
-                return (
-                  <TaskLine
-                    key={t.id}
-                    task={t}
-                    detail={`${emoji(t)} ${live} option${live === 1 ? '' : 's'} open, none chosen`}
-                    badge={t.priority === 'high' ? { label: 'High', color: 'red' } : null}
-                  />
-                );
-              })}
-            </Stack>
-          )}
-        </Panel>
-
-        <Panel title="Payments due" to="/budget" linkLabel="Budget">
-          {dueNow.length === 0 ? (
-            <EmptyState compact emoji="💸" title="No payment due soon" hint="Pending payments due in the next two weeks, or late, show here." />
-          ) : (
-            <Stack gap="sm">
-              {dueNow.slice(0, 5).map((p) => (
-                <Link key={p.id} to="/budget" style={{ textDecoration: 'none', color: 'inherit', display: 'block' }}>
-                  <Group justify="space-between" wrap="nowrap" align="flex-start" gap="sm">
-                    <div style={{ minWidth: 0 }}>
-                      <Text size="sm" fw={600} style={{ overflowWrap: 'anywhere' }}>{p.payee}</Text>
-                      <Text size="xs" c="dimmed">{formatInr(Number(p.amount))}</Text>
-                    </div>
-                    <Badge color={p.days < 0 ? 'red' : 'orange'} variant="light" tt="none" style={{ flexShrink: 0 }}>
-                      {dueLabel(p.days)}
-                    </Badge>
-                  </Group>
-                </Link>
-              ))}
-              {dueNow.length > 5 && <Text size="xs" c="dimmed">and {dueNow.length - 5} more in Budget</Text>}
-            </Stack>
-          )}
-        </Panel>
-
-        <Panel title="Alerts">
-          {alerts.length === 0 ? (
-            <Group gap="xs">
-              <Box w={10} h={10} style={{ borderRadius: '50%', background: 'var(--mantine-color-teal-6)' }} />
-              <Text size="sm">All clear.</Text>
+      <Grid gap="lg">
+        <Grid.Col span={{ base: 12, md: 8 }}>
+          <Paper style={{ overflow: 'hidden' }}>
+            <Group justify="space-between" p="md" wrap="nowrap">
+              <Title order={2} size="h3">What needs you</Title>
+              <Anchor component={Link} to="/tasks" size="sm">All tasks</Anchor>
             </Group>
-          ) : (
-            <Stack gap="xs">
-              {alerts.map((a) => (
-                <Link key={a.key} to={a.to} style={{ textDecoration: 'none', color: 'inherit', display: 'block' }}>
-                  <Group gap="xs" wrap="nowrap" align="flex-start">
-                    <Box
-                      w={10}
-                      h={10}
-                      mt={5}
-                      style={{ borderRadius: '50%', flexShrink: 0, background: `var(--mantine-color-${a.color}-6)` }}
-                    />
-                    <Text size="sm">{a.text}</Text>
-                  </Group>
-                </Link>
-              ))}
-            </Stack>
-          )}
-        </Panel>
+            {needs.length === 0 ? (
+              <Box px="md" pb="md">
+                <EmptyState compact icon="check" title="Nothing needs you right now" hint="Dated tasks, open decisions and payments due in two weeks show here." />
+              </Box>
+            ) : (
+              needsShown.map((n) =>
+                n.kind === 'payment' ? (
+                  <NeedRow key={n.id} to="/budget" icon="budget" title={`Pay ${n.payment.payee}`} detail={formatInr(Number(n.payment.amount))} when={dueLabel(n.days)} late={n.days < 0} />
+                ) : (
+                  <NeedRow
+                    key={n.id}
+                    to={`/tasks/${n.task.id}`}
+                    icon={topicIcon(n.task.topic_id ? topicKeyById[n.task.topic_id] : null)}
+                    title={n.task.title}
+                    detail={[
+                      n.task.owner ? OWNER_LABEL[n.task.owner as keyof typeof OWNER_LABEL] : 'Unassigned',
+                      n.openOptions > 0 ? `${n.openOptions} option${n.openOptions === 1 ? '' : 's'}, none chosen` : null,
+                      n.task.priority === 'high' ? 'High priority' : null,
+                    ].filter(Boolean).join(' · ')}
+                    when={n.days === null ? undefined : dueLabel(n.days)}
+                    late={n.days !== null && n.days < 0}
+                  />
+                )
+              )
+            )}
+            {needs.length > COMPACT && (
+              <Box p="xs" style={{ borderTop: '1px solid var(--mantine-color-default-border)' }}>
+                <Button variant="subtle" fullWidth onClick={() => setShowAllNeeds((v) => !v)}>
+                  {showAllNeeds ? 'Show fewer' : `Show all ${needs.length}`}
+                </Button>
+              </Box>
+            )}
+          </Paper>
+        </Grid.Col>
 
-        <Panel title="Money" to="/budget" linkLabel="Budget">
-          <SimpleGrid cols={2} spacing="sm">
-            <div>
-              <Text size="xs" tt="uppercase" fw={600} c="dimmed" style={{ letterSpacing: 0.5 }}>
-                Paid so far
+        <Grid.Col span={{ base: 12, md: 4 }}>
+          <Stack gap="lg">
+            <Paper p="md">
+              <Group justify="space-between" mb="sm" wrap="nowrap">
+                <Title order={2} size="h3">Money</Title>
+                <Anchor component={Link} to="/budget" size="sm">Budget</Anchor>
+              </Group>
+              <Text size="sm" c="dimmed">Paid so far</Text>
+              <Text fz={32} fw={500} lh={1.2}>{formatInr(money.paid)}</Text>
+              <Text size="sm" c="dimmed" mt="sm">Planned and chosen</Text>
+              <Text fz={20} fw={500}>{formatInr(money.planned)}</Text>
+              <Text size="sm" c="dimmed" mt="sm">
+                {money.openCount === 0
+                  ? 'No open quotes being compared'
+                  : `${money.openCount} open quote${money.openCount === 1 ? '' : 's'} from ${formatInrCompact(money.openLow)} to ${formatInrCompact(money.openHigh)}, not added up`}
               </Text>
-              <Text fz={26} fw={700}>
-                {formatInr(money.paid)}
-              </Text>
-            </div>
-            <div>
-              <Text size="xs" tt="uppercase" fw={600} c="dimmed" style={{ letterSpacing: 0.5 }}>
-                Planned and chosen
-              </Text>
-              <Text fz={26} fw={700}>
-                {formatInr(money.planned)}
-              </Text>
-            </div>
-          </SimpleGrid>
-          <Text size="xs" c="dimmed" mt="sm">
-            {money.openCount === 0
-              ? 'No open quotes being compared.'
-              : `${money.openCount} open quote${money.openCount === 1 ? '' : 's'} from ${formatInrCompact(money.openLow)} to ${formatInrCompact(money.openHigh)}, not added up.`}
-          </Text>
-        </Panel>
-      </SimpleGrid>
+            </Paper>
+            <Paper style={{ overflow: 'hidden' }}>
+              <Title order={2} size="h3" p="md">To tidy up</Title>
+              {notices.length === 0 ? (
+                <Text size="sm" c="dimmed" px="md" pb="md">All clear</Text>
+              ) : (
+                notices.map((a) => <NeedRow key={a.key} to={a.to} icon={a.icon} title={a.text} />)
+              )}
+            </Paper>
+          </Stack>
+        </Grid.Col>
+      </Grid>
       )}
 
       <PlanTimeline />
 
       <Stack gap="sm">
         <Group justify="space-between">
-          <Title order={3}>Functions</Title>
-          <Anchor component={Link} to="/functions" size="sm" c="rose.6">
+          <Title order={2} size="h3">Functions</Title>
+          <Anchor component={Link} to="/functions" size="sm" c="rose">
             See all
           </Anchor>
         </Group>
         <SimpleGrid cols={{ base: 1, sm: 2, lg: 3 }} spacing="md">
-          {functions.map((f, i) => (
-            <FunctionCard key={f.id} fn={f} tint={tintFor(i)} outfits={outfits} showRsvp={!f.family_only} rsvp={totals[f.event_date]} to="/functions" />
+          {functions.map((f) => (
+            <FunctionCard key={f.id} fn={f} outfits={outfits} showRsvp={!f.family_only} rsvp={totals[f.event_date]} to="/functions" />
           ))}
         </SimpleGrid>
       </Stack>

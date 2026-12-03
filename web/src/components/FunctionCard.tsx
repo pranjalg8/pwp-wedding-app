@@ -79,7 +79,6 @@ function StatusTrack({ status }: { status: WeddingFunction['status'] }) {
 
 export function FunctionCard({
   fn,
-  tint,
   outfits = [],
   detailed = false,
   showRsvp = false,
@@ -89,7 +88,6 @@ export function FunctionCard({
   onEdit,
 }: {
   fn: WeddingFunction;
-  tint: string;
   outfits?: OutfitOption[];
   detailed?: boolean;
   showRsvp?: boolean;
@@ -113,15 +111,15 @@ export function FunctionCard({
             py={6}
             style={{ borderRadius: 'var(--mantine-radius-md)', background: 'var(--mantine-color-body)', minWidth: 52 }}
           >
-            <Text fz={22} fw={700} lh={1}>
+            <Text fz={22} fw={600} lh={1}>
               {date.getDate()}
             </Text>
-            <Text size="xs" tt="uppercase" c="dimmed">
+            <Text size="xs" c="dimmed">
               {date.toLocaleDateString('en-IN', { month: 'short' })}
             </Text>
           </Box>
           <div style={{ minWidth: 0 }}>
-            <Text fw={700} style={{ overflowWrap: 'anywhere' }}>
+            <Text fw={600} style={{ overflowWrap: 'anywhere' }}>
               {fn.name}
             </Text>
             <Text size="xs" c="dimmed">
@@ -129,7 +127,7 @@ export function FunctionCard({
             </Text>
           </div>
         </Group>
-        <Badge variant="white" color={d <= 14 && d >= 0 ? 'orange' : 'gray'} style={{ flexShrink: 0 }}>
+        <Badge variant="light" color={d <= 14 && d >= 0 ? 'orange' : 'gray'} style={{ flexShrink: 0 }}>
           {countdown}
         </Badge>
       </Group>
@@ -172,7 +170,7 @@ export function FunctionCard({
       )}
       {onEdit && (
         <Group justify="flex-end">
-          <Button variant="white" size="compact-sm" onClick={onEdit}>
+          <Button variant="light" size="compact-sm" onClick={onEdit}>
             Edit
           </Button>
         </Group>
@@ -180,13 +178,12 @@ export function FunctionCard({
     </Stack>
   );
 
-  const style = { background: `var(--mantine-color-${tint}-light)`, border: 'none' } as const;
   return to ? (
-    <Paper component={Link} to={to} p="md" className="topic-card" style={{ ...style, textDecoration: 'none', color: 'inherit', display: 'block' }}>
+    <Paper component={Link} to={to} p="md" className="topic-card" style={{ textDecoration: 'none', color: 'inherit', display: 'block' }}>
       {body}
     </Paper>
   ) : (
-    <Paper p="md" style={style}>
+    <Paper p="md">
       {body}
     </Paper>
   );
