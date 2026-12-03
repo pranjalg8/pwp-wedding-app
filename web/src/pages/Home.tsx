@@ -2,7 +2,7 @@ import { Icon, type IconName } from '../components/Icon';
 import { needsYou } from '../lib/needsYou';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Anchor, Box, Button, Grid, Group, Paper, SimpleGrid, Stack, Text, Title } from '@mantine/core';
+import { Anchor, Box, Button, Grid, Group, Paper, SimpleGrid, Stack, Text, Title, VisuallyHidden } from '@mantine/core';
 import { CountdownHero } from '../components/CountdownHero';
 import { supabase, type PlanningItem, type Task } from '../lib/supabase';
 import { OWNER_LABEL, topicIcon, daysToDue, formatInr, formatInrCompact, summarizeMoney } from '../lib/topicMeta';
@@ -157,6 +157,7 @@ export function Home() {
 
   return (
     <Stack gap="lg">
+      <VisuallyHidden component="h1">Home</VisuallyHidden>
       <CountdownHero
         eyebrow={formatRange(dates.wedding, { full: true })}
         days={days}

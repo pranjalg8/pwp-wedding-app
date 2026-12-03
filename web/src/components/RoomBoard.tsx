@@ -524,7 +524,7 @@ const RoomTile = memo(function RoomTile({
         ))}
       </Stack>
       {issues.some((i) => i === 'stairs' || i === 'not_open') && (
-        <Text size="10px" c="red" lh={1.2} mt={2}>
+        <Text size="xs" c="red" lh={1.2} mt={2}>
           {issues.includes('stairs') ? 'No lift' : 'Night not open'}
         </Text>
       )}

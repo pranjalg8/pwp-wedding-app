@@ -87,7 +87,7 @@ export function Knowledge() {
         title="Knowledge"
         subtitle="A short reference for the wedding: dates, stay and food, money rules and the home move. The planner is the source of truth; if a page here disagrees with it, trust the planner."
       />
-      <TextInput placeholder="Search the knowledge base" value={query} onChange={(e) => setQuery(e.currentTarget.value)} />
+      <TextInput aria-label="Search the knowledge base" placeholder="Search the knowledge base" value={query} onChange={(e) => setQuery(e.currentTarget.value)} />
       {loadError && <LoadError message={loadError} onRetry={() => void load()} />}
       {loaded && !loadError && !q && entries.length === 0 && (
         <EmptyState icon="knowledge" title="Nothing here yet" hint="Reference pages for the wedding will show up here once they're written." />

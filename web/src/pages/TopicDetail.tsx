@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { Accordion, ActionIcon, Anchor, Badge, Group, Paper, Stack, Text } from '@mantine/core';
+import { Accordion, ActionIcon, Anchor, Badge, Group, Paper, Stack, Text, UnstyledButton } from '@mantine/core';
 import { PageHeader } from '../components/PageHeader';
 import { notifications } from '@mantine/notifications';
 import { supabase, type ChatMessage, type PlanningItem, type Topic } from '../lib/supabase';
@@ -164,7 +164,13 @@ export function TopicDetail() {
             <Group justify="space-between" align="flex-start" wrap="nowrap" gap="sm">
               <Stack gap={4} style={{ minWidth: 0 }}>
                 <Group gap={6} wrap="nowrap">
-                  <Text fw={600}>{item.title}</Text>
+                  {isUnlocked ? (
+                    <UnstyledButton fw={600} aria-label={`Edit ${item.title}`} onClick={(e) => { e.stopPropagation(); setEditingItem(item); }}>
+                      {item.title}
+                    </UnstyledButton>
+                  ) : (
+                    <Text fw={600}>{item.title}</Text>
+                  )}
                   {item.slug && <Badge size="xs" variant="light" color="rose">Shared setting</Badge>}
                 </Group>
                 {item.detail && (

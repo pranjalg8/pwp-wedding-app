@@ -35,6 +35,10 @@
       {
         "kind": "improved",
         "text": "Shared links have larger text."
+      },
+      {
+        "kind": "improved",
+        "text": "Easier to use with a keyboard or screen reader: every control has a name, headings follow in order, there is a Skip to content button, and movement is reduced when the phone asks for it."
       }
     ]
   },

@@ -14,6 +14,7 @@ const red: MantineColorsTuple = ['#fbefec', '#f5dad5', '#eab5ac', '#de8f82', '#d
 const slate: MantineColorsTuple = ['#f1f3f5', '#e1e5e9', '#c5ccd4', '#a7b2bd', '#8c9aa8', '#6b7b8b', '#506070', '#42505d', '#34404b', '#262f38'];
 
 export const theme = createTheme({
+  respectReducedMotion: true,
   primaryColor: 'rose',
   primaryShade: { light: 6, dark: 7 },
   colors: { rose, gold, gray, dark, teal, green: teal, orange, yellow: gold, red, blue: slate, grape: slate },

@@ -457,7 +457,7 @@ export function BulkInviteModal({
   return (
     <Modal opened={opened} onClose={onClose} title={`Change invites for ${guestIds.length} household${guestIds.length === 1 ? '' : 's'}`} centered>
       <Stack>
-        <SegmentedControl
+        <SegmentedControl aria-label="How to change the days"
           fullWidth
           value={mode}
           onChange={(v) => setMode(v as BulkMode)}
@@ -472,7 +472,7 @@ export function BulkInviteModal({
           {mode === 'only' && 'Makes the days you tick their only days. Any other day they were invited to is removed.'}
           {mode === 'remove' && 'Takes the days you tick away from them. Their other days stay.'}
         </Text>
-        <Checkbox.Group value={chosen} onChange={setChosen}>
+        <Checkbox.Group aria-label="Days" value={chosen} onChange={setChosen}>
           <Stack gap="xs">
             {days.map((d) => (
               <Checkbox key={d.date} value={d.date} label={d.label} description={d.functions.join(', ')} />
@@ -648,7 +648,7 @@ export function BulkAnswerModal({
           {answer === 'reset' ? 'Back to the starting state: no invite and no answer for the days you tick.' : BULK_ANSWERS.find((a) => a.value === answer)?.hint + ' for the days you tick.'}
         </Text>
 
-        <Checkbox.Group value={chosen} onChange={setChosen}>
+        <Checkbox.Group aria-label="Days" value={chosen} onChange={setChosen}>
           <Stack gap="xs">
             {days.map((d) => (
               <Checkbox key={d.date} value={d.date} label={d.label} description={d.functions.join(', ')} />

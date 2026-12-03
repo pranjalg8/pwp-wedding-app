@@ -74,7 +74,7 @@ export function FeedList({ cards, onAct }: { cards: FeedCard[]; onAct: (card: Fe
           value={query}
           onChange={(e) => setQuery(e.currentTarget.value)}
         />
-        <SegmentedControl
+        <SegmentedControl aria-label="Kind"
           size="xs"
           value={kind}
           onChange={(v) => setKind(v as KindFilter)}
@@ -95,7 +95,7 @@ export function FeedList({ cards, onAct }: { cards: FeedCard[]; onAct: (card: Fe
       {groups.map((g) => (
         <Stack key={g.domain} gap="xs">
           <Group gap={8} mt="xs">
-            <Title order={4}>{DOMAIN_LABEL[g.domain] ?? g.domain}</Title>
+            <Title order={2} size="h4">{DOMAIN_LABEL[g.domain] ?? g.domain}</Title>
             <Badge variant="light" color="gray">
               {g.count}
             </Badge>

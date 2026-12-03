@@ -702,7 +702,7 @@ export function SharedView() {
     return (
       <Container size="xs" mt={100}>
         <Paper withBorder p="xl" ta="center">
-          <Title order={3}>This link isn't available</Title>
+          <Title order={1} size="h3">This link isn't available</Title>
           <Text c="dimmed" mt="xs">
             It may have expired or been withdrawn. Please ask for a new one.
           </Text>
@@ -746,7 +746,7 @@ export function SharedView() {
     <Container size="md" py="lg">
       <Stack gap="lg">
         <div>
-          <Title order={2}>
+          <Title order={1}>
             <Names />
           </Title>
           <Group gap="xs" mt={4}>

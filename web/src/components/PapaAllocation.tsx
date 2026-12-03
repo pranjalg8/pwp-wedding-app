@@ -64,7 +64,7 @@ export function PapaAllocation({ guests, sites, nights }: { guests: PapaGuest[];
         </Table>
       </Paper>
 
-      <SegmentedControl className="wide-control" value={shown.night} onChange={setPicked} data={byNight.map((n) => ({ value: n.night, label: nightLabel(n.night) }))} />
+      <SegmentedControl aria-label="Night" className="wide-control" value={shown.night} onChange={setPicked} data={byNight.map((n) => ({ value: n.night, label: nightLabel(n.night) }))} />
 
       {(['shri_kanth', 'royal_pepper'] as const).map((k) => {
         const there = shown.households.filter((h) => h.at[k] > 0);

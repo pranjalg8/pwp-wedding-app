@@ -166,8 +166,9 @@ export function DroppedGuests({ onChanged }: { onChanged: () => void }) {
           </Group>
         </Chip.Group>
         <Group grow align="flex-end">
-          <TextInput placeholder="Search name, family or place" value={query} onChange={(e) => setQuery(e.currentTarget.value)} />
+          <TextInput aria-label="Search dropped guests" placeholder="Search name, family or place" value={query} onChange={(e) => setQuery(e.currentTarget.value)} />
           <Select
+            aria-label="Earlier priority"
             placeholder="Any earlier priority"
             clearable
             data={[

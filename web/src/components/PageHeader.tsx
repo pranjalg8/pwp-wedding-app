@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useEffect, type ReactNode } from 'react';
 import { Box, Group, Text, Title, type MantineSpacing, type StyleProp } from '@mantine/core';
 import { Icon, type IconName } from './Icon';
 
@@ -15,6 +15,12 @@ export type PageHeaderProps = {
 
 // The same title block at the top of every page.
 export function PageHeader({ title, subtitle, action, icon, mb = 0 }: PageHeaderProps) {
+  useEffect(() => {
+    document.title = typeof title === 'string' ? `${title} | PwP Wedding Planner` : 'PwP Wedding Planner';
+    return () => {
+      document.title = 'PwP Wedding Planner';
+    };
+  }, [title]);
   return (
     <Group justify="space-between" align="flex-end" gap="sm" mb={mb} wrap="wrap">
       <Box style={{ minWidth: 0, flex: '1 1 260px' }}>

@@ -2,7 +2,7 @@ import { Icon } from '../components/Icon';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useLoad } from '../hooks/useLoad';
 import { useSearchParams } from 'react-router-dom';
-import { Avatar, Badge, Card, Group, Loader, Progress, SegmentedControl, Select, Stack, Tabs, Text, Title } from '@mantine/core';
+import { Avatar, Badge, Button, Card, Group, Loader, Progress, SegmentedControl, Select, Stack, Tabs, Text, Title } from '@mantine/core';
 import { PageHeader } from '../components/PageHeader';
 import { notifications } from '@mantine/notifications';
 import { CardDetails } from '../components/CardDetails';
@@ -35,12 +35,12 @@ function ResultRow({
   const color = (c?: SwipeChoice) => (c === 'yes' ? 'teal' : c === 'no' ? 'red' : 'gray');
   const label = (c?: SwipeChoice) => (c === 'yes' ? 'Yes' : c === 'no' ? 'No' : '-');
   return (
-    <Card withBorder p="sm" style={{ cursor: 'pointer' }} onClick={() => onOpen(card)}>
+    <Card component="button" type="button" ta="left" w="100%" withBorder p="sm" style={{ cursor: 'pointer', font: 'inherit' }} onClick={() => onOpen(card)}>
       <Group justify="space-between" wrap="nowrap" align="flex-start">
         <Avatar src={cardImageUrl(card)} size={52} radius="md" alt="">
           {card.emoji}
         </Avatar>
-        <div style={{ flex: 1 }}>
+        <div style={{ flex: 1, minWidth: 0 }}>
           <Text fw={600}>
             {card.emoji} {card.title}
           </Text>
@@ -219,7 +219,7 @@ export function Swipe({ scope = 'honeymoon' }: { scope?: 'honeymoon' | 'wedding'
             comboboxProps={{ withinPortal: true }}
           />
         ) : (
-          <SegmentedControl
+          <SegmentedControl aria-label="Deck"
             value={deck?.key ?? ''}
             onChange={setDeckKey}
             data={visibleDecks.map((d) => ({ value: d.key, label: d.label }))}
@@ -241,7 +241,7 @@ export function Swipe({ scope = 'honeymoon' }: { scope?: 'honeymoon' | 'wedding'
         </Tabs.List>
 
         <Tabs.Panel value="swipe" pt="lg">
-          <Progress value={cards.length ? (answered / cards.length) * 100 : 0} mb="xs" />
+          <Progress aria-label="Cards answered" value={cards.length ? (answered / cards.length) * 100 : 0} mb="xs" />
           <Text size="xs" c="dimmed" ta="center" mb="md">
             {answered} of {cards.length} answered
           </Text>
@@ -263,9 +263,9 @@ export function Swipe({ scope = 'honeymoon' }: { scope?: 'honeymoon' | 'wedding'
                   : 'Both of you have answered everything. See the Results tab.'}
               </Text>
               {history.length > 0 && (
-                <Text size="sm" c="blue" style={{ cursor: 'pointer' }} onClick={handleUndo}>
+                <Button variant="subtle" onClick={handleUndo}>
                   Undo last swipe
-                </Text>
+                </Button>
               )}
             </Stack>
           )}

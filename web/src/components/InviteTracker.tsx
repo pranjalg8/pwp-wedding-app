@@ -285,7 +285,7 @@ export function InviteTracker({
           return (
             <Paper key={o} p="md">
               <Group justify="space-between" align="baseline" gap="xs">
-                <Title order={3}>{OWNER_LABEL[o]}</Title>
+                <Title order={2} size="h3">{OWNER_LABEL[o]}</Title>
                 <Text size="sm" c="dimmed">
                   {c.households} households · {c.people} people
                 </Text>
@@ -350,7 +350,7 @@ export function InviteTracker({
         <Stack gap="sm">
           {groups.map((grp) => (
             <Stack key={grp.label} gap="sm" mt="xs">
-              <Title order={3}>
+              <Title order={2} size="h3">
                 {grp.label}{' '}
                 <Text span size="md" c="dimmed" ff="text">
                   {grp.rows.length}
@@ -538,7 +538,7 @@ function SendModal({
   return (
     <Modal opened onClose={onClose} title={<Text fw={600} fz="lg">{kind === 'invite' ? 'Send invite' : 'Send reminder'}: {guest.name}</Text>} size="lg" fullScreen={window.innerWidth < 600}>
       <Stack>
-        <SegmentedControl
+        <SegmentedControl aria-label="Language"
           size="md"
           fullWidth
           value={lang}
@@ -652,7 +652,7 @@ function MarkSentModal({
             </Button>
           ))}
         </SimpleGrid>
-        <SegmentedControl
+        <SegmentedControl aria-label="What was sent"
           size="md"
           fullWidth
           value={kind}

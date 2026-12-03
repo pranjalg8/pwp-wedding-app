@@ -38,7 +38,7 @@ export function Login() {
 
         <Box mt="xl">
           {sent ? (
-            <Text ta="center">
+            <Text ta="center" role="status">
               Check your email for a sign-in link.
             </Text>
           ) : (
@@ -53,7 +53,7 @@ export function Login() {
                 onChange={(e) => setEmail(e.currentTarget.value)}
               />
               {error && (
-                <Text c="red" size="sm" mt="sm">
+                <Text c="red" size="sm" mt="sm" role="alert">
                   {error}
                 </Text>
               )}

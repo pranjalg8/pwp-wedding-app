@@ -72,7 +72,7 @@ export function RoomingList({
   return (
     <Stack gap="md">
       <Group justify="space-between" align="flex-end" gap="sm" wrap="wrap">
-        <SegmentedControl
+        <SegmentedControl aria-label="Place"
           size="xs"
           value={siteId}
           onChange={setSiteId}

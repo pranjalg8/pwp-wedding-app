@@ -59,7 +59,7 @@ export function WeddingWeek() {
   return (
     <Stack gap="md">
       <PageHeader title="Wedding week" subtitle="Arrivals, check-in at each function, and the photo album" />
-      <SegmentedControl
+      <SegmentedControl aria-label="Wedding week section"
         value={tab}
         onChange={(v) => setTab(v as Tab)}
         data={[
@@ -201,7 +201,7 @@ function CheckIn({ guests, fns, rsvps, checkins, setCheckins }: { guests: Transp
         <Text fw={600}>{inPeople} of {allPeople} people in</Text>
         {queued.length > 0 ? <Badge color="orange" variant="light">{queued.length} waiting to sync{online ? '' : ' (offline)'}</Badge> : <Badge color="teal" variant="light">All synced</Badge>}
       </Group>
-      <TextInput placeholder="Find a household" value={filter} onChange={(e) => setFilter(e.currentTarget.value)} />
+      <TextInput aria-label="Find a household" placeholder="Find a household" value={filter} onChange={(e) => setFilter(e.currentTarget.value)} />
       {expected.length === 0 ? (
         <EmptyState compact icon="guests" title="Nobody is marked coming on this day" hint="Households whose RSVP says coming for this date are listed here." />
       ) : (
@@ -227,7 +227,7 @@ function CheckIn({ guests, fns, rsvps, checkins, setCheckins }: { guests: Transp
 
 function FunctionPicker({ days, value, onChange }: { days: Fn[]; value: string; onChange: (v: string) => void }) {
   return (
-    <SegmentedControl
+    <SegmentedControl aria-label="Function day"
       fullWidth
       orientation="vertical"
       value={value}
@@ -266,7 +266,7 @@ function Photos({ album }: { album: string | null }) {
         Make one shared Google Photos or Drive album that anyone with the link can add to, then paste its link here. The QR code opens it, so guests can scan it at the venue. Print it or show it on a phone.
       </Text>
       <Group align="flex-end" wrap="nowrap">
-        <TextInput style={{ flex: 1 }} label="Album link" placeholder="https://photos.app.goo.gl/..." value={draft} onChange={(e) => setDraft(e.currentTarget.value)} />
+        <TextInput style={{ flex: 1 }} label="Album link" placeholder="https://photos.app.goo.gl/…" value={draft} onChange={(e) => setDraft(e.currentTarget.value)} />
         <EditButton onClick={save} loading={saving}>Save</EditButton>
       </Group>
       {qr ? (

@@ -30,7 +30,7 @@ export function SideBySide({ plans, side, onPick }: { plans: Record<Side, Plan>;
               <Table.Th />
               {SIDES.map((s) => (
                 <Table.Th key={s} ta="right" style={{ fontWeight: side === s ? 600 : 400 }}>
-                  <UnstyledButton fz="inherit" fw="inherit" aria-pressed={side === s} onClick={() => onPick(s)}>
+                  <UnstyledButton py={6} px={4} fz="inherit" fw="inherit" aria-pressed={side === s} onClick={() => onPick(s)}>
                     {SIDE_LABEL[s]}
                   </UnstyledButton>
                 </Table.Th>

@@ -71,7 +71,7 @@ export function RoomCeiling({ guests, invites, sites, nights, days }: { guests: 
           <Text size="sm" fw={600}>
             Rooms per person, taken from
           </Text>
-          <SegmentedControl
+          <SegmentedControl aria-label="Rooms per person, taken from"
             value={state.basis}
             onChange={(v) => set({ basis: v as 'all' | 'invited' })}
             data={[

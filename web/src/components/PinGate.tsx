@@ -66,6 +66,7 @@ export function PinModal({
             }}
             onComplete={(v) => void submit(v)}
             type="number"
+            aria-label="PIN digit"
             inputMode="numeric"
             autoFocus
             error={!!error}

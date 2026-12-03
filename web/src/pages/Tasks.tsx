@@ -198,8 +198,9 @@ export function Tasks() {
           </Chip.Group>
         </ScrollArea>
         <Group grow align="flex-end">
-          <TextInput placeholder="Search tasks" value={query} onChange={(e) => setQuery(e.currentTarget.value)} />
+          <TextInput aria-label="Search tasks" placeholder="Search tasks" value={query} onChange={(e) => setQuery(e.currentTarget.value)} />
           <Select
+            aria-label="Owner"
             placeholder="Anyone"
             clearable
             data={[

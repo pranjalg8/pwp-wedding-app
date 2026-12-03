@@ -14,6 +14,7 @@ Every version of the planner, newest first. This file is generated from `web/src
 - Budget opens with what is left after paying everything and whether the funds cover it, then the review and each month. The side by side shares moved below the months.
 - Guests opens with a short list of what needs you, and the household list shows answers as plain words.
 - Shared links have larger text.
+- Easier to use with a keyboard or screen reader: every control has a name, headings follow in order, there is a Skip to content button, and movement is reduced when the phone asks for it.
 
 ## 1.31 - 2026-12-02: Paridhi's share collected ad hoc
 

@@ -124,7 +124,7 @@ export function BudgetReview({ input, stored, onFix }: { input: ReviewInput; sto
       <Stack gap="sm">
         <Group justify="space-between" gap="sm">
           <div>
-            <Title order={4}>{`Budget review: ${loud.length} thing${loud.length === 1 ? '' : 's'} to check${quiet.length ? `, ${quiet.length} more for your information` : ''}`}</Title>
+            <Title order={2} size="h4">{`Budget review: ${loud.length} thing${loud.length === 1 ? '' : 's'} to check${quiet.length ? `, ${quiet.length} more for your information` : ''}`}</Title>
             <Text size="sm" c="dimmed">
               Nothing has been changed. Each line asks you before anything is touched.
             </Text>

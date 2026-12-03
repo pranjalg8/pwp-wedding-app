@@ -142,6 +142,15 @@ function NavLinks({ onNavigate, pending = 0 }: { onNavigate?: () => void; pendin
   );
 }
 
+// A button, not a link to #main: the hash is the route.
+function SkipLink() {
+  return (
+    <button type="button" className="skip-link" onClick={() => document.getElementById('main')?.focus()}>
+      Skip to content
+    </button>
+  );
+}
+
 function Shell({ children }: { children: React.ReactNode }) {
   const { profile } = useProfile();
   const [drawerOpened, { toggle, close }] = useDisclosure(false);
@@ -159,15 +168,16 @@ function Shell({ children }: { children: React.ReactNode }) {
       navbar={{ width: 232, breakpoint: 'lg', collapsed: { mobile: true } }}
       padding={{ base: 'sm', sm: 'md', md: 'lg' }}
     >
+      <SkipLink />
       <AppShell.Header className="app-chrome">
         <Group h="100%" px="md" justify="space-between" wrap="nowrap">
           <Group wrap="nowrap" gap="md">
             <Burger opened={drawerOpened} onClick={toggle} hiddenFrom="lg" size="sm" aria-label="Menu" />
-            <Title order={4} style={{ whiteSpace: 'nowrap' }}>
+            <Box style={{ whiteSpace: 'nowrap' }}>
               <Link to="/" style={{ textDecoration: 'none', color: 'inherit' }}>
                 <Names />
               </Link>
-            </Title>
+            </Box>
           </Group>
           <Box hiddenFrom="lg">
             <PinGateIcon />
@@ -227,7 +237,7 @@ function Shell({ children }: { children: React.ReactNode }) {
 
       <DeviceNicknameModal opened={nameOpened} onClose={nameHandlers.close} onSaved={setNickname} />
 
-      <AppShell.Main className="app-main">{children}</AppShell.Main>
+      <AppShell.Main id="main" tabIndex={-1} className="app-main">{children}</AppShell.Main>
       <BottomNav onMore={toggle} moreActive={drawerOpened || !onTab} pending={pending} showFeed={hasFeed} />
       <Suspense fallback={null}>
         <AskKb />
@@ -244,11 +254,12 @@ function FamilyApp() {
   return (
     <EditModeProvider>
       <AppShell header={{ height: 60 }} padding={{ base: 'sm', sm: 'md' }}>
-        <AppShell.Header className="app-chrome">
+        <SkipLink />
+      <AppShell.Header className="app-chrome">
           <Group h="100%" px="md" justify="space-between" wrap="nowrap">
-            <Title order={4} style={{ whiteSpace: 'nowrap' }}>
+            <Box style={{ whiteSpace: 'nowrap' }}>
               <Names />
-            </Title>
+            </Box>
             <Group gap="xs" wrap="nowrap">
               <PinGateIcon />
               <Menu position="bottom-end">
@@ -266,7 +277,7 @@ function FamilyApp() {
             </Group>
           </Group>
         </AppShell.Header>
-        <AppShell.Main className="app-main">
+        <AppShell.Main id="main" tabIndex={-1} className="app-main">
           <RouteBoundary>
             <Suspense fallback={pageLoader}>
               <Routes>
@@ -287,7 +298,7 @@ function NotAllowed() {
   return (
     <Box className="brand-backdrop">
       <Paper p="xl" maw={420} w="100%" ta="center">
-        <Title order={2}>
+        <Title order={1}>
           <Names />
         </Title>
                 <Text mt="md">Your account isn't on the allowed list yet.</Text>

@@ -27,9 +27,9 @@ function Chips({ cards, color, onOpen }: { cards: SwipeCard[]; color: string; on
   return (
     <Group gap={6}>
       {cards.map((c) => (
-        <Badge key={c.id} color={color} variant="light" size="lg" tt="none" style={{ cursor: 'pointer' }} onClick={() => onOpen(c)}>
+        <Button key={c.id} color={color} variant="light" size="xs" onClick={() => onOpen(c)}>
           {c.emoji} {c.title}
-        </Badge>
+        </Button>
       ))}
     </Group>
   );
@@ -148,11 +148,11 @@ export function FunctionResults() {
           </div>
           <div style={{ minWidth: 160 }}>
             <Text size="xs" c="dimmed">You answered {totals.mine} of {totals.all}</Text>
-            <Progress value={totals.all ? (totals.mine / totals.all) * 100 : 0} mt={4} />
+            <Progress aria-label="Your answers" value={totals.all ? (totals.mine / totals.all) * 100 : 0} mt={4} />
           </div>
           <div style={{ minWidth: 160 }}>
             <Text size="xs" c="dimmed">{partnerName} answered {totals.theirs} of {totals.all}</Text>
-            <Progress value={totals.all ? (totals.theirs / totals.all) * 100 : 0} color="teal" mt={4} />
+            <Progress aria-label={`${partnerName}'s answers`} value={totals.all ? (totals.theirs / totals.all) * 100 : 0} color="teal" mt={4} />
           </div>
         </Group>
       </Card>

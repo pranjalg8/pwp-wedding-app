@@ -237,7 +237,7 @@ export function MyFeed() {
         </Text>
       </Group>
 
-      <SegmentedControl
+      <SegmentedControl aria-label="Feed view"
         value={view}
         onChange={(v) => setView(v as View)}
         data={[
@@ -281,7 +281,7 @@ export function MyFeed() {
       )}
 
       <Stack gap="xs" mt="lg">
-        <SegmentedControl
+        <SegmentedControl aria-label="Shelf"
           fullWidth
           value={shelf}
           onChange={(v) => setShelf(v as Shelf)}

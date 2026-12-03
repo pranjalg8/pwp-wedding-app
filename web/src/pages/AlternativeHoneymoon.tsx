@@ -249,7 +249,7 @@ export function AlternativeHoneymoon({ plan, planKey, nextLabel, onFlip }: { pla
             </div>
             <EmojiIcon emoji="🧭" size={24} />
           </Group>
-          <Progress value={Math.min(100, (planned / plan.cap) * 100)} color={over ? 'red' : 'rose'} size="lg" mt="lg" />
+          <Progress aria-label="Share of the budget planned" value={Math.min(100, (planned / plan.cap) * 100)} color={over ? 'red' : 'rose'} size="lg" mt="lg" />
           <Text size="sm" c="dimmed" mt={6}>
             {over
               ? `${rupee(flex)} over the cap. This only works if the package lands at the low end or you shorten the stay.`

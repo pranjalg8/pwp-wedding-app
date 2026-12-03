@@ -189,7 +189,7 @@ export function TourProvider({ children }: { children: ReactNode }) {
               </Text>
               <CloseButton size="sm" onClick={end} aria-label="End the tour" />
             </Group>
-            <Progress value={((step + 1) / TOUR_STOPS.length) * 100} size="xs" color="rose" />
+            <Progress aria-label="Tour progress" value={((step + 1) / TOUR_STOPS.length) * 100} size="xs" color="rose" />
             <Group gap="xs" wrap="nowrap" align="flex-start">
               <Icon name={stop.icon} size={28} />
               <Box style={{ minWidth: 0 }}>

@@ -110,7 +110,7 @@ export function PlanTimeline() {
           </Text>
         </Box>
         <Stack gap={6} align="flex-end">
-          <SegmentedControl
+          <SegmentedControl aria-label="Timeline shows"
             size="xs"
             value={view}
             onChange={(v) => setView(v as TimelineView)}

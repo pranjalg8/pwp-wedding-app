@@ -48,7 +48,7 @@ export function AreaBudget({ rows, onEditBudgets }: { rows: AreaRow[]; onEditBud
                         {r.topic.label}
                       </Text>
                       {r.allocation !== null && r.allocation > 0 && (
-                        <Progress.Root size={5} mt={4} style={{ maxWidth: 200 }} aria-label={`${r.topic.label}: ${formatInr(used)} of ${formatInr(r.allocation)}`}>
+                        <Progress.Root role="img" size={5} mt={4} style={{ maxWidth: 200 }} aria-label={`${r.topic.label}: ${formatInr(used)} of ${formatInr(r.allocation)}`}>
                           <Progress.Section value={Math.min(100, (r.paid / r.allocation) * 100)} color="teal" />
                           <Progress.Section value={Math.min(100 - Math.min(100, (r.paid / r.allocation) * 100), (r.pending / r.allocation) * 100)} color={over ? 'red' : 'rose'} />
                         </Progress.Root>

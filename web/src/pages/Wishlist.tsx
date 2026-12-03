@@ -145,7 +145,7 @@ export function Wishlist() {
             <Stat label="Whole list" value={totals.hi ? (totals.lo === totals.hi ? formatPrice(totals.lo, totals.lo) : formatPrice(totals.lo, totals.hi)) : '—'} />
           </Group>
           {categories.length > 1 && (
-            <SegmentedControl
+            <SegmentedControl aria-label="Category"
               value={filter}
               onChange={setFilter}
               data={[{ value: 'all', label: 'All' }, ...categories.map((c) => ({ value: c, label: c }))]}

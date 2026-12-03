@@ -84,7 +84,7 @@ export function GuestsOverview({
     <Stack gap="xl">
       {waits.length > 0 && (
         <Paper p={0} style={{ overflow: 'hidden' }}>
-          <Title order={3} px="md" py="sm">
+          <Title order={2} size="h3" px="md" py="sm">
             What needs you
           </Title>
           {waits.map((w) => (
@@ -96,7 +96,7 @@ export function GuestsOverview({
       <Paper p="lg">
         <Stack gap="md">
           <Group justify="space-between" align="baseline" gap="xs">
-            <Title order={3}>Replies so far</Title>
+            <Title order={2} size="h3">Replies so far</Title>
             <Text size="sm" c="dimmed">
               {people} people in {households} households
             </Text>
@@ -122,7 +122,7 @@ export function GuestsOverview({
       </Paper>
 
       <Stack gap="sm">
-        <Title order={3}>Day by day</Title>
+        <Title order={2} size="h3">Day by day</Title>
         <SimpleGrid cols={{ base: 1, md: 2 }} spacing="md">
           {days.map((d) => {
             const t = totals[d.date];
@@ -136,7 +136,7 @@ export function GuestsOverview({
               <Paper key={d.date} p="lg">
                 <Stack gap="md">
                   <div>
-                    <Title order={4}>{dayLabel(d.date)}</Title>
+                    <Title order={3} size="h4">{dayLabel(d.date)}</Title>
                     <Text size="sm" c="dimmed">
                       {d.functions.join(', ')}
                     </Text>

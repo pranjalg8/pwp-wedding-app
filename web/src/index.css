@@ -24,6 +24,10 @@ h1, h2, h3, h4 { font-variant-numeric: lining-nums; }
 
 [data-mantine-color-scheme='light'] :is(h1, h2, h3) { color: #5e321f; }
 
+:is(button, a, input, select, textarea, [role='button']) { touch-action: manipulation; }
+
+h1, h2, h3, h4 { text-wrap: balance; }
+
 .app-chrome { background: var(--chrome); }
 
 .names {
@@ -228,7 +232,33 @@ button.need-row { width: 100%; text-align: left; }
   .time-section { display: none; }
 }
 
+html { scroll-padding-top: 72px; scroll-padding-bottom: calc(var(--bottom-nav-height, 0px) + 16px); }
+
+.skip-link {
+  position: fixed;
+  top: -80px;
+  left: 8px;
+  z-index: 400;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: var(--mantine-radius-md);
+  background: var(--mantine-color-body);
+  color: var(--mantine-color-text);
+  font: inherit;
+}
+.skip-link:focus { top: 8px; }
+
+#main:focus { outline: none; }
+
 :focus-visible { outline: 2px solid var(--mantine-color-rose-text); outline-offset: 2px; }
+
+/* Nothing on a page is set below 12px, and phone links get a finger-sized height. */
+.mantine-Badge-root { --badge-fz: 12px !important; }
+.mantine-Badge-root[data-size='lg'] { --badge-fz: 13px !important; }
+@media (pointer: coarse) {
+  .mantine-Anchor-root { padding-block: 5px; }
+}
 
 /* Paper has a border by default in the theme; dialogs and drawers should not. */
 .mantine-Modal-content,
@@ -436,7 +466,9 @@ button.need-row { width: 100%; text-align: left; }
 /* Flip between honeymoon destinations */
 .honeymoon-flip { animation: fade-in 200ms ease-out both; overflow-x: clip; }
 @keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
-@media (prefers-reduced-motion: reduce) { .honeymoon-flip { animation: none; } }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}
 
 /* My feed: four-way swipe cards */
 .feed-stage {

@@ -257,7 +257,7 @@ export function InviteReplies({
       )}
 
       <Stack gap="sm">
-        <Title order={4}>To review {toReview.length > 0 && <Badge ml={4}>{toReview.length}</Badge>}</Title>
+        <Title order={2} size="h4">To review {toReview.length > 0 && <Badge ml={4}>{toReview.length}</Badge>}</Title>
         {toReview.length === 0 && (
           <Text size="sm" c="dimmed">
             No replies waiting.
@@ -358,7 +358,7 @@ export function InviteReplies({
 
       <Stack gap="sm">
         <Group justify="space-between" wrap="wrap" gap="xs">
-          <Title order={4}>Personal links</Title>
+          <Title order={2} size="h4">Personal links</Title>
           <Group gap="xs">
             {isUnlocked && withoutCode.length > 0 && (
               <Button size="compact-md" onClick={() => void makeCodes()} loading={busy}>
