@@ -19,6 +19,22 @@
       {
         "kind": "improved",
         "text": "Areas opens with its totals; the countdown is on Home, where a row of fort battlements fills week by week."
+      },
+      {
+        "kind": "improved",
+        "text": "Papa's view has larger text and, on a phone, a tab bar along the bottom. Invites are grouped by what to do next: reminders due, then invites to send."
+      },
+      {
+        "kind": "improved",
+        "text": "Budget opens with what is left after paying everything and whether the funds cover it, then the review and each month. The side by side shares moved below the months."
+      },
+      {
+        "kind": "improved",
+        "text": "Guests opens with a short list of what needs you, and the household list shows answers as plain words."
+      },
+      {
+        "kind": "improved",
+        "text": "Shared links have larger text."
       }
     ]
   },

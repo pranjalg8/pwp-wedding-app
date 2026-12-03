@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { ActionIcon, Badge, Box, Button, Checkbox, Group, Menu, Paper, Stack, Text } from '@mantine/core';
+import { ActionIcon, Box, Button, Checkbox, Group, Menu, Paper, Stack, Text } from '@mantine/core';
 import type { Guest } from './GuestEditor';
 import { KIND_LABEL } from '../lib/guestKind';
 import type { RsvpDay } from './RsvpEditor';
@@ -7,6 +7,8 @@ import { splitOf, type Invite } from '../lib/rsvp';
 import { guestNightsOf, householdNeed, type StayNight, type StaySite } from '../lib/stay';
 import type { RoomStay, StayRoom } from '../lib/rooms';
 import { EmptyState } from './EmptyState';
+import { Dot } from './Dot';
+import { Icon } from './Icon';
 
 const PAGE = 40;
 
@@ -64,11 +66,11 @@ function answerPill(invite: Invite | undefined, persons: number): { text: string
   return { text: parts.join(', '), color };
 }
 
-function Pill({ text, color }: { text: string; color: string }) {
+function Answer({ text, color }: { text: string; color: string }) {
   return (
-    <Badge variant="light" color={color} tt="none" size="lg" fw={600} styles={{ label: { overflow: 'visible' } }}>
-      {text}
-    </Badge>
+    <Text size="sm" span c={color === 'gray' ? 'dimmed' : undefined}>
+      <Dot color={color} /> {text}
+    </Text>
   );
 }
 
@@ -140,7 +142,7 @@ export function HouseholdList({
         if (placed && placed.size > 0) room = { text: [...placed].map(([site, n]) => `${siteName[site]} ${rooms(n)}`).join(', '), color: 'teal' };
         else if (!need) room = { text: '—', color: 'dimmed' };
         else if (need.main + need.other === 0) room = { text: 'None needed', color: 'dimmed' };
-        else room = { text: 'Not placed', color: 'yellow.9' };
+        else room = { text: 'Not placed', color: 'orange' };
         return { g, d: days.map((d) => ({ d, pill: answerPill(mine.find((i) => i.event_date === d.date), g.persons) })), room };
       }),
     [shown, invites, days, placedOf, allNights, siteName]
@@ -173,7 +175,7 @@ export function HouseholdList({
       <Box visibleFrom="md" style={{ overflowX: 'auto' }}>
         <Box style={{ minWidth: 860 }}>
           <Box
-            style={{ display: 'grid', gridTemplateColumns: columns, gap: 12, alignItems: 'center', padding: '10px 20px', borderBottom: '1px solid var(--mantine-color-default-border)' }}
+            style={{ display: 'grid', gridTemplateColumns: columns, gap: 12, alignItems: 'center', padding: '10px 20px', borderBottom: '1px solid var(--hairline)' }}
           >
             {isUnlocked && <Checkbox aria-label="Tick all households shown" checked={allTicked} onChange={toggleAll} />}
             <Text size="xs" fw={600} c="dimmed">
@@ -201,7 +203,7 @@ export function HouseholdList({
                 gap: 12,
                 alignItems: 'center',
                 padding: '12px 20px',
-                borderBottom: '1px solid var(--mantine-color-default-border)',
+                borderBottom: '1px solid var(--hairline)',
                 background: selected.has(g.id) ? 'var(--mantine-color-rose-light)' : undefined,
               }}
             >
@@ -221,7 +223,7 @@ export function HouseholdList({
               </Text>
               {d.map(({ d: day, pill }) => (
                 <div key={day.date}>
-                  <Pill {...pill} />
+                  <Answer {...pill} />
                 </div>
               ))}
               <Text size="sm" c={room.color} fw={500}>
@@ -245,7 +247,7 @@ export function HouseholdList({
           <Box
             key={g.id}
             p="md"
-            style={{ borderBottom: '1px solid var(--mantine-color-default-border)', background: selected.has(g.id) ? 'var(--mantine-color-rose-light)' : undefined }}
+            style={{ borderBottom: '1px solid var(--hairline)', background: selected.has(g.id) ? 'var(--mantine-color-rose-light)' : undefined }}
           >
             <Group justify="space-between" align="flex-start" wrap="nowrap" gap="sm">
               <Group gap="sm" wrap="nowrap" align="flex-start" style={{ minWidth: 0 }}>
@@ -276,7 +278,7 @@ export function HouseholdList({
                   <Text size="xs" c="dimmed" w={72} style={{ flexShrink: 0 }}>
                     {day.label.replace(/^\w+, /, '')}
                   </Text>
-                  <Pill {...pill} />
+                  <Answer {...pill} />
                 </Group>
               ))}
               <Group gap="sm" wrap="nowrap">
@@ -311,9 +313,7 @@ function RowMenu({ g, onEdit, onDelete }: { g: Guest; onEdit: (g: Guest) => void
     <Menu position="bottom-end" shadow="md" withinPortal>
       <Menu.Target>
         <ActionIcon variant="subtle" color="gray" size="lg" aria-label={`More actions for ${g.name}`}>
-          <span aria-hidden style={{ fontSize: 18, lineHeight: 1 }}>
-            ⋯
-          </span>
+          <Icon name="more" />
         </ActionIcon>
       </Menu.Target>
       <Menu.Dropdown>

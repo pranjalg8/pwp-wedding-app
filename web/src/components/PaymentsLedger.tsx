@@ -1,12 +1,13 @@
 import { useState } from 'react';
 import { useRealtime } from '../hooks/useRealtime';
-import { ActionIcon, Alert, Badge, Group, Menu, Paper, Stack, Table, Text } from '@mantine/core';
+import { ActionIcon, Alert, Group, Menu, Paper, Stack, Table, Text } from '@mantine/core';
 import { supabase } from '../lib/supabase';
 import { formatInr } from '../lib/topicMeta';
 import { useEditMode } from '../hooks/useEditMode';
 import { PaymentEditor, type Payment } from './PaymentEditor';
 import { confirmDanger } from '../lib/confirm';
 import { EditButton } from './EditButton';
+import { Dot } from './Dot';
 import { EmptyState } from './EmptyState';
 
 // Amounts come back from Postgres numeric as strings; add in paise so the total is exact.
@@ -86,9 +87,7 @@ export function PaymentsLedger({ topics = [], vendors = [] }: { topics?: { id: s
                     {r.reference && <Text size="xs" c="dimmed">{r.reference}{r.method ? ` · ${r.method}` : ''}</Text>}
                   </Table.Td>
                   <Table.Td>
-                    <Badge color={r.verification === 'receipt_checked' ? 'teal' : 'orange'} variant="light">
-                      {r.verification === 'receipt_checked' ? 'Receipt checked' : 'Not verified'}
-                    </Badge>
+                    <Text size="sm"><Dot color={r.verification === 'receipt_checked' ? 'teal' : 'orange'} /> {r.verification === 'receipt_checked' ? 'Receipt checked' : 'Not verified'}</Text>
                     {r.verification_note && <Text size="xs" c="dimmed" mt={4}>{r.verification_note}</Text>}
                   </Table.Td>
                   <Table.Td ta="right" fw={600}>{formatInr(Number(r.amount))}</Table.Td>

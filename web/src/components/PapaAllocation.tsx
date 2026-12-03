@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Badge, Group, Paper, SegmentedControl, Stack, Table, Text } from '@mantine/core';
+import { Group, Paper, SegmentedControl, Stack, Table, Text } from '@mantine/core';
 import { papaByNight, type PapaGuest, type PapaSiteKey } from '../lib/papaAlloc';
 import type { StayNight, StaySite } from '../lib/stay';
 
@@ -26,8 +26,8 @@ export function PapaAllocation({ guests, sites, nights }: { guests: PapaGuest[];
       <Text size="sm" c="dimmed">
         Papa's room allocation of 24 Nov 2026, family only. Half rooms are shared. This is his plan as sent; it does not place anyone on the room board.
       </Text>
-      <Paper withBorder p="xs">
-        <Table fz="sm" verticalSpacing={4}>
+      <Paper p="sm">
+        <Table verticalSpacing="sm">
           <Table.Thead>
             <Table.Tr>
               <Table.Th>Night</Table.Th>
@@ -45,14 +45,14 @@ export function PapaAllocation({ guests, sites, nights }: { guests: PapaGuest[];
                 {n.sites.map((s) => (
                   <Table.Td key={s.key} ta="right">
                     {s.used === 0 && s.available == null ? (
-                      '-'
+                      '–'
                     ) : (
                       <>
                         {rooms(s.used)} / {s.available ?? '?'}
                         {s.over > 0 && (
-                          <Badge ml={6} size="xs" color="red" variant="light">
+                          <Text span size="sm" fw={600} c="red" ml={8}>
                             {rooms(s.over)} over
-                          </Badge>
+                          </Text>
                         )}
                       </>
                     )}
@@ -64,23 +64,23 @@ export function PapaAllocation({ guests, sites, nights }: { guests: PapaGuest[];
         </Table>
       </Paper>
 
-      <SegmentedControl size="xs" value={shown.night} onChange={setPicked} data={byNight.map((n) => ({ value: n.night, label: nightLabel(n.night) }))} />
+      <SegmentedControl className="wide-control" value={shown.night} onChange={setPicked} data={byNight.map((n) => ({ value: n.night, label: nightLabel(n.night) }))} />
 
       {(['shri_kanth', 'royal_pepper'] as const).map((k) => {
         const there = shown.households.filter((h) => h.at[k] > 0);
         const row = shown.sites.find((s) => s.key === k);
         if (there.length === 0) return null;
         return (
-          <Paper key={k} withBorder p="sm">
+          <Paper key={k} p="md">
             <Group justify="space-between" mb={6}>
-              <Text fw={600} size="sm">
+              <Text fw={600}>
                 {PLACE[k]}, {nightLabel(shown.night)}
               </Text>
-              <Text size="xs" c={row && row.over > 0 ? 'red' : 'dimmed'}>
+              <Text size="sm" c={row && row.over > 0 ? 'red' : 'dimmed'}>
                 {rooms(row?.used ?? 0)} rooms used of {row?.available ?? '?'} booked
               </Text>
             </Group>
-            <Table fz="sm" verticalSpacing={2}>
+            <Table verticalSpacing="xs">
               <Table.Tbody>
                 {there.map((h) => (
                   <Table.Tr key={h.id}>

@@ -12,6 +12,8 @@ import { PinGateButton, PinGateIcon } from './components/PinGate';
 import { DeviceNicknameModal } from './components/DeviceNickname';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { BottomNav } from './components/BottomNav';
+import { FamilyNav } from './components/FamilyNav';
+import { useLargeText } from './hooks/useLargeText';
 import { TourProvider } from './components/GuidedTour';
 import { useTour } from './hooks/useTour';
 import { getDeviceNickname } from './lib/device';
@@ -238,6 +240,7 @@ function Shell({ children }: { children: React.ReactNode }) {
 // refuses everything else anyway (migration 0066); this just keeps the screen simple.
 function FamilyApp() {
   const { profile } = useProfile();
+  useLargeText();
   return (
     <EditModeProvider>
       <AppShell header={{ height: 60 }} padding={{ base: 'sm', sm: 'md' }}>
@@ -273,6 +276,7 @@ function FamilyApp() {
             </Suspense>
           </RouteBoundary>
         </AppShell.Main>
+        <FamilyNav />
       </AppShell>
     </EditModeProvider>
   );

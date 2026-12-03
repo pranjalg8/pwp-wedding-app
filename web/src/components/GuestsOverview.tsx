@@ -1,4 +1,5 @@
-import { Badge, Box, Group, Paper, SimpleGrid, Stack, Text, UnstyledButton } from '@mantine/core';
+import { Box, Group, Paper, SimpleGrid, Stack, Text, Title, UnstyledButton } from '@mantine/core';
+import { Icon, type IconName } from './Icon';
 import { RsvpBar } from './RsvpBar';
 import type { RsvpDay } from './RsvpEditor';
 import type { Invite, RsvpTotals } from '../lib/rsvp';
@@ -10,7 +11,6 @@ type GuestRooms = { id: string; persons: number; rooms_inside: number | string; 
 
 const rooms = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(1));
 const dayLabel = (d: string) => new Date(d + 'T00:00:00').toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' });
-const LABEL = { } as const;
 
 // Whether the rooms we have cover what the invited households need: from those who have said yes to everyone who
 // has not said no.
@@ -21,20 +21,16 @@ function verdict(have: number, least: number, most: number): { color: string; te
   return { color: 'red', text: `${Math.ceil(least - have)} short` };
 }
 
-function NeedCard({ big, label, action, onClick }: { big: number; label: string; action: string; onClick: () => void }) {
+function NeedRow({ n, label, action, icon, onClick }: { n: number; label: string; action: string; icon: IconName; onClick: () => void }) {
   return (
-    <UnstyledButton onClick={onClick} style={{ display: 'block', width: '100%' }}>
-      <Paper withBorder p="lg" className="topic-card" h="100%">
-        <Group gap="sm" align="baseline" wrap="nowrap">
-          <Text ff="heading" fz={44} fw={600} lh={1}>
-            {big}
-          </Text>
-          <Text fw={500}>{label}</Text>
-        </Group>
-        <Text c="rose" fw={600} mt={6}>
-          {action} →
-        </Text>
-      </Paper>
+    <UnstyledButton className="need-row" onClick={onClick}>
+      <Icon name={icon} />
+      <Text span>
+        <b>{n}</b> {n === 1 ? 'household' : 'households'} {label}
+      </Text>
+      <Text span className="need-when" c="rose" fw={600} size="sm">
+        {action}
+      </Text>
     </UnstyledButton>
   );
 }
@@ -78,58 +74,55 @@ export function GuestsOverview({
     .map((x) => `${x.s.name.split(',')[0]} ${dayLabel(checkoutOf([x.last])!)}`)
     .join(', ');
 
+  const waits = [
+    { n: counts.waiting.households, label: 'waiting for a reply', action: 'Review replies', icon: 'wait' as const, onClick: () => onStatus('waiting') },
+    { n: counts.not_invited.households, label: 'not invited yet', action: 'Invite them', icon: 'mail' as const, onClick: () => onStatus('not_invited') },
+    { n: toPlace, label: 'without a room', action: 'Place rooms', icon: 'stay' as const, onClick: onRooms },
+  ].filter((w) => w.n > 0);
+
   return (
     <Stack gap="xl">
-      <Stack gap="sm">
-        <Text size="xs" fw={600} c="dimmed" style={LABEL}>
-          What needs you
-        </Text>
-        <SimpleGrid cols={{ base: 1, sm: 3 }} spacing="md">
-          <NeedCard big={counts.waiting.households} label="households waiting for a reply" action="Review replies" onClick={() => onStatus('waiting')} />
-          <NeedCard big={counts.not_invited.households} label="households not invited yet" action="Invite them" onClick={() => onStatus('not_invited')} />
-          <NeedCard big={toPlace} label="households need a room" action="Place rooms" onClick={onRooms} />
-        </SimpleGrid>
-      </Stack>
+      {waits.length > 0 && (
+        <Paper p={0} style={{ overflow: 'hidden' }}>
+          <Title order={3} px="md" py="sm">
+            What needs you
+          </Title>
+          {waits.map((w) => (
+            <NeedRow key={w.label} {...w} />
+          ))}
+        </Paper>
+      )}
 
-      <Paper withBorder p="lg">
+      <Paper p="lg">
         <Stack gap="md">
           <Group justify="space-between" align="baseline" gap="xs">
-            <Text ff="heading" fz={24} fw={600}>
-              Replies so far
-            </Text>
+            <Title order={3}>Replies so far</Title>
             <Text size="sm" c="dimmed">
-              {people} people in {households} households · pick a status to see those households
+              {people} people in {households} households
             </Text>
           </Group>
           <Group gap={3} wrap="nowrap" role="img" aria-label={STATUS_ORDER.map((s) => `${counts[s].households} ${STATUS_LABEL[s].toLowerCase()}`).join(', ')}>
             {STATUS_ORDER.filter((s) => counts[s].households > 0).map((s) => (
-              <Box key={s} h={14} style={{ flex: counts[s].households, borderRadius: 7, background: shade(s) }} />
+              <Box key={s} h={16} style={{ flex: counts[s].households, borderRadius: 4, background: shade(s) }} />
             ))}
           </Group>
-          <SimpleGrid cols={{ base: 2, sm: 5 }} spacing="sm">
+          <div className="reply-key">
             {STATUS_ORDER.map((s) => (
-              <UnstyledButton
-                key={s}
-                onClick={() => onStatus(s)}
-                disabled={counts[s].households === 0}
-                style={{ borderRadius: 12, padding: '10px 14px', background: `var(--mantine-color-${STATUS_COLOR[s]}-light)`, opacity: counts[s].households === 0 ? 0.55 : 1 }}
-              >
-                <Text ff="heading" fz={28} fw={600} lh={1.1} c={`${STATUS_COLOR[s]}.8`}>
+              <UnstyledButton key={s} onClick={() => onStatus(s)} disabled={counts[s].households === 0} className="reply-key-item">
+                <Text ff="heading" fz={30} fw={600} lh={1}>
                   {counts[s].households}
                 </Text>
-                <Text size="sm" fw={500}>
-                  {STATUS_LABEL[s]}
+                <Text size="sm" span>
+                  <span className="dot" style={{ background: shade(s) }} aria-hidden /> {STATUS_LABEL[s]}
                 </Text>
               </UnstyledButton>
             ))}
-          </SimpleGrid>
+          </div>
         </Stack>
       </Paper>
 
       <Stack gap="sm">
-        <Text size="xs" fw={600} c="dimmed" style={LABEL}>
-          Day by day
-        </Text>
+        <Title order={3}>Day by day</Title>
         <SimpleGrid cols={{ base: 1, md: 2 }} spacing="md">
           {days.map((d) => {
             const t = totals[d.date];
@@ -140,12 +133,10 @@ export function GuestsOverview({
             const other = verdict(have.other, least.other, most.other);
             const upTo = t ? t.confirmed + t.maybe + t.invited : 0;
             return (
-              <Paper key={d.date} withBorder p="lg">
+              <Paper key={d.date} p="lg">
                 <Stack gap="md">
                   <div>
-                    <Text ff="heading" fz={24} fw={600}>
-                      {dayLabel(d.date)}
-                    </Text>
+                    <Title order={4}>{dayLabel(d.date)}</Title>
                     <Text size="sm" c="dimmed">
                       {d.functions.join(', ')}
                     </Text>
@@ -166,9 +157,7 @@ export function GuestsOverview({
                         <b>{have.main}</b> rooms{most.main > 0 ? `, need ${rooms(least.main)} to ${rooms(most.main)}` : ''}
                       </Text>
                       {main && (
-                        <Badge variant="light" color={main.color} tt="none">
-                          {main.text}
-                        </Badge>
+                        <Text size="sm" fw={600} c={main.color}>{main.text}</Text>
                       )}
                     </Group>
                     <Text size="sm" c="dimmed">
@@ -179,9 +168,7 @@ export function GuestsOverview({
                         <b>{have.other}</b> rooms{most.other > 0 ? `, need ${rooms(least.other)} to ${rooms(most.other)}` : ''}
                       </Text>
                       {other && (
-                        <Badge variant="light" color={other.color} tt="none">
-                          {other.text}
-                        </Badge>
+                        <Text size="sm" fw={600} c={other.color}>{other.text}</Text>
                       )}
                     </Group>
                   </Box>

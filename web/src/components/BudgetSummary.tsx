@@ -5,13 +5,13 @@ import { EditButton } from './EditButton';
 
 const signed = (v: number) => (v < 0 ? `−${formatInr(-v)}` : formatInr(v));
 
-function Stat({ label, value, hint, color }: { label: string; value: string; hint?: string; color?: string }) {
+function Stat({ label, value, hint }: { label: string; value: string; hint?: string }) {
   return (
     <div>
-      <Text size="xs" fw={600} c="dimmed">
+      <Text size="sm" c="dimmed">
         {label}
       </Text>
-      <Text fz={26} fw={600} lh={1.2} c={color}>
+      <Text fz={22} fw={600} lh={1.3}>
         {value}
       </Text>
       {hint && (
@@ -23,8 +23,8 @@ function Stat({ label, value, hint, color }: { label: string; value: string; hin
   );
 }
 
-// Step 1: where the money stands. Paid, still to pay, the funds on hand and what is left if everything is paid,
-// on one bar, followed by a plain verdict so the answer to "can we manage" is the first thing read.
+// Where the money stands: what is left once everything is paid and a plain verdict, so the answer to "can we manage"
+// is the first thing read, then the figures behind it on one bar.
 export function BudgetSummary({
   side,
   plan,
@@ -61,80 +61,38 @@ export function BudgetSummary({
   const next = plan.next;
 
   return (
-    <Paper withBorder p="lg">
+    <Paper p="lg">
       <Stack gap="md">
         {side !== 'both' && (
           <Text size="sm" fw={600} c="rose">
             {SIDE_LABEL[side]}'s share only
           </Text>
         )}
-        <SimpleGrid cols={{ base: 2, sm: 4 }} spacing="lg">
-          <Stat label="Paid so far" value={formatInr(plan.paidTotal)} hint="From the payments ledger" />
-          <Stat
-            label="Still to pay"
-            value={formatInr(plan.pendingTotal)}
-            hint={
-              plan.pendingCount === 0
-                ? 'Nothing scheduled yet'
-                : `${plan.pendingCount} payment${plan.pendingCount === 1 ? '' : 's'}${plan.estimateTotal > 0 ? ` · ${formatInr(plan.estimateTotal)} estimated` : ''}`
-            }
-          />
-          <Stat
-            label="Funds available"
-            value={plan.fundsNow === null ? 'Not set' : formatInr(plan.fundsNow)}
-            hint={plan.fundsNow === null ? 'Add the funds to check each month' : `as of ${shortDate(settings?.funds_as_of ?? today)}, less payments since`}
-          />
-          <Stat
-            label="Left after paying all"
-            value={plan.leftAfterAll === null ? '—' : signed(plan.leftAfterAll)}
-            color={plan.leftAfterAll !== null && plan.leftAfterAll < 0 ? 'red' : undefined}
-            hint={
-              plan.leftAfterAll === null
-                ? 'Needs your funds'
-                : (settings?.monthly_addition ?? 0) > 0
-                  ? `Funds plus ${formatInr(settings?.monthly_addition ?? 0)} a month, less all still to pay`
-                  : 'Funds less everything still to pay'
-            }
-          />
-        </SimpleGrid>
-
-        <Stack gap={6}>
-          <Group gap={2} wrap="nowrap" role="img" aria-label={segments.map((s) => `${s.label} ${formatInr(s.value)}`).join(', ')}>
-            {segments.length === 0 ? (
-              <Box h={12} style={{ flex: 1, borderRadius: 4, background: 'var(--mantine-color-gray-3)', opacity: 0.5 }} />
-            ) : (
-              segments.map((s) => <Box key={s.key} h={12} style={{ flex: s.value / scale, borderRadius: 4, background: s.color }} />)
-            )}
-          </Group>
-          <Group gap="md">
-            {segments.map((s) => (
-              <Group key={s.key} gap={6} wrap="nowrap">
-                <Box w={10} h={10} style={{ borderRadius: '50%', background: s.color }} />
-                <Text size="xs">
-                  {s.label} <b>{formatInr(s.value)}</b>
-                </Text>
-              </Group>
-            ))}
-            {total !== null && (
-              <Text size="xs" c={over ? 'red' : 'dimmed'}>
-                {over ? `Over the ${formatInr(total)} budget` : `of a ${formatInr(total)} budget`}
+        <div className="money-head">
+          <div>
+            <Text size="sm" c="dimmed">
+              Left after paying everything
+            </Text>
+            <Text ff="heading" className="money-figure" c={plan.leftAfterAll !== null && plan.leftAfterAll < 0 ? 'red' : undefined}>
+              {plan.leftAfterAll === null ? 'Funds not set' : signed(plan.leftAfterAll)}
+            </Text>
+            {plan.leftAfterAll !== null && (
+              <Text size="sm" c="dimmed">
+                {(settings?.monthly_addition ?? 0) > 0 ? `Funds plus ${formatInr(settings?.monthly_addition ?? 0)} a month, less all still to pay` : 'Funds less everything still to pay'}
               </Text>
             )}
-          </Group>
-        </Stack>
-
-        <Group justify="space-between" align="flex-start" gap="sm">
+          </div>
           <Stack gap={2}>
             {plan.fundsNow === null ? (
               <Text size="sm" c="dimmed">
                 Add the money you have ready to see whether every month is covered.
               </Text>
             ) : plan.firstShort ? (
-              <Text size="sm" c="red" fw={600}>
+              <Text c="red" fw={600}>
                 Funds run short from {plan.firstShort.label}: {formatInr(Math.abs(plan.firstShort.balance ?? 0))} short once everything due by then is paid.
               </Text>
             ) : (
-              <Text size="sm" c="teal" fw={600}>
+              <Text c="teal" fw={600}>
                 Funds cover everything due through {lastMonth ? lastMonth.label : monthLabel(today.slice(0, 7))}.
               </Text>
             )}
@@ -157,6 +115,52 @@ export function BudgetSummary({
               </Text>
             )}
           </Stack>
+        </div>
+
+        <SimpleGrid cols={{ base: 1, xs: 3 }} spacing="lg">
+          <Stat label="Paid so far" value={formatInr(plan.paidTotal)} hint="From the payments ledger" />
+          <Stat
+            label="Still to pay"
+            value={formatInr(plan.pendingTotal)}
+            hint={
+              plan.pendingCount === 0
+                ? 'Nothing scheduled yet'
+                : `${plan.pendingCount} payment${plan.pendingCount === 1 ? '' : 's'}${plan.estimateTotal > 0 ? ` · ${formatInr(plan.estimateTotal)} estimated` : ''}`
+            }
+          />
+          <Stat
+            label="Funds available"
+            value={plan.fundsNow === null ? 'Not set' : formatInr(plan.fundsNow)}
+            hint={plan.fundsNow === null ? 'Add the funds to check each month' : `as of ${shortDate(settings?.funds_as_of ?? today)}, less payments since`}
+          />
+        </SimpleGrid>
+
+        <Stack gap={6}>
+          <Group gap={2} wrap="nowrap" role="img" aria-label={segments.map((s) => `${s.label} ${formatInr(s.value)}`).join(', ')}>
+            {segments.length === 0 ? (
+              <Box h={12} style={{ flex: 1, borderRadius: 4, background: 'var(--mantine-color-gray-3)', opacity: 0.5 }} />
+            ) : (
+              segments.map((s) => <Box key={s.key} h={16} style={{ flex: s.value / scale, borderRadius: 4, background: s.color }} />)
+            )}
+          </Group>
+          <Group gap="md">
+            {segments.map((s) => (
+              <Group key={s.key} gap={6} wrap="nowrap">
+                <Box w={10} h={10} style={{ borderRadius: '50%', background: s.color }} />
+                <Text size="xs">
+                  {s.label} <b>{formatInr(s.value)}</b>
+                </Text>
+              </Group>
+            ))}
+            {total !== null && (
+              <Text size="xs" c={over ? 'red' : 'dimmed'}>
+                {over ? `Over the ${formatInr(total)} budget` : `of a ${formatInr(total)} budget`}
+              </Text>
+            )}
+          </Group>
+        </Stack>
+
+        <Group justify="flex-end">
           <EditButton variant="light" size="compact-md" onClick={onEditSettings}>
             Budget and funds
           </EditButton>

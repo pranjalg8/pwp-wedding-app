@@ -10,6 +10,10 @@ Every version of the planner, newest first. This file is generated from `web/src
 - Home now has one What needs you list. Late work, open decisions and payments due soon appear once each, most urgent first, with a separate list for tidying up.
 - The timeline is shorter to read, and task cards show status, owner and priority in one line.
 - Areas opens with its totals; the countdown is on Home, where a row of fort battlements fills week by week.
+- Papa's view has larger text and, on a phone, a tab bar along the bottom. Invites are grouped by what to do next: reminders due, then invites to send.
+- Budget opens with what is left after paying everything and whether the funds cover it, then the review and each month. The side by side shares moved below the months.
+- Guests opens with a short list of what needs you, and the household list shows answers as plain words.
+- Shared links have larger text.
 
 ## 1.31 - 2026-12-02: Paridhi's share collected ad hoc
 

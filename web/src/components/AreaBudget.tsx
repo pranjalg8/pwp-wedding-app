@@ -4,7 +4,7 @@ import { hasMoney, sum, type AreaRow } from '../lib/budgetPlan';
 import { formatInr, formatInrCompact } from '../lib/topicMeta';
 import { EditButton } from './EditButton';
 
-// Step 3: by area. Each area's budget against what is paid and still to pay, so it is clear where the money
+// By area. Each area's budget against what is paid and still to pay, so it is clear where the money
 // goes and where there is room. Chosen quotes with nothing scheduled are called out, because they are money that
 // will need paying but is not yet in the month-by-month view.
 export function AreaBudget({ rows, onEditBudgets }: { rows: AreaRow[]; onEditBudgets: () => void }) {
@@ -18,7 +18,7 @@ export function AreaBudget({ rows, onEditBudgets }: { rows: AreaRow[]; onEditBud
   const pendingTotal = sum(rows.map((r) => r.pending));
 
   return (
-    <Paper withBorder p="lg">
+    <Paper p="lg">
       <Stack gap="sm">
         <Group justify="flex-end">
           <EditButton size="compact-md" variant="light" onClick={onEditBudgets}>

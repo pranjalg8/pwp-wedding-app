@@ -1,8 +1,12 @@
 import { useDeferredValue, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Alert, Box, Button, Collapse, Group, Indicator, Menu, Paper, SegmentedControl, Select, Stack, Text, TextInput, Title, UnstyledButton } from '@mantine/core';
+import { Alert, Box, Button, Collapse, Group, Indicator, Menu, Paper, Select, Stack, Text, TextInput } from '@mantine/core';
 import { notifications } from '@mantine/notifications';
 import { supabase } from '../lib/supabase';
+import { PageHeader } from '../components/PageHeader';
+import { FilterChips } from '../components/FilterChips';
+import { Icon } from '../components/Icon';
+import { useProfile } from '../hooks/useProfile';
 import { LoadError } from '../components/PageSkeleton';
 import { useEditMode } from '../hooks/useEditMode';
 import { EditButton } from '../components/EditButton';
@@ -47,6 +51,7 @@ const sum = (xs: number[]) => xs.reduce((a, b) => a + b, 0);
 // away in the More menu.
 export function Guests() {
   const { isUnlocked } = useEditMode();
+  const family = useProfile().profile?.role === 'family';
   const [params, setParams] = useSearchParams();
   const tab: Tab = (['overview', 'households', 'invites', 'rooms', 'replies', 'dropped'] as const).find((t) => t === params.get('tab')) ?? 'overview';
   const setTab = (t: Tab) => setParams(t === 'overview' ? {} : { tab: t });
@@ -203,6 +208,7 @@ export function Guests() {
   const activeFilters = (group !== 'all' ? 1 : 0) + (priority ? 1 : 0);
   const people = sum(guests.map((g) => g.persons));
 
+  // Papa and Puru open on Invites, so it comes first for them.
   const tabs: { value: Tab; label: string; badge?: string; hot?: boolean }[] = [
     { value: 'overview', label: 'Overview' },
     { value: 'households', label: 'Households', badge: String(guests.length) },
@@ -210,6 +216,7 @@ export function Guests() {
     { value: 'rooms', label: 'Rooms', badge: toPlace > 0 ? `${toPlace} to place` : undefined, hot: toPlace > 0 },
     { value: 'replies', label: 'Replies', badge: repliesToReview > 0 ? `${repliesToReview} new` : undefined, hot: repliesToReview > 0 },
   ];
+  if (family) tabs.sort((a, b) => Number(b.value === 'invites') - Number(a.value === 'invites'));
 
   const views: { value: ListView; label: string; n: number }[] = [
     { value: 'all', label: 'Everyone', n: guests.length },
@@ -220,32 +227,28 @@ export function Guests() {
 
   return (
     <Stack gap="lg">
-      <Group justify="space-between" align="flex-end" gap="sm">
-        <div>
-          <Title order={1} fz={{ base: 30, sm: 38 }} lh={1.1}>
-            Guests
-          </Title>
-          <Text c="dimmed" size="sm" mt={4}>
-            Pranjal's side · {people} people in {guests.length} households
-          </Text>
-        </div>
-        <Group gap="xs">
-          <Menu position="bottom-end" shadow="md">
-            <Menu.Target>
-              <Button variant="default" rightSection={<span aria-hidden>▾</span>}>
-                More
-              </Button>
-            </Menu.Target>
-            <Menu.Dropdown>
-              <Menu.Item onClick={downloadCsv} disabled={guests.length === 0}>
-                Download RSVP CSV
-              </Menu.Item>
-              <Menu.Item onClick={() => setTab('dropped')}>Dropped from earlier list ({droppedCount})</Menu.Item>
-            </Menu.Dropdown>
-          </Menu>
-          <EditButton onClick={() => setEditing('new')}>Add household</EditButton>
-        </Group>
-      </Group>
+      <PageHeader
+        title="Guests"
+        subtitle={`Pranjal's side · ${people} people in ${guests.length} households`}
+        action={family && tab === 'invites' ? undefined : (
+          <Group gap="xs">
+            <Menu position="bottom-end" shadow="md">
+              <Menu.Target>
+                <Button variant="default" rightSection={<Icon name="down" size={16} />}>
+                  More
+                </Button>
+              </Menu.Target>
+              <Menu.Dropdown>
+                <Menu.Item onClick={downloadCsv} disabled={guests.length === 0}>
+                  Download RSVP CSV
+                </Menu.Item>
+                <Menu.Item onClick={() => setTab('dropped')}>Dropped from earlier list ({droppedCount})</Menu.Item>
+              </Menu.Dropdown>
+            </Menu>
+            <EditButton onClick={() => setEditing('new')}>Add household</EditButton>
+          </Group>
+        )}
+      />
 
       {(invitesError || stayError || inviteReplies.loadError || inviteSends.loadError) && (
         <LoadError
@@ -268,47 +271,21 @@ export function Guests() {
         <Stack gap="md">
           <Group>
             <Button variant="subtle" onClick={() => setTab('households')}>
-              ← Back to guests
+              Back to guests
             </Button>
           </Group>
           <DroppedGuests onChanged={() => void load()} />
         </Stack>
       ) : (
         <>
-          {/* Five tabs fit a 375px phone only with the short name for Households. */}
-          <SegmentedControl hiddenFrom="sm" fullWidth value={tab} onChange={(v) => setTab(v as Tab)} data={tabs.map((t) => ({ value: t.value, label: t.value === 'households' ? 'List' : t.label }))} />
-          <Group visibleFrom="sm" gap="xl" style={{ borderBottom: '1px solid var(--mantine-color-default-border)' }}>
-            {tabs.map((t) => {
-              const on = tab === t.value;
-              return (
-                <UnstyledButton
-                  key={t.value}
-                  onClick={() => setTab(t.value)}
-                  aria-current={on ? 'page' : undefined}
-                  style={{ padding: '10px 2px 12px', marginBottom: -1, borderBottom: `3px solid ${on ? 'var(--mantine-color-rose-6)' : 'transparent'}` }}
-                >
-                  <Group gap={8} wrap="nowrap">
-                    <Text fw={on ? 700 : 500} c={on ? undefined : 'dimmed'}>
-                      {t.label}
-                    </Text>
-                    {t.badge && (
-                      <Text
-                        span
-                        size="xs"
-                        fw={600}
-                        px={8}
-                        py={2}
-                        style={{ borderRadius: 999, background: t.hot ? 'var(--mantine-color-yellow-light)' : 'var(--mantine-color-default-hover)' }}
-                        c={t.hot ? 'yellow.9' : undefined}
-                      >
-                        {t.badge}
-                      </Text>
-                    )}
-                  </Group>
-                </UnstyledButton>
-              );
-            })}
-          </Group>
+          <nav className="page-tabs" data-family={family || undefined} aria-label="Guest views">
+            {tabs.map((t) => (
+              <button key={t.value} type="button" className="page-tab" aria-current={tab === t.value ? 'page' : undefined} onClick={() => setTab(t.value)}>
+                {t.label}
+                {t.badge && <span data-hot={t.hot || undefined}>{t.badge}</span>}
+              </button>
+            ))}
+          </nav>
 
           {tab === 'overview' && (
             <GuestsOverview
@@ -333,7 +310,7 @@ export function Guests() {
                 <TextInput
                   style={{ flex: 1 }}
                   size="md"
-                  radius="xl"
+                  leftSection={<Icon name="search" />}
                   placeholder="Search name, family or place"
                   aria-label="Search households"
                   value={query}
@@ -364,32 +341,7 @@ export function Guests() {
                 </Group>
               </Collapse>
 
-              <Group gap="xs">
-                {views.map((v) => {
-                  const on = view === v.value;
-                  return (
-                    <UnstyledButton
-                      key={v.value}
-                      onClick={() => setView(v.value)}
-                      aria-pressed={on}
-                      style={{
-                        padding: '7px 14px',
-                        borderRadius: 999,
-                        border: `1px solid ${on ? 'var(--mantine-color-dark-8)' : 'var(--mantine-color-default-border)'}`,
-                        background: on ? 'var(--mantine-color-dark-8)' : undefined,
-                        color: on ? 'white' : undefined,
-                      }}
-                    >
-                      <Text size="sm" fw={500} span>
-                        {v.label}{' '}
-                        <Text span fw={600}>
-                          {v.n}
-                        </Text>
-                      </Text>
-                    </UnstyledButton>
-                  );
-                })}
-              </Group>
+              <FilterChips value={view} onChange={setView} options={views} />
 
               <HouseholdList
                 contacts={contacts}
@@ -415,7 +367,7 @@ export function Guests() {
                     pl="lg"
                     radius="xl"
                     shadow="lg"
-                    style={{ background: 'var(--mantine-color-dark-8)', color: 'white', maxWidth: '100%' }}
+                    style={{ background: 'light-dark(var(--mantine-color-dark-8), var(--mantine-color-dark-4))', color: 'white', maxWidth: '100%' }}
                     role="region"
                     aria-label="Selected households"
                   >
@@ -490,11 +442,10 @@ export function Guests() {
                   What you see may be out of date. Check your connection and reload the page.
                 </Alert>
               )}
-              <SegmentedControl
-                size="xs"
+              <FilterChips
                 value={roomsView}
                 onChange={(v) => setParams({ tab: 'rooms', ...(v === 'plan' ? {} : { view: v }) })}
-                data={[
+                options={[
                   { value: 'plan', label: 'How many rooms' },
                   { value: 'board', label: 'Room board' },
                   { value: 'list', label: 'Rooming list' },
