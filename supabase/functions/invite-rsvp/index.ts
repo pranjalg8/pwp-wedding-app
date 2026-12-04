@@ -81,7 +81,12 @@ Deno.serve(async (req) => {
         if (r.error) throw r.error;
         return Number(r.data);
       },
-      find: async (c) => (await sb.from('invite_codes').select('guest_id, revoked_at').eq('code', c).maybeSingle()).data,
+      find: async (c) => {
+        // A failed query must not count as a wrong code, or a database hiccup could lock a name for the hour.
+        const r = await sb.from('invite_codes').select('guest_id, revoked_at').eq('code', c).maybeSingle();
+        if (r.error) throw r.error;
+        return r.data;
+      },
     });
   } catch {
     return busy(); // the limit cannot be checked: refuse rather than let the guess through

@@ -133,7 +133,7 @@ export type CodeLink = { guest_id: string; revoked_at: string | null };
 export type LookupDeps = {
   peek(bucket: string): Promise<number>; // this hour's count, without adding to it
   hit(bucket: string): Promise<number>; // add one and return the new count
-  find(code: string): Promise<CodeLink | null>;
+  find(code: string): Promise<CodeLink | null>; // null only when there is no such code; throws if the lookup fails
 };
 
 // Looks a code up behind the miss limits. 'closed' looks the same to the caller as a closed form; 'too_many' is a 429.

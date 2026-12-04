@@ -236,6 +236,15 @@ describe('code guessing limits', () => {
     expect(counts.size).toBe(0);
   });
 
+  it('counts nothing when the lookup itself fails', async () => {
+    const { deps, counts } = world(['ASHA47283']);
+    deps.find = async () => {
+      throw new Error('database unavailable');
+    };
+    await expect(guardedLookup('ASHA47283', 'ip1', deps)).rejects.toThrow('database unavailable');
+    expect(counts.size).toBe(0);
+  });
+
   it('treats a revoked code as a miss', async () => {
     const { deps } = world();
     deps.find = async () => ({ guest_id: 'g1', revoked_at: '2026-12-01T00:00:00Z' });
