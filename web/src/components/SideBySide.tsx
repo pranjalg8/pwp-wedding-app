@@ -1,4 +1,4 @@
-import { Paper, Table, Text } from '@mantine/core';
+import { Paper, Table, Text, UnstyledButton } from '@mantine/core';
 import { SIDE_LABEL, shortDate, topUps, type Plan, type Side } from '../lib/budgetPlan';
 import { formatInr } from '../lib/topicMeta';
 
@@ -11,26 +11,28 @@ export function SideBySide({ plans, side, onPick }: { plans: Record<Side, Plan>;
     { label: 'Paid so far', cell: (p) => ({ text: formatInr(p.paidTotal) }) },
     { label: 'Still to pay', cell: (p) => ({ text: formatInr(p.pendingTotal) }) },
     { label: 'Funds available', cell: (p) => ({ text: p.fundsNow === null ? 'Not set' : formatInr(p.fundsNow) }) },
-    { label: 'Left after paying all', cell: (p) => (p.leftAfterAll === null ? { text: '—' } : { text: signed(p.leftAfterAll), red: p.leftAfterAll < 0 }) },
+    { label: 'Left after paying all', cell: (p) => (p.leftAfterAll === null ? { text: 'Not set' } : { text: signed(p.leftAfterAll), red: p.leftAfterAll < 0 }) },
     {
       label: 'First top-up needed',
       cell: (p) => {
         const t = topUps(p);
-        return p.fundsNow === null ? { text: '—' } : t.length ? { text: `${formatInr(t[0].amount)} by ${shortDate(t[0].by)}`, red: true } : { text: 'None' };
+        return p.fundsNow === null ? { text: 'Not set' } : t.length ? { text: `${formatInr(t[0].amount)} by ${shortDate(t[0].by)}`, red: true } : { text: 'None' };
       },
     },
-    { label: 'First short month', cell: (p) => (p.fundsNow === null ? { text: '—' } : p.firstShort ? { text: p.firstShort.label, red: true } : { text: 'None' }) },
+    { label: 'First short month', cell: (p) => (p.fundsNow === null ? { text: 'Not set' } : p.firstShort ? { text: p.firstShort.label, red: true } : { text: 'None' }) },
   ];
   return (
-    <Paper withBorder p="sm">
+    <Paper p="sm">
       <Table.ScrollContainer minWidth={380}>
         <Table verticalSpacing="xs" horizontalSpacing="sm" withRowBorders>
           <Table.Thead>
             <Table.Tr>
               <Table.Th />
               {SIDES.map((s) => (
-                <Table.Th key={s} ta="right" style={{ fontWeight: side === s ? 700 : 500 }}>
-                  {SIDE_LABEL[s]}
+                <Table.Th key={s} ta="right" style={{ fontWeight: side === s ? 600 : 400 }}>
+                  <UnstyledButton py={6} px={4} fz="inherit" fw="inherit" aria-pressed={side === s} onClick={() => onPick(s)}>
+                    {SIDE_LABEL[s]}
+                  </UnstyledButton>
                 </Table.Th>
               ))}
             </Table.Tr>
@@ -45,7 +47,7 @@ export function SideBySide({ plans, side, onPick }: { plans: Record<Side, Plan>;
                   const c = r.cell(plans[s]);
                   return (
                     <Table.Td key={s} ta="right" style={{ whiteSpace: 'nowrap', cursor: 'pointer', background: side === s ? 'var(--mantine-color-default-hover)' : undefined }} onClick={() => onPick(s)}>
-                      <Text size="sm" fw={side === s ? 700 : 500} c={c.red ? 'red' : c.text === 'Not set' || c.text === '—' ? 'dimmed' : undefined}>
+                      <Text size="sm" fw={side === s ? 600 : 400} c={c.red ? 'red' : c.text === 'Not set' ? 'dimmed' : undefined}>
                         {c.text}
                       </Text>
                     </Table.Td>

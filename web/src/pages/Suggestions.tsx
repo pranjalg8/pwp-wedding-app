@@ -1,3 +1,4 @@
+import { Icon } from '../components/Icon';
 import { useState } from 'react';
 import { getTopics } from '../lib/topics';
 import { useRealtime } from '../hooks/useRealtime';
@@ -7,7 +8,7 @@ import { notifications } from '@mantine/notifications';
 import { useEditMode } from '../hooks/useEditMode';
 import { supabase, type ChatMessage, type PlanningItem, type Suggestion, type SuggestionPayload, type Topic } from '../lib/supabase';
 import { ProposalCard } from '../components/ProposalCard';
-import { KIND_LABEL, STATUS_LABEL, TOPIC_EMOJI, formatInr } from '../lib/topicMeta';
+import { KIND_LABEL, STATUS_LABEL, topicIcon, formatInr } from '../lib/topicMeta';
 
 const FIELD_LABEL: Record<string, string> = {
   type: 'Type',
@@ -21,7 +22,7 @@ const FIELD_LABEL: Record<string, string> = {
 const FIELD_ORDER = ['title', 'type', 'status', 'amount', 'amount_kind', 'amount_note', 'detail'];
 
 function show(field: string, value: unknown) {
-  if (value === null || value === undefined || value === '') return '—';
+  if (value === null || value === undefined || value === '') return 'blank';
   if (field === 'amount') return formatInr(Number(value));
   if (field === 'status') return STATUS_LABEL[String(value)] ?? String(value);
   if (field === 'amount_kind') return KIND_LABEL[String(value)] ?? String(value);
@@ -110,14 +111,14 @@ function SuggestionCard({ s, topic, item, sources, unlocked, onChanged }: CardPr
           </Badge>
         </Group>
 
-        <Text fw={700} fz="lg">
+        <Text fw={600} fz="lg">
           {title}
         </Text>
 
         <Stack gap={8}>
           {fields.map((f) => (
             <div key={f}>
-              <Text size="xs" tt="uppercase" fw={600} c="dimmed" style={{ letterSpacing: 0.4 }}>
+              <Text size="xs" fw={600} c="dimmed">
                 {FIELD_LABEL[f]}
               </Text>
               {isUpdate && f in before && before[f] !== payload[f] && (
@@ -140,15 +141,15 @@ function SuggestionCard({ s, topic, item, sources, unlocked, onChanged }: CardPr
 
         {srcRows.length > 0 && (
           <Stack gap={6}>
-            <Anchor component="button" type="button" size="xs" c="rose.6" ta="left" onClick={() => setShowSources((v) => !v)}>
+            <Anchor component="button" type="button" size="xs" c="rose" ta="left" onClick={() => setShowSources((v) => !v)}>
               {showSources ? 'Hide' : 'Show'} sources ({srcRows.length})
             </Anchor>
             {showSources &&
               srcRows.map((m) => (
                 <Paper key={m.id} p="xs" bg="var(--mantine-color-default-hover)">
                   <Text size="xs" c="dimmed">
-                    {m.from_me ? 'Pranjal' : (m.sender_name ?? 'Someone')} ·{' '}
-                    {new Date(m.timestamp).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Kolkata' })} · {m.chat_name}
+                    {m.from_me ? 'Pranjal' : (m.sender_name ?? 'Someone')},{' '}
+                    {new Date(m.timestamp).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Kolkata' })}, {m.chat_name}
                   </Text>
                   <Text size="sm" style={{ overflowWrap: 'anywhere', whiteSpace: 'pre-wrap' }}>
                     {m.text || `[${m.media_type || 'media'}]`}
@@ -185,7 +186,7 @@ function SuggestionCard({ s, topic, item, sources, unlocked, onChanged }: CardPr
             </Text>
           )}
         </Group>
-        {topic && <Text size="xs" c="dimmed">{TOPIC_EMOJI[topic.key]} {topic.label}</Text>}
+        {topic && <Text size="xs" c="dimmed"><Icon name={topicIcon(topic.key)} size={14} /> {topic.label}</Text>}
       </Stack>
 
       <Modal opened={editing} onClose={() => setEditing(false)} title="Edit before accepting" centered>
@@ -303,7 +304,7 @@ export function Suggestions() {
       {byTopic.map(({ topic, list }) => (
         <Stack key={topic.id} gap="sm">
           <Title order={4}>
-            {TOPIC_EMOJI[topic.key]} {topic.label}
+            <Icon name={topicIcon(topic.key)} size={14} /> {topic.label}
           </Title>
           {list.map((s) => s.kind === 'new_payment' || s.kind === 'new_task' ? (
             <ProposalCard key={s.id} s={s} topic={topicById[s.topic_id]} unlocked={isUnlocked} onChanged={load} />
@@ -326,7 +327,7 @@ export function Suggestions() {
                     </Badge>
                     <Text size="sm" style={{ overflowWrap: 'anywhere' }}>
                       {(s.payload as SuggestionPayload).title ?? (s.payload as SuggestionPayload).payee ?? 'Change to an item'}
-                      {s.decision_note ? ` · ${s.decision_note}` : ''}
+                      {s.decision_note ? `, ${s.decision_note}` : ''}
                     </Text>
                   </Group>
                 ))}

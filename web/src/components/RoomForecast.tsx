@@ -57,7 +57,7 @@ export function RoomForecast({
           </Text>
         </div>
 
-        <SegmentedControl
+        <SegmentedControl aria-label="Households not invited yet"
           value={scenario}
           onChange={(v) => setScenario(v as ForecastScenario)}
           data={[

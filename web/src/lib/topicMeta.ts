@@ -1,19 +1,23 @@
-export const TOPIC_EMOJI: Record<string, string> = {
-  dates_logistics: '🗓️',
-  jewellery: '💍',
-  outfits: '👗',
-  decor: '🌼',
-  photography: '📸',
-  mehndi: '🌿',
-  dance: '💃',
-  events: '🎉',
-  accommodations: '🏨',
-  gifts: '🎁',
-  shopping: '🛍️',
-  reception: '🥂',
-  honeymoon: '🏝️',
-  post_wedding: '🏡',
+import type { IconName } from '../components/Icon';
+
+const TOPIC_ICON: Record<string, IconName> = {
+  dates_logistics: 'calendar',
+  jewellery: 'jewellery',
+  outfits: 'outfits',
+  decor: 'decor',
+  photography: 'camera',
+  mehndi: 'mehndi',
+  dance: 'dance',
+  events: 'functions',
+  accommodations: 'stay',
+  gifts: 'gift',
+  shopping: 'shopping',
+  reception: 'reception',
+  honeymoon: 'honeymoon',
+  post_wedding: 'newHome',
 };
+
+export const topicIcon = (key?: string | null): IconName => (key && TOPIC_ICON[key]) || 'flower';
 
 export const STATUS_COLOR: Record<string, string> = {
   open: 'orange',

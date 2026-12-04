@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { Accordion, ActionIcon, Anchor, Badge, Group, Paper, Stack, Text } from '@mantine/core';
+import { Accordion, ActionIcon, Anchor, Badge, Group, Paper, Stack, Text, UnstyledButton } from '@mantine/core';
 import { PageHeader } from '../components/PageHeader';
 import { notifications } from '@mantine/notifications';
 import { supabase, type ChatMessage, type PlanningItem, type Topic } from '../lib/supabase';
@@ -13,7 +13,7 @@ import { useRealtime } from '../hooks/useRealtime';
 import { getTopics } from '../lib/topics';
 import { firstError } from '../lib/loadState';
 import { LoadError, PageSkeleton } from '../components/PageSkeleton';
-import { KIND_LABEL, STATUS_COLOR, STATUS_LABEL, TOPIC_EMOJI, formatAsOf, formatInr } from '../lib/topicMeta';
+import { KIND_LABEL, STATUS_COLOR, STATUS_LABEL, topicIcon, formatAsOf, formatInr } from '../lib/topicMeta';
 
 const STATUS_ORDER: Record<string, number> = { open: 0, in_progress: 1, decided: 2, done: 3 };
 
@@ -109,7 +109,7 @@ export function TopicDetail() {
   if (status === 'missing')
     return (
       <EmptyState
-        emoji="🔍"
+        icon="search"
         title={`No area called "${topicKey}"`}
         action={
           <Anchor component={Link} to="/areas">
@@ -128,7 +128,7 @@ export function TopicDetail() {
         ← All areas
       </Anchor>
       <PageHeader
-        icon={TOPIC_EMOJI[topic.key] ?? '✨'}
+        icon={topicIcon(topic.key)}
         title={topic.label}
         action={<EditButton onClick={() => setEditingItem('new')}>Add item</EditButton>}
       />
@@ -138,7 +138,7 @@ export function TopicDetail() {
 
       {sorted.length === 0 && !loadError && (
         <EmptyState
-          emoji={TOPIC_EMOJI[topic.key] ?? '🌸'}
+          icon={topicIcon(topic.key)}
           title="Nothing here yet"
           hint="Add the first item for this area, like a quote, a booking or a note."
           action={
@@ -164,7 +164,13 @@ export function TopicDetail() {
             <Group justify="space-between" align="flex-start" wrap="nowrap" gap="sm">
               <Stack gap={4} style={{ minWidth: 0 }}>
                 <Group gap={6} wrap="nowrap">
-                  <Text fw={600}>{item.title}</Text>
+                  {isUnlocked ? (
+                    <UnstyledButton fw={600} aria-label={`Edit ${item.title}`} onClick={(e) => { e.stopPropagation(); setEditingItem(item); }}>
+                      {item.title}
+                    </UnstyledButton>
+                  ) : (
+                    <Text fw={600}>{item.title}</Text>
+                  )}
                   {item.slug && <Badge size="xs" variant="light" color="rose">Shared setting</Badge>}
                 </Group>
                 {item.detail && (
@@ -205,7 +211,7 @@ export function TopicDetail() {
                     component="button"
                     type="button"
                     size="xs"
-                    c="rose.6"
+                    c="rose"
                     onClick={(e: React.MouseEvent) => {
                       e.stopPropagation();
                       toggleSources(item.id);
@@ -223,15 +229,15 @@ export function TopicDetail() {
                       .map((m) => (
                         <Paper key={m.id} p="xs" bg="var(--mantine-color-default-hover)" radius="md">
                           <Text size="xs" c="dimmed">
-                            {m.from_me ? 'Pranjal' : (m.sender_name ?? 'Someone')} ·{' '}
+                            {m.from_me ? 'Pranjal' : (m.sender_name ?? 'Someone')},{' '}
                             {new Date(m.timestamp).toLocaleString('en-IN', {
                               day: 'numeric',
                               month: 'short',
                               hour: 'numeric',
                               minute: '2-digit',
                               timeZone: 'Asia/Kolkata',
-                            })}{' '}
-                            · {m.chat_name}
+                            })}
+                            , {m.chat_name}
                           </Text>
                           <Text size="sm" style={{ overflowWrap: 'anywhere', whiteSpace: 'pre-wrap' }}>
                             {m.text || `[${m.media_type || 'media'}]`}
@@ -242,7 +248,7 @@ export function TopicDetail() {
                 )}
               </Stack>
               <Stack gap={4} align="flex-end" style={{ flexShrink: 0 }}>
-                {item.amount != null && <Text fw={700}>{formatInr(item.amount)}</Text>}
+                {item.amount != null && <Text fw={600}>{formatInr(item.amount)}</Text>}
                 {item.amount != null && item.amount_kind && (
                   <Badge size="xs" color={item.amount_kind === 'paid' ? 'teal' : item.amount_kind === 'planned' ? 'blue' : 'gray'} variant="light">
                     {KIND_LABEL[item.amount_kind]}

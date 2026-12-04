@@ -1,3 +1,4 @@
+import { Icon } from './Icon';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { ActionIcon, Badge, Box, Button, CopyButton, Drawer, Group, Loader, Stack, Text, Textarea, Tooltip } from '@mantine/core';
@@ -142,7 +143,7 @@ export function AskKb() {
             radius="xl"
             size={isPhone ? 'lg' : 'md'}
             px={isPhone ? 'md' : 'lg'}
-            leftSection={<span aria-hidden>💬</span>}
+            leftSection={<Icon name="chat" size={18} />}
             style={{
               position: 'fixed',
               right: 16,
@@ -173,7 +174,7 @@ export function AskKb() {
       >
         <Group justify="space-between" wrap="nowrap" px="md" py="sm" style={{ borderBottom: '1px solid var(--mantine-color-default-border)' }}>
           <div>
-            <Text fw={700} lh={1.2}>Ask about the wedding</Text>
+            <Text fw={600} lh={1.2}>Ask about the wedding</Text>
             <Text size="xs" c="dimmed">Answers use the Knowledge page and live planner numbers</Text>
           </div>
           <Group gap={4} wrap="nowrap">
@@ -195,7 +196,7 @@ export function AskKb() {
           <Stack gap="md">
             {messages.length === 0 && (
               <Stack gap="sm" align="stretch" pt="sm">
-                <Text size="xl" ta="center" aria-hidden>💬</Text>
+                <Icon name="chat" size={24} />
                 <Text size="sm" ta="center" c="dimmed">
                   Ask about dates, money, rooms or what is due. You can also say “add a task: …” and it will be proposed for you to accept. The planner stays the source of truth.
                 </Text>
@@ -228,7 +229,7 @@ export function AskKb() {
                   </Box>
                   {(m.proposed ?? []).length > 0 && (
                     <Box mt={6} p="xs" style={{ border: '1px solid var(--mantine-color-rose-3)', borderRadius: 10 }}>
-                      <Text size="xs" fw={700} c="rose.7" tt="uppercase" style={{ letterSpacing: 0.4 }}>Proposed, waiting for your OK</Text>
+                      <Text size="xs" fw={600} c="rose">Proposed, waiting for your OK</Text>
                       {m.proposed!.map((p, k) => (
                         <Text key={k} size="sm" style={{ overflowWrap: 'anywhere' }}>• {p.label}</Text>
                       ))}
@@ -240,7 +241,7 @@ export function AskKb() {
                   <Group gap={6} mt={6} px={4} wrap="wrap">
                     {(m.sources ?? []).map((s) => (
                       <Badge key={s.slug} component={Link} to={`/knowledge?page=${s.slug}`} onClick={() => setOpened(false)} variant="outline" color="rose" size="md" tt="none" fw={600} style={{ cursor: 'pointer' }}>
-                        {s.title} ↗
+                        {s.title} <Icon name="out" size={14} />
                       </Badge>
                     ))}
                     <CopyButton value={m.text}>

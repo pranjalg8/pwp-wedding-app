@@ -48,7 +48,7 @@ function CountRow({
       <Group gap={8} wrap="nowrap">
         <Box w={10} h={10} style={{ borderRadius: '50%', flexShrink: 0, background: `var(--mantine-color-${color}-6)` }} />
         <div>
-          <Text size="sm" fw={700} lh={1.2}>
+          <Text size="sm" fw={600} lh={1.2}>
             {name}
           </Text>
           <Text size="xs" c="dimmed" lh={1.2}>
@@ -70,7 +70,7 @@ function CountRow({
             −
           </span>
         </ActionIcon>
-        <Text w={28} ta="center" fw={700} fz={22} aria-live="polite" aria-label={`${name}: ${value}`}>
+        <Text w={28} ta="center" fw={600} fz={22} aria-live="polite" aria-label={`${name}: ${value}`}>
           {value}
         </Text>
         <ActionIcon
@@ -243,7 +243,7 @@ export function RsvpEditor({
       size={500}
       title={
         <div>
-          <Text size="xs" tt="uppercase" fw={600} c="dimmed" style={{ letterSpacing: 0.6 }}>
+          <Text size="xs" fw={600} c="dimmed">
             Set the answer
           </Text>
           <Text ff="heading" fz={26} fw={600} lh={1.2}>
@@ -457,7 +457,7 @@ export function BulkInviteModal({
   return (
     <Modal opened={opened} onClose={onClose} title={`Change invites for ${guestIds.length} household${guestIds.length === 1 ? '' : 's'}`} centered>
       <Stack>
-        <SegmentedControl
+        <SegmentedControl aria-label="How to change the days"
           fullWidth
           value={mode}
           onChange={(v) => setMode(v as BulkMode)}
@@ -472,7 +472,7 @@ export function BulkInviteModal({
           {mode === 'only' && 'Makes the days you tick their only days. Any other day they were invited to is removed.'}
           {mode === 'remove' && 'Takes the days you tick away from them. Their other days stay.'}
         </Text>
-        <Checkbox.Group value={chosen} onChange={setChosen}>
+        <Checkbox.Group aria-label="Days" value={chosen} onChange={setChosen}>
           <Stack gap="xs">
             {days.map((d) => (
               <Checkbox key={d.date} value={d.date} label={d.label} description={d.functions.join(', ')} />
@@ -648,7 +648,7 @@ export function BulkAnswerModal({
           {answer === 'reset' ? 'Back to the starting state: no invite and no answer for the days you tick.' : BULK_ANSWERS.find((a) => a.value === answer)?.hint + ' for the days you tick.'}
         </Text>
 
-        <Checkbox.Group value={chosen} onChange={setChosen}>
+        <Checkbox.Group aria-label="Days" value={chosen} onChange={setChosen}>
           <Stack gap="xs">
             {days.map((d) => (
               <Checkbox key={d.date} value={d.date} label={d.label} description={d.functions.join(', ')} />

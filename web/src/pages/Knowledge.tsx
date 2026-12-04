@@ -87,19 +87,19 @@ export function Knowledge() {
         title="Knowledge"
         subtitle="A short reference for the wedding: dates, stay and food, money rules and the home move. The planner is the source of truth; if a page here disagrees with it, trust the planner."
       />
-      <TextInput placeholder="Search the knowledge base" value={query} onChange={(e) => setQuery(e.currentTarget.value)} />
+      <TextInput aria-label="Search the knowledge base" placeholder="Search the knowledge base" value={query} onChange={(e) => setQuery(e.currentTarget.value)} />
       {loadError && <LoadError message={loadError} onRetry={() => void load()} />}
       {loaded && !loadError && !q && entries.length === 0 && (
-        <EmptyState emoji="📚" title="Nothing here yet" hint="Reference pages for the wedding will show up here once they're written." />
+        <EmptyState icon="knowledge" title="Nothing here yet" hint="Reference pages for the wedding will show up here once they're written." />
       )}
       {q ? (
         <Stack gap="sm">
           {loaded && !loadError && hits.length === 0 && (
-            <EmptyState compact emoji="🔍" title="No page mentions that" hint="Try a shorter word, or check the spelling." />
+            <EmptyState compact icon="search" title="No page mentions that" hint="Try a shorter word, or check the spelling." />
           )}
           {hits.map((e) => (
             <Card key={e.slug} withBorder p="md">
-              <Text fw={700} mb={6}>{e.title}</Text>
+              <Text fw={600} mb={6}>{e.title}</Text>
               <Body
                 text={e.body
                   .split('\n')

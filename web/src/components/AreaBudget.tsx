@@ -4,7 +4,7 @@ import { hasMoney, sum, type AreaRow } from '../lib/budgetPlan';
 import { formatInr, formatInrCompact } from '../lib/topicMeta';
 import { EditButton } from './EditButton';
 
-// Step 3: by area. Each area's budget against what is paid and still to pay, so it is clear where the money
+// By area. Each area's budget against what is paid and still to pay, so it is clear where the money
 // goes and where there is room. Chosen quotes with nothing scheduled are called out, because they are money that
 // will need paying but is not yet in the month-by-month view.
 export function AreaBudget({ rows, onEditBudgets }: { rows: AreaRow[]; onEditBudgets: () => void }) {
@@ -18,7 +18,7 @@ export function AreaBudget({ rows, onEditBudgets }: { rows: AreaRow[]; onEditBud
   const pendingTotal = sum(rows.map((r) => r.pending));
 
   return (
-    <Paper withBorder p="lg">
+    <Paper p="lg">
       <Stack gap="sm">
         <Group justify="flex-end">
           <EditButton size="compact-md" variant="light" onClick={onEditBudgets}>
@@ -48,7 +48,7 @@ export function AreaBudget({ rows, onEditBudgets }: { rows: AreaRow[]; onEditBud
                         {r.topic.label}
                       </Text>
                       {r.allocation !== null && r.allocation > 0 && (
-                        <Progress.Root size={5} mt={4} style={{ maxWidth: 200 }} aria-label={`${r.topic.label}: ${formatInr(used)} of ${formatInr(r.allocation)}`}>
+                        <Progress.Root role="img" size={5} mt={4} style={{ maxWidth: 200 }} aria-label={`${r.topic.label}: ${formatInr(used)} of ${formatInr(r.allocation)}`}>
                           <Progress.Section value={Math.min(100, (r.paid / r.allocation) * 100)} color="teal" />
                           <Progress.Section value={Math.min(100 - Math.min(100, (r.paid / r.allocation) * 100), (r.pending / r.allocation) * 100)} color={over ? 'red' : 'rose'} />
                         </Progress.Root>
@@ -74,7 +74,7 @@ export function AreaBudget({ rows, onEditBudgets }: { rows: AreaRow[]; onEditBud
                       )}
                     </Table.Td>
                     <Table.Td ta="right" style={{ whiteSpace: 'nowrap' }}>
-                      {r.paid > 0 ? formatInr(r.paid) : <Text size="sm" c="dimmed">—</Text>}
+                      {r.paid > 0 ? formatInr(r.paid) : <Text size="sm" c="dimmed">₹0</Text>}
                     </Table.Td>
                     <Table.Td ta="right" style={{ whiteSpace: 'nowrap' }}>
                       {r.pending > 0 ? (
@@ -108,17 +108,17 @@ export function AreaBudget({ rows, onEditBudgets }: { rows: AreaRow[]; onEditBud
               })}
               <Table.Tr>
                 <Table.Td>
-                  <Text size="sm" fw={700}>
+                  <Text size="sm" fw={600}>
                     All areas
                   </Text>
                 </Table.Td>
-                <Table.Td ta="right" fw={700} style={{ whiteSpace: 'nowrap' }}>
-                  {budgetTotal > 0 ? formatInr(budgetTotal) : '—'}
+                <Table.Td ta="right" fw={600} style={{ whiteSpace: 'nowrap' }}>
+                  {budgetTotal > 0 ? formatInr(budgetTotal) : 'Not set'}
                 </Table.Td>
-                <Table.Td ta="right" fw={700} style={{ whiteSpace: 'nowrap' }}>
+                <Table.Td ta="right" fw={600} style={{ whiteSpace: 'nowrap' }}>
                   {formatInr(paidTotal)}
                 </Table.Td>
-                <Table.Td ta="right" fw={700} style={{ whiteSpace: 'nowrap' }}>
+                <Table.Td ta="right" fw={600} style={{ whiteSpace: 'nowrap' }}>
                   {formatInr(pendingTotal)}
                 </Table.Td>
                 <Table.Td />

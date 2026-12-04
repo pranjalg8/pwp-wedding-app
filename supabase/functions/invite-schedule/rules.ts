@@ -35,6 +35,10 @@ export type PublicDay = { date: string; functions: PublicFunction[] };
 
 const SLOT_PART = { first_half: 'Daytime', second_half: 'Evening' } as const;
 
+// The days on the printed cards, which the public schedule shows. A guest function on another day (13 Feb at Shri
+// Kanth) is shown only on the personal links of households invited to that day, through invite-rsvp.
+export const CARD_DAYS = ['2027-02-14', '2027-02-15'];
+
 // "09:00:00" -> "9:00 am", "21:30" -> "9:30 pm", "00:00" -> "12:00 am".
 export function clock(t: string): string {
   const [h, m] = t.split(':').map(Number);
@@ -44,13 +48,13 @@ export function clock(t: string): string {
 }
 const hhmm = (t: string | null) => (t ? t.slice(0, 5) : null);
 
-// Only guest functions, only the words meant for the invite, and a time only once it is switched on. Nothing else in
-// the row (notes, status, themes being decided) ever leaves the planner.
-export function publicSchedule(rows: FunctionRow[], sites: SiteRow[]): PublicDay[] {
+// Only guest functions on the given days, only the words meant for the invite, and a time only once it is switched on.
+// Nothing else in the row (notes, status, themes being decided) ever leaves the planner.
+export function publicSchedule(rows: FunctionRow[], sites: SiteRow[], days: string[] = CARD_DAYS): PublicDay[] {
   const siteById = new Map(sites.map((s) => [s.id, s]));
   const byDay = new Map<string, PublicFunction[]>();
   const sorted = rows
-    .filter((r) => !r.family_only)
+    .filter((r) => !r.family_only && days.includes(r.event_date))
     .slice()
     .sort((a, b) => a.event_date.localeCompare(b.event_date) || a.sort_order - b.sort_order);
   for (const r of sorted) {

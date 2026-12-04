@@ -2,11 +2,58 @@
 
 Every version of the planner, newest first. This file is generated from `web/src/data/releases.json`; edit that file and run `npm run changelog`. The same list shows in the app under Activity, What's new.
 
-## 1.28 - 2026-12-01: Harder-to-guess invite codes
+## 1.34 - 2026-12-04: Harder-to-guess invite codes
 
 **Improved**
 
 - New invite codes end in five digits instead of three, so there are far more codes for each name to guess from. Links already sent keep working. The reply form now also locks a name for an hour after too many wrong codes, and the invite functions only answer the invite site's own address.
+
+## 1.33 - 2026-12-03: Plainer lists and clearer text
+
+**Improved**
+
+- Guests and Invites are plain lists divided by lines, instead of a box around everything.
+- The decorative lettering is kept for page titles and the countdown; other headings use the text font, on a cooler white page.
+- Boxes you type in have a clearer edge, and the outline when moving with a keyboard is easier to see in the dark.
+- Details read as plain words with commas, and a missing value says so instead of showing a dash.
+
+## 1.32 - 2026-12-03: A new look
+
+**Improved**
+
+- The whole planner has a new look taken from the fort and bougainvillea painting, with one set of line icons in place of emoji, clearer text and calmer colours in light and dark.
+- Home now has one What needs you list. Late work, open decisions and payments due soon appear once each, most urgent first, with a separate list for tidying up.
+- The timeline is shorter to read, and task cards show status, owner and priority in one line.
+- Areas opens with its totals; the countdown is on Home, where a row of fort battlements fills week by week.
+- Papa's view has larger text and, on a phone, a tab bar along the bottom. Invites are grouped by what to do next: reminders due, then invites to send.
+- Budget opens with what is left after paying everything and whether the funds cover it, then the review and each month. The side by side shares moved below the months.
+- Guests opens with a short list of what needs you, and the household list shows answers as plain words.
+- Shared links have larger text.
+- Easier to use with a keyboard or screen reader: every control has a name, headings follow in order, there is a Skip to content button, and movement is reduced when the phone asks for it.
+
+## 1.31 - 2026-12-02: Paridhi's share collected ad hoc
+
+**Improved**
+
+- When Paridhi's share of a payment has no dates, Pranjal's month-by-month plan now counts the whole bill as paid by him, with no date for it coming back. Payments made come off his funds in full. His budget totals still count only his own share.
+
+## 1.30 - 2026-12-02: Papa's room plan
+
+**New**
+
+- Guests, Rooms has a new Papa's plan view: his room allocation of 24 Nov night by night, with the rooms his plan uses at Shri Kanth and Royal Pepper against the rooms booked, and which households are where on a night. It shows 4 rooms over at Shri Kanth on 13 Feb. It is for reading only and does not place anyone on the room board.
+
+## 1.30 - 2026-12-02: Papa's room plan
+
+**New**
+
+- Guests, Rooms has a new Papa's plan view: his room allocation of 24 Nov night by night, with the rooms his plan uses at Shri Kanth and Royal Pepper against the rooms booked, and which households are where on a night. It shows 4 rooms over at Shri Kanth on 13 Feb. It is for reading only and does not place anyone on the room board.
+
+## 1.29 - 2026-12-01: 13 Feb on chosen invites
+
+**New**
+
+- A guest function on a day that is not on the printed cards, such as the 13 Feb puja at Shri Kanth, now shows on the invite site only for the households you invite to that day (Guests, tick 13 Feb). Their personal link shows the day in the programme with its map link and asks whether they are coming. The public schedule and everyone else's links still show only 14 and 15 Feb.
 
 ## 1.27 - 2026-12-01: List view in My feed
 

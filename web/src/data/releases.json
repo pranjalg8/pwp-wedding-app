@@ -1,12 +1,122 @@
 [
   {
-    "version": "1.28",
-    "date": "2026-12-01",
+    "version": "1.34",
+    "date": "2026-12-04",
     "title": "Harder-to-guess invite codes",
     "items": [
       {
         "kind": "improved",
         "text": "New invite codes end in five digits instead of three, so there are far more codes for each name to guess from. Links already sent keep working. The reply form now also locks a name for an hour after too many wrong codes, and the invite functions only answer the invite site's own address."
+      }
+    ]
+  },
+  {
+    "version": "1.33",
+    "date": "2026-12-03",
+    "title": "Plainer lists and clearer text",
+    "items": [
+      {
+        "kind": "improved",
+        "text": "Guests and Invites are plain lists divided by lines, instead of a box around everything."
+      },
+      {
+        "kind": "improved",
+        "text": "The decorative lettering is kept for page titles and the countdown; other headings use the text font, on a cooler white page."
+      },
+      {
+        "kind": "improved",
+        "text": "Boxes you type in have a clearer edge, and the outline when moving with a keyboard is easier to see in the dark."
+      },
+      {
+        "kind": "improved",
+        "text": "Details read as plain words with commas, and a missing value says so instead of showing a dash."
+      }
+    ]
+  },
+  {
+    "version": "1.32",
+    "date": "2026-12-03",
+    "title": "A new look",
+    "items": [
+      {
+        "kind": "improved",
+        "text": "The whole planner has a new look taken from the fort and bougainvillea painting, with one set of line icons in place of emoji, clearer text and calmer colours in light and dark."
+      },
+      {
+        "kind": "improved",
+        "text": "Home now has one What needs you list. Late work, open decisions and payments due soon appear once each, most urgent first, with a separate list for tidying up."
+      },
+      {
+        "kind": "improved",
+        "text": "The timeline is shorter to read, and task cards show status, owner and priority in one line."
+      },
+      {
+        "kind": "improved",
+        "text": "Areas opens with its totals; the countdown is on Home, where a row of fort battlements fills week by week."
+      },
+      {
+        "kind": "improved",
+        "text": "Papa's view has larger text and, on a phone, a tab bar along the bottom. Invites are grouped by what to do next: reminders due, then invites to send."
+      },
+      {
+        "kind": "improved",
+        "text": "Budget opens with what is left after paying everything and whether the funds cover it, then the review and each month. The side by side shares moved below the months."
+      },
+      {
+        "kind": "improved",
+        "text": "Guests opens with a short list of what needs you, and the household list shows answers as plain words."
+      },
+      {
+        "kind": "improved",
+        "text": "Shared links have larger text."
+      },
+      {
+        "kind": "improved",
+        "text": "Easier to use with a keyboard or screen reader: every control has a name, headings follow in order, there is a Skip to content button, and movement is reduced when the phone asks for it."
+      }
+    ]
+  },
+  {
+    "version": "1.31",
+    "date": "2026-12-02",
+    "title": "Paridhi's share collected ad hoc",
+    "items": [
+      {
+        "kind": "improved",
+        "text": "When Paridhi's share of a payment has no dates, Pranjal's month-by-month plan now counts the whole bill as paid by him, with no date for it coming back. Payments made come off his funds in full. His budget totals still count only his own share."
+      }
+    ]
+  },
+  {
+    "version": "1.30",
+    "date": "2026-12-02",
+    "title": "Papa's room plan",
+    "items": [
+      {
+        "kind": "new",
+        "text": "Guests, Rooms has a new Papa's plan view: his room allocation of 24 Nov night by night, with the rooms his plan uses at Shri Kanth and Royal Pepper against the rooms booked, and which households are where on a night. It shows 4 rooms over at Shri Kanth on 13 Feb. It is for reading only and does not place anyone on the room board."
+      }
+    ]
+  },
+  {
+    "version": "1.30",
+    "date": "2026-12-02",
+    "title": "Papa's room plan",
+    "items": [
+      {
+        "kind": "new",
+        "text": "Guests, Rooms has a new Papa's plan view: his room allocation of 24 Nov night by night, with the rooms his plan uses at Shri Kanth and Royal Pepper against the rooms booked, and which households are where on a night. It shows 4 rooms over at Shri Kanth on 13 Feb. It is for reading only and does not place anyone on the room board."
+      }
+    ]
+  },
+  {
+    "version": "1.29",
+    "date": "2026-12-01",
+    "title": "13 Feb on chosen invites",
+    "items": [
+      {
+        "kind": "new",
+        "text": "A guest function on a day that is not on the printed cards, such as the 13 Feb puja at Shri Kanth, now shows on the invite site only for the households you invite to that day (Guests, tick 13 Feb). Their personal link shows the day in the programme with its map link and asks whether they are coming. The public schedule and everyone else's links still show only 14 and 15 Feb."
       }
     ]
   },

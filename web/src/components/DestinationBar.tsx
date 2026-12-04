@@ -15,7 +15,7 @@ export function DestinationBar() {
         {currentLabel}
       </Badge>
       <Button variant="subtle" color="gray" size="xs" onClick={flip}>
-        🔄 Flip to {nextLabel}
+        Flip to {nextLabel}
       </Button>
     </Group>
   );

@@ -1,6 +1,7 @@
-import { useMemo, useState } from 'react';
+import { Icon } from './Icon';
+import { Fragment, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Badge, Box, Button, Group, Paper, SegmentedControl, Stack, Switch, Text, Timeline, Title } from '@mantine/core';
+import { Box, Button, Group, Paper, SegmentedControl, Stack, Switch, Text, Title } from '@mantine/core';
 import { supabase } from '../lib/supabase';
 import { useRealtime } from '../hooks/useRealtime';
 import { usePlanFacts } from '../hooks/usePlanFacts';
@@ -30,49 +31,26 @@ function dayLabel(iso: string) {
 
 function EntryLine({ e }: { e: TimelineEntry }) {
   const meta = SECTION_META[e.section];
+  const note = [e.detail, e.state === 'done' ? 'Done' : null].filter(Boolean).join(', ');
   return (
-    <Link to={e.to} style={{ textDecoration: 'none', color: 'inherit', display: 'block' }}>
-      <Group gap={6} wrap="wrap" align="baseline">
-        <Text size="xs" c={e.state === 'overdue' ? 'red' : 'dimmed'} fw={600} style={{ whiteSpace: 'nowrap' }}>
-          {dayLabel(e.date)}
-        </Text>
-        <Badge size="xs" variant="light" color={meta.color} tt="none">
-          {meta.label}
-        </Badge>
-        {e.state === 'overdue' && (
-          <Badge size="xs" variant="filled" color="red" tt="none">
-            Overdue
-          </Badge>
-        )}
-        {e.state === 'done' && (
-          <Badge size="xs" variant="light" color="gray" tt="none">
-            Done
-          </Badge>
-        )}
-      </Group>
-      <Text
-        size={e.milestone ? 'md' : 'sm'}
-        fw={e.milestone ? 700 : 500}
-        td={e.state === 'done' ? 'line-through' : undefined}
-        c={e.state === 'done' ? 'dimmed' : undefined}
-        style={{ overflowWrap: 'anywhere' }}
-      >
-        {e.title}
+    <Link to={e.to} className="time-row" data-milestone={e.milestone || undefined}>
+      <Text span size="sm" c={e.state === 'overdue' ? 'red' : 'dimmed'} fw={e.state === 'overdue' ? 600 : 400}>
+        {dayLabel(e.date)}
       </Text>
-      {e.detail && (
-        <Text size="xs" c="dimmed" style={{ overflowWrap: 'anywhere' }}>
-          {e.detail}
+      <Icon name={meta.icon} />
+      <div style={{ minWidth: 0 }}>
+        <Text
+          fw={e.milestone ? 600 : 400}
+          td={e.state === 'done' ? 'line-through' : undefined}
+          c={e.state === 'done' ? 'dimmed' : undefined}
+          style={{ overflowWrap: 'anywhere' }}
+        >
+          {e.title}
         </Text>
-      )}
+        {note && <Text size="sm" c="dimmed" style={{ overflowWrap: 'anywhere' }}>{note}</Text>}
+      </div>
+      <Text span className="time-section" size="sm" c="dimmed">{meta.label}</Text>
     </Link>
-  );
-}
-
-function Bullet({ e }: { e: TimelineEntry }) {
-  return (
-    <Text span fz={e.milestone ? 14 : 11} lh={1} aria-hidden>
-      {SECTION_META[e.section].icon}
-    </Text>
   );
 }
 
@@ -126,14 +104,13 @@ export function PlanTimeline() {
     <Paper p="md" withBorder>
       <Group justify="space-between" align="flex-end" wrap="wrap" gap="sm" mb="sm">
         <Box style={{ minWidth: 0, flex: '1 1 260px' }}>
-          <Title order={3}>Timeline</Title>
+          <Title order={2} size="h3">Timeline</Title>
           <Text size="sm" c="dimmed">
-            Everything with a date, from today to the honeymoon. Planning is deciding (tasks); executing is doing it
-            (payments, the functions, the trip). Tap a line to open it where it is handled.
+            Everything with a date, up to the honeymoon
           </Text>
         </Box>
         <Stack gap={6} align="flex-end">
-          <SegmentedControl
+          <SegmentedControl aria-label="Timeline shows"
             size="xs"
             value={view}
             onChange={(v) => setView(v as TimelineView)}
@@ -156,43 +133,22 @@ export function PlanTimeline() {
       ) : (
         <Stack gap="md">
           {overdue.length > 0 && (
-            <Box>
-              <Text size="xs" fw={700} tt="uppercase" c="red" mb={6} style={{ letterSpacing: 0.6 }}>
-                Overdue ({overdue.length})
-              </Text>
-              <Timeline bulletSize={22} lineWidth={2} color="red" active={overdue.length}>
-                {overdue.map((e) => (
-                  <Timeline.Item key={e.id} bullet={<Bullet e={e} />}>
-                    <EntryLine e={e} />
-                  </Timeline.Item>
-                ))}
-              </Timeline>
-            </Box>
+            <section>
+              <Title order={3} size="h4" mb={4} c="red">Overdue ({overdue.length})</Title>
+              {overdue.map((e) => <EntryLine key={e.id} e={e} />)}
+            </section>
           )}
 
           {months.map((m) => (
-            <Box key={m.key}>
-              <Text size="xs" fw={700} tt="uppercase" c="dimmed" mb={6} style={{ letterSpacing: 0.6 }}>
-                {m.label}
-              </Text>
-              <Timeline bulletSize={22} lineWidth={2} color="rose" active={m.entries.filter((e) => e.date < today).length - 1}>
-                {m.entries.map((e) => (
-                  <Timeline.Item
-                    key={e.id}
-                    bullet={<Bullet e={e} />}
-                    title={
-                      e.id === firstFutureId ? (
-                        <Badge size="xs" color="rose" variant="filled" tt="none" mb={4}>
-                          Today, {dayLabel(today)}
-                        </Badge>
-                      ) : undefined
-                    }
-                  >
-                    <EntryLine e={e} />
-                  </Timeline.Item>
-                ))}
-              </Timeline>
-            </Box>
+            <section key={m.key}>
+              <Title order={3} size="h4" mb={4}>{m.label}</Title>
+              {m.entries.map((e) => (
+                <Fragment key={e.id}>
+                  {e.id === firstFutureId && <div className="time-today">Today, {dayLabel(today)}</div>}
+                  <EntryLine e={e} />
+                </Fragment>
+              ))}
+            </section>
           ))}
 
           {rest.length > FIRST_SHOWN && (

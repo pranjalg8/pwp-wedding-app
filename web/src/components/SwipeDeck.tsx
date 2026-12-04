@@ -1,3 +1,4 @@
+import { Icon } from './Icon';
 import { useEffect, useRef, useState } from 'react';
 import { ActionIcon, Badge, Group, Text } from '@mantine/core';
 import { cardImageUrl } from '../lib/cardImage';
@@ -41,7 +42,7 @@ function CardFace({ card }: { card: SwipeCard }) {
           </Badge>
         )}
       </Group>
-      <Text fw={700} size="xl" lh={1.2} style={{ fontFamily: 'var(--mantine-font-family-headings)' }}>
+      <Text fw={600} size="xl" lh={1.2} style={{ fontFamily: 'var(--mantine-font-family-headings)' }}>
         {hasPhoto && card.emoji ? `${card.emoji} ` : ''}
         {card.title}
       </Text>
@@ -225,7 +226,7 @@ export function SwipeDeck({
           onClick={onUndo}
           disabled={!canUndo}
         >
-          <Text size="20px">↩</Text>
+          <Icon name="undo" size={20} />
         </ActionIcon>
         <ActionIcon
           size={44}
@@ -247,7 +248,7 @@ export function SwipeDeck({
           onClick={() => commit('yes')}
           disabled={!top}
         >
-          <Text size="28px">♥</Text>
+          <Icon name="heart" size={28} />
         </ActionIcon>
       </Group>
       <Text ta="center" size="xs" c="dimmed" mt="sm">

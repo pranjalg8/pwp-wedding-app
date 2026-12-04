@@ -1,10 +1,11 @@
+import { Icon } from './Icon';
 import { useState } from 'react';
 import { Anchor, Badge, Button, Checkbox, Group, Modal, NumberInput, Paper, Select, Stack, Text, TextInput } from '@mantine/core';
 import { notifications } from '@mantine/notifications';
 import { supabase, type Suggestion, type SuggestionPayload, type Topic } from '../lib/supabase';
-import { TOPIC_EMOJI, formatInr } from '../lib/topicMeta';
+import { topicIcon, formatInr } from '../lib/topicMeta';
 
-const fmtDate = (d?: string | null) => (d ? new Date(d + 'T00:00:00').toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : '—');
+const fmtDate = (d?: string | null) => (d ? new Date(d + 'T00:00:00').toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : 'No date');
 
 async function openSource(documentId: string) {
   const { data: doc } = await supabase.from('documents').select('storage_path').eq('id', documentId).maybeSingle();
@@ -62,22 +63,22 @@ export function ProposalCard({ s, topic, unlocked, onChanged }: { s: Suggestion;
           {isPay && <Badge color="orange">Money</Badge>}
           {isPay && p.is_estimate && <Badge variant="outline" color="yellow">Estimate</Badge>}
         </Group>
-        <Text fw={700} fz="lg" style={{ overflowWrap: 'anywhere' }}>{title}</Text>
+        <Text fw={600} fz="lg" style={{ overflowWrap: 'anywhere' }}>{title}</Text>
         {isPay ? (
           <Group gap="xl">
-            <div><Text size="xs" tt="uppercase" fw={600} c="dimmed">Amount</Text><Text size="sm">{formatInr(Number(p.amount))}</Text></div>
-            <div><Text size="xs" tt="uppercase" fw={600} c="dimmed">Due</Text><Text size="sm">{fmtDate(p.due_date)}</Text></div>
+            <div><Text size="xs" fw={600} c="dimmed">Amount</Text><Text size="sm">{formatInr(Number(p.amount))}</Text></div>
+            <div><Text size="xs" fw={600} c="dimmed">Due</Text><Text size="sm">{fmtDate(p.due_date)}</Text></div>
           </Group>
         ) : (
           <Group gap="xl">
-            <div><Text size="xs" tt="uppercase" fw={600} c="dimmed">Due</Text><Text size="sm">{fmtDate(p.due_date)}</Text></div>
-            <div><Text size="xs" tt="uppercase" fw={600} c="dimmed">Priority</Text><Text size="sm">{p.priority ?? 'normal'}</Text></div>
+            <div><Text size="xs" fw={600} c="dimmed">Due</Text><Text size="sm">{fmtDate(p.due_date)}</Text></div>
+            <div><Text size="xs" fw={600} c="dimmed">Priority</Text><Text size="sm">{p.priority ?? 'normal'}</Text></div>
           </Group>
         )}
-        {isPay && p.note && <Text size="sm" c="orange.8" style={{ overflowWrap: 'anywhere' }}>{p.note}</Text>}
+        {isPay && p.note && <Text size="sm" c="orange" style={{ overflowWrap: 'anywhere' }}>{p.note}</Text>}
         {s.rationale && <Text size="sm" c="dimmed" fs="italic" style={{ overflowWrap: 'anywhere' }}>Why: {s.rationale}</Text>}
         {s.document_id && (
-          <Anchor component="button" type="button" size="xs" c="rose.6" ta="left" onClick={() => openSource(s.document_id!)}>Open the source file ↗</Anchor>
+          <Anchor component="button" type="button" size="xs" c="rose" ta="left" onClick={() => openSource(s.document_id!)}>Open the source file <Icon name="out" size={14} /></Anchor>
         )}
         {isPay && <Text size="xs" c="dimmed">Paridhi's share starts at ₹0; use Edit &amp; accept if she pays part of it.</Text>}
         <Group gap="xs">
@@ -86,7 +87,7 @@ export function ProposalCard({ s, topic, unlocked, onChanged }: { s: Suggestion;
           <Button variant="subtle" color="gray" disabled={!unlocked} onClick={() => setRejecting(true)}>Reject</Button>
           {!unlocked && <Text size="xs" c="dimmed">Unlock edit mode to approve</Text>}
         </Group>
-        {topic && <Text size="xs" c="dimmed">{TOPIC_EMOJI[topic.key]} {topic.label}</Text>}
+        {topic && <Text size="xs" c="dimmed"><Icon name={topicIcon(topic.key)} size={14} /> {topic.label}</Text>}
       </Stack>
 
       <Modal opened={editing} onClose={() => setEditing(false)} title="Edit before accepting" centered>

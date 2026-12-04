@@ -1,3 +1,4 @@
+import type { IconName } from '../components/Icon';
 // The Home timeline: every dated thing in the planner on one line, from today to the honeymoon.
 // Planning is the work of deciding (tasks). Executing is the work of doing it (payments, the functions themselves,
 // the honeymoon). Each entry links to the page where it is handled, so the timeline is a map of the whole planner.
@@ -22,11 +23,11 @@ export type TimelineTask = { id: string; title: string; due_date: string | null;
 export type TimelinePayment = { id: string; payee: string; amount: number | string | null; due_date: string | null; status: string };
 export type TimelineFunction = { id: string; name: string; event_date: string | null };
 
-export const SECTION_META: Record<TimelineSection, { label: string; icon: string; color: string }> = {
-  tasks: { label: 'Tasks', icon: '✅', color: 'grape' },
-  budget: { label: 'Budget', icon: '💰', color: 'teal' },
-  functions: { label: 'Functions', icon: '🎉', color: 'rose' },
-  honeymoon: { label: 'Honeymoon', icon: '🏝️', color: 'blue' },
+export const SECTION_META: Record<TimelineSection, { label: string; icon: IconName; color: string }> = {
+  tasks: { label: 'Tasks', icon: 'tasks', color: 'grape' },
+  budget: { label: 'Budget', icon: 'budget', color: 'teal' },
+  functions: { label: 'Functions', icon: 'functions', color: 'rose' },
+  honeymoon: { label: 'Honeymoon', icon: 'honeymoon', color: 'blue' },
 };
 
 const isTaskDone = (status: string) => status === 'done' || status === 'decided';

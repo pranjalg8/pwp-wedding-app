@@ -95,8 +95,13 @@ export function checkReply(
 
   const sent = isObject(body.days) ? body.days : {};
   const answers: Reply['answers'] = {};
+  // The card days must be answered. A day off the card (13 Feb at Shri Kanth) is checked when sent, but an older copy
+  // of the site does not ask it, so it may be left out.
+  const card = days.filter((d) => d === DAY1 || d === WEDDING_DAY);
+  const required = card.length ? card : days;
   for (const day of days) {
     const a = sent[day];
+    if (a === undefined && !required.includes(day)) continue;
     if (!isObject(a) || (a.answer !== 'yes' && a.answer !== 'maybe' && a.answer !== 'no')) return { error: 'Please answer for each day.' };
     const people = a.answer === 'no' ? 0 : Number(a.people);
     if (!Number.isInteger(people) || people < 0 || people > MAX_PEOPLE) return { error: 'Please check how many people are coming.' };

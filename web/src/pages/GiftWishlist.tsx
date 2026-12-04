@@ -1,3 +1,4 @@
+import { Icon } from '../components/Icon';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useLoad } from '../hooks/useLoad';
 import { Alert, Badge, Button, Card, Chip, Container, Group, Image, Loader, Modal, SimpleGrid, Stack, Text, TextInput, Title } from '@mantine/core';
@@ -49,7 +50,7 @@ export function GiftWishlist() {
     <Container size="lg" py="xl">
       <Stack gap="lg">
         <Stack gap={6} ta="center" align="center">
-          <Text fz={36} aria-hidden>🎁</Text>
+          <Icon name="gift" size={28} />
           <Title order={1} fz={{ base: 28, sm: 36 }}>Pranjal &amp; Paridhi's home wishlist</Title>
           <Text c="dimmed" maw={620}>
             Your blessings are the best gift. If you would like to give something for our new home, here are things we need,
@@ -116,7 +117,7 @@ export function GiftWishlist() {
                             <Image src={item.image_url} alt="" h={200} fit="contain" fallbackSrc="data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10'/%3E" />
                           ) : (
                             <Group h={120} justify="center" bg="var(--mantine-color-gray-light)">
-                              <Text fz={40} aria-hidden>🎁</Text>
+                              <Icon name="gift" size={32} />
                             </Group>
                           )}
                           <Stack gap={6} p="md">

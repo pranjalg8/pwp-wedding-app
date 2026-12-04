@@ -1,3 +1,4 @@
+import { Icon } from './Icon';
 import { Anchor, Badge, Button, Group, Image, Modal, Stack, Text, Title } from '@mantine/core';
 import { cardImageUrl } from '../lib/cardImage';
 import type { SwipeCard } from '../lib/supabase';
@@ -64,7 +65,7 @@ export function CardDetails({ card, onClose }: { card: SwipeCard | null; onClose
                     variant="light"
                     size="xs"
                   >
-                    {l.label} ↗
+                    {l.label} <Icon name="out" size={14} />
                   </Button>
                 ))}
               </Group>

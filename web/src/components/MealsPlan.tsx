@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Alert, Badge, Button, Group, Modal, NumberInput, Paper, Select, Stack, Table, Text, Textarea, TextInput, Title } from '@mantine/core';
+import { Alert, Badge, Button, Group, Modal, NumberInput, Paper, Select, Stack, Table, Text, Textarea, TextInput, Title, UnstyledButton } from '@mantine/core';
 import { notifications } from '@mantine/notifications';
 import { supabase } from '../lib/supabase';
 import { useRealtime } from '../hooks/useRealtime';
@@ -158,7 +158,7 @@ export function MealsPlan({ sites }: { sites: Site[] }) {
   return (
     <Stack gap="sm">
       <Group justify="space-between">
-        <Title order={3}>Meals, 12 to 16 February</Title>
+        <Title order={2} size="h3">Meals, 12 to 16 February</Title>
         {isUnlocked && (
           <Button size="xs" variant="light" onClick={() => setEditing(blank('2027-02-14'))}>
             Add a meal
@@ -196,21 +196,27 @@ export function MealsPlan({ sites }: { sites: Site[] }) {
                           </Badge>
                         </Table.Td>
                         <Table.Td>
-                          <Text size="sm">{m.for_whom}</Text>
+                          {isUnlocked ? (
+                            <UnstyledButton fz="sm" aria-label={`Edit ${MEAL_LABEL[m.meal]} for ${m.for_whom}`} onClick={(e) => { e.stopPropagation(); setEditing(m); }}>
+                              {m.for_whom}
+                            </UnstyledButton>
+                          ) : (
+                            <Text size="sm">{m.for_whom}</Text>
+                          )}
                           <Text size="xs" c="dimmed">
                             {siteName(m.site_id) ?? m.place_text ?? 'Place not set'}
-                            {m.menu ? ` · ${m.menu}` : ''}
+                            {m.menu ? `, ${m.menu}` : ''}
                           </Text>
                         </Table.Td>
                         <Table.Td ta="right">
-                          <Text size="sm">{m.people != null ? `${m.people} people` : '—'}</Text>
+                          <Text size="sm">{m.people != null ? `${m.people} people` : 'Not set'}</Text>
                           <Text size="xs" c="dimmed">
                             {m.rate != null ? `${inr(m.rate)} each` : 'No rate'}
                           </Text>
                         </Table.Td>
                         <Table.Td ta="right" w={100}>
                           <Text size="sm" fw={500}>
-                            {cost != null ? inr(cost) : '—'}
+                            {cost != null ? inr(cost) : 'Not set'}
                           </Text>
                         </Table.Td>
                       </Table.Tr>

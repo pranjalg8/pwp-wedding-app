@@ -32,7 +32,7 @@ export function MessageThread({
 
   return (
     <Stack gap={6}>
-      <Anchor component="button" type="button" size="xs" c="rose.6" ta="left" onClick={() => setOpen((o) => !o)}>
+      <Anchor component="button" type="button" size="xs" c="rose" ta="left" onClick={() => setOpen((o) => !o)}>
         {open ? 'Hide' : 'Show'} {label} ({rows.length})
       </Anchor>
       <Collapse expanded={open}>
@@ -42,7 +42,7 @@ export function MessageThread({
               <Group justify="space-between" wrap="nowrap" align="flex-start" gap="xs">
                 <div style={{ minWidth: 0 }}>
                   <Text size="xs" c="dimmed">
-                    {m.from_me ? 'Pranjal' : (m.sender_name ?? 'Someone')} ·{' '}
+                    {m.from_me ? 'Pranjal' : (m.sender_name ?? 'Someone')},{' '}
                     {new Date(m.timestamp).toLocaleString('en-IN', {
                       day: 'numeric',
                       month: 'short',

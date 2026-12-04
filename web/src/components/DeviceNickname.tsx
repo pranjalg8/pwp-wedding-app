@@ -37,6 +37,7 @@ export function DeviceNicknameModal({
         <TextInput
           value={value}
           onChange={(e) => setValue(e.currentTarget.value)}
+          aria-label="Device name"
           placeholder="e.g. Pranjal's laptop"
           data-autofocus
         />

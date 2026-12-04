@@ -1,7 +1,8 @@
 // Public endpoint behind the invite site's reply form. A household sends the code from its personal link.
-//   GET  ?code=K7M2QX  -> { open, days: ["2027-02-14", ...], max, kind, room, nights }
+//   GET  ?code=K7M2QX  -> { open, days: ["2027-02-14", ...], max, kind, room, nights, extra }
 //        kind: 'both' | 'day2' (15 Feb, whole day) | 'wedding' (15 Feb from the Baraat); room: whether to ask about a
-//        room; nights: the nights it may ask for
+//        room; nights: the nights it may ask for; extra: the schedule of invited days that are not on the printed cards
+//        (13 Feb at Shri Kanth), in the shape invite-schedule uses. The public schedule never lists those days.
 //   POST { code, name, days, arrive_on, leave_on, travel, note, room? }  -> { ok: true }
 // room is asked of Pranjal's own guests and of anyone invited to 15 Feb only: { need: 'yes' | 'no', nights: [days],
 // share }. For them the nights replace arrive_on / leave_on; everyone else answers with arrive_on / leave_on as before.
@@ -13,6 +14,7 @@
 // refused rather than let through.
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { CODE, PER_CODE, PER_IP, asksRoom, checkReply, clientIp, guardedLookup, isObject, kindOf, roomNights, text } from './rules.ts';
+import { CARD_DAYS, publicSchedule, type FunctionRow, type PublicDay, type SiteRow } from '../invite-schedule/rules.ts';
 
 // INVITE_ORIGIN is the invite site's address and must be set; there is no wildcard fallback.
 const ORIGIN = Deno.env.get('INVITE_ORIGIN');
@@ -103,7 +105,22 @@ Deno.serve(async (req) => {
   const kind = kindOf(rsvps ?? []);
   const askRoom = asksRoom(guest.handled_by, kind);
   const nights = roomNights(kind);
-  if (req.method === 'GET') return json({ open: true, days, max: Math.max(1, Number(guest.persons) || 1), kind, room: askRoom, nights });
+  if (req.method === 'GET') {
+    const offCard = days.filter((d: string) => !CARD_DAYS.includes(d));
+    let extra: PublicDay[] = [];
+    if (offCard.length) {
+      const [fns, sites] = await Promise.all([
+        sb
+          .from('wedding_functions')
+          .select('key, name, event_date, slot, sort_order, family_only, start_time, end_time, show_time, venue_site_id, venue_text, invite_name, invite_part, invite_blurb, dress')
+          .in('event_date', offCard)
+          .eq('family_only', false),
+        sb.from('stay_sites').select('id, name, maps_query, maps_url'),
+      ]);
+      if (!fns.error && !sites.error) extra = publicSchedule(fns.data as FunctionRow[], sites.data as SiteRow[], offCard);
+    }
+    return json({ open: true, days, max: Math.max(1, Number(guest.persons) || 1), kind, room: askRoom, nights, extra });
+  }
 
   if (typeof body.website === 'string' && body.website !== '') return json({ ok: true }); // honeypot: pretend it worked
   const checked = checkReply(body, days, { askRoom, nights });

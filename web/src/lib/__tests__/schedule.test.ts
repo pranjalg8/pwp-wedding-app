@@ -47,6 +47,15 @@ describe('publicSchedule', () => {
     expect(days[0].functions.map((f) => f.key)).toEqual(['tilak', 'mehndi']);
   });
 
+  it('lists only the card days in public, and an off-card day only when asked for it', () => {
+    const rows = [row({ key: 'tilak' }), row({ key: 'mandap', event_date: '2027-02-13', venue_site_id: 'sk' })];
+    const sites = [...SITES, { id: 'sk', name: 'Shri Kanth Hotel', maps_query: null, maps_url: 'https://www.google.com/maps?cid=1' }];
+    expect(publicSchedule(rows, sites).map((d) => d.date)).toEqual(['2027-02-14']);
+    const off = publicSchedule(rows, sites, ['2027-02-13']);
+    expect(off.map((d) => d.date)).toEqual(['2027-02-13']);
+    expect(off[0].functions[0].venue).toEqual({ name: 'Shri Kanth Hotel', query: 'Shri Kanth Hotel', maps: 'https://www.google.com/maps?cid=1' });
+  });
+
   it('keeps a time off the invite until it is switched on', () => {
     const [hidden] = publicSchedule([row({ start_time: '09:00:00' })], SITES);
     expect(hidden.functions[0]).toMatchObject({ time: null, start: null, end: null, part: 'Daytime' });

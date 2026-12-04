@@ -1,3 +1,4 @@
+import type { IconName } from '../components/Icon';
 // Route options for the Koh Samui honeymoon, 20-25 Feb 2027, Delhi -> Samui -> Kolkata.
 // Fares are Google Flights quotes for 2 adults, taxes included, taken on 4 Oct 2026.
 // They move, so treat them as estimates and re-check before booking.
@@ -39,13 +40,13 @@ export type TravelOption = {
   events: TravelEvent[];
 };
 
-export const KIND_ICON: Record<EventKind, string> = {
-  flight: '✈️',
-  transfer: '🚐',
-  ferry: '⛴️',
-  wait: '⏳',
-  hotel: '🏨',
-  activity: '🌴',
+export const KIND_ICON: Record<EventKind, IconName> = {
+  flight: 'flight',
+  transfer: 'transfer',
+  ferry: 'ferry',
+  wait: 'wait',
+  hotel: 'stay',
+  activity: 'honeymoon',
 };
 
 const SAMUI_DAYS: TravelEvent[] = [

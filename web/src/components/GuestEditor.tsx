@@ -33,6 +33,7 @@ export type Guest = {
   leave_on?: string | null;
   kind?: GuestKind;
   handled_by?: Owner;
+  extra?: Record<string, unknown> | null;
   sort_order: number;
 };
 

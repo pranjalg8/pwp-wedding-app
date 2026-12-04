@@ -1,3 +1,4 @@
+import { Icon } from '../components/Icon';
 import { useState } from 'react';
 import { getTopics } from '../lib/topics';
 import { fetchAll } from '../lib/fetchAll';
@@ -7,11 +8,10 @@ import { useRealtime } from '../hooks/useRealtime';
 import { Link } from 'react-router-dom';
 import { usePendingSuggestions } from '../hooks/usePendingSuggestions';
 import { Badge, Card, Group, Paper, RingProgress, SimpleGrid, Stack, Text } from '@mantine/core';
-import { CountdownHero } from '../components/CountdownHero';
+import { PageHeader } from '../components/PageHeader';
 import { supabase, type PlanningItem, type Topic } from '../lib/supabase';
-import { TOPIC_EMOJI, formatInr, formatInrCompact, summarizeMoney } from '../lib/topicMeta';
-import { usePlanFacts } from '../hooks/usePlanFacts';
-import { daysUntil, formatRange } from '../lib/planFacts';
+import { topicIcon, formatInr, formatInrCompact, summarizeMoney } from '../lib/topicMeta';
+
 
 type MoneyRow = Pick<PlanningItem, 'id' | 'title' | 'topic_id' | 'status' | 'amount' | 'amount_kind' | 'owner' | 'due_date'>;
 
@@ -20,10 +20,10 @@ const OWNER_LABEL = { both: 'Both of us', pranjal: 'Pranjal', paridhi: 'Paridhi'
 function Stat({ label, value, hint }: { label: string; value: string; hint?: string }) {
   return (
     <Paper withBorder p="md">
-      <Text size="xs" tt="uppercase" fw={600} c="dimmed" style={{ letterSpacing: 0.5 }}>
+      <Text size="xs" fw={600} c="dimmed">
         {label}
       </Text>
-      <Text fz={26} fw={700} mt={2}>
+      <Text fz={26} fw={600} mt={2}>
         {value}
       </Text>
       {hint && (
@@ -77,8 +77,6 @@ export function Dashboard() {
   const settled = items.filter((i) => i.status === 'decided' || i.status === 'done').length;
   const open = total - settled;
   const money = summarizeMoney(items);
-  const { dates } = usePlanFacts();
-  const days = daysUntil(dates.wedding.start);
   const openAreas = new Set(items.filter((i) => i.status === 'open' || i.status === 'in_progress').map((i) => i.topic_id)).size;
 
   const [today] = useState(() => new Date().toLocaleDateString('en-CA')); // local YYYY-MM-DD, not UTC
@@ -91,13 +89,12 @@ export function Dashboard() {
   return (
     <Stack gap="lg">
       {loadError && <LoadError message={loadError} onRetry={() => void load()} />}
-      <CountdownHero
-        eyebrow={formatRange(dates.wedding, { full: true })}
-        days={days}
-        note={
+      <PageHeader
+        title="Areas"
+        subtitle={
           open === 0
-            ? 'Everything is decided. Time to celebrate.'
-            : `${open} thing${open === 1 ? '' : 's'} still open across ${openAreas} area${openAreas === 1 ? '' : 's'}.`
+            ? 'Everything is decided'
+            : `${open} thing${open === 1 ? '' : 's'} still open across ${openAreas} area${openAreas === 1 ? '' : 's'}`
         }
       />
 
@@ -105,14 +102,14 @@ export function Dashboard() {
         <Paper withBorder p="md" component={Link} to="/activity/suggestions" style={{ textDecoration: 'none', color: 'inherit', borderLeft: '4px solid var(--mantine-color-rose-5)' }}>
           <Group justify="space-between" wrap="nowrap">
             <div>
-              <Text fw={700}>
+              <Text fw={600}>
                 {pendingSuggestions} suggestion{pendingSuggestions === 1 ? '' : 's'} to review
               </Text>
               <Text size="sm" c="dimmed">
                 New chat activity was turned into proposed changes. Nothing is applied until you accept it.
               </Text>
             </div>
-            <Text c="rose.6" fw={600}>
+            <Text c="rose" fw={600}>
               Review →
             </Text>
           </Group>
@@ -121,7 +118,7 @@ export function Dashboard() {
 
       {dueItems.length > 0 && (
         <Paper withBorder p="md">
-          <Text fw={700} mb="xs">Our due items</Text>
+          <Text fw={600} mb="xs">Our due items</Text>
           <Stack gap="xs">
             {dueItems.map((i) => {
               const overdue = (i.due_date as string) < today;
@@ -132,7 +129,7 @@ export function Dashboard() {
                     <Text size="sm" fw={500}>{i.title}</Text>
                     <Text size="xs" c="dimmed">
                       {topicLabel(i.topic_id)}
-                      {i.owner ? ` · ${OWNER_LABEL[i.owner]}` : ''}
+                      {i.owner ? `, ${OWNER_LABEL[i.owner]}` : ''}
                     </Text>
                   </div>
                   <Badge color={overdue ? 'red' : d <= 7 ? 'orange' : 'gray'} variant="light" style={{ flexShrink: 0 }}>
@@ -148,7 +145,7 @@ export function Dashboard() {
       <SimpleGrid cols={{ base: 1, xs: 2, md: 4 }} spacing="md">
         <Stat
           label="Progress"
-          value={total ? `${Math.round((settled / total) * 100)}%` : '—'}
+          value={total ? `${Math.round((settled / total) * 100)}%` : 'None'}
           hint={`${settled} of ${total} items settled`}
         />
         <Stat label="Paid so far" value={formatInr(money.paid)} hint="Money already spent" />
@@ -157,7 +154,7 @@ export function Dashboard() {
           label="Open quotes"
           value={
             money.openCount === 0
-              ? '—'
+              ? 'None'
               : money.openLow === money.openHigh
                 ? formatInrCompact(money.openLow)
                 : `${formatInrCompact(money.openLow)}–${formatInrCompact(money.openHigh)}`
@@ -187,7 +184,7 @@ export function Dashboard() {
               <Group justify="space-between" wrap="nowrap" align="flex-start">
                 <Stack gap={4}>
                   <Text fz={28} lh={1}>
-                    {TOPIC_EMOJI[t.key] ?? '✨'}
+                    <Icon name={topicIcon(t.key)} />
                   </Text>
                   <Text fw={600} mt={6}>
                     {t.label}
@@ -231,7 +228,7 @@ export function Dashboard() {
 
       <Text size="xs" c="dimmed" ta="center">
         {lastSynced
-          ? `Chat data synced ${timeAgo(lastSynced)}${lastMessage ? ` · latest message ${new Date(lastMessage).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}` : ''}`
+          ? `Chat data synced ${timeAgo(lastSynced)}${lastMessage ? `, latest message ${new Date(lastMessage).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}` : ''}`
           : 'No chat data synced yet'}
       </Text>
     </Stack>

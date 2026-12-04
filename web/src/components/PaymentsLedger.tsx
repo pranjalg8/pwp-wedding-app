@@ -1,12 +1,13 @@
 import { useState } from 'react';
 import { useRealtime } from '../hooks/useRealtime';
-import { ActionIcon, Alert, Badge, Group, Menu, Paper, Stack, Table, Text } from '@mantine/core';
+import { ActionIcon, Alert, Group, Menu, Paper, Stack, Table, Text } from '@mantine/core';
 import { supabase } from '../lib/supabase';
 import { formatInr } from '../lib/topicMeta';
 import { useEditMode } from '../hooks/useEditMode';
 import { PaymentEditor, type Payment } from './PaymentEditor';
 import { confirmDanger } from '../lib/confirm';
 import { EditButton } from './EditButton';
+import { Dot } from './Dot';
 import { EmptyState } from './EmptyState';
 
 // Amounts come back from Postgres numeric as strings; add in paise so the total is exact.
@@ -49,9 +50,9 @@ export function PaymentsLedger({ topics = [], vendors = [] }: { topics?: { id: s
   return (
     <Stack gap="xs">
       <Group justify="space-between" align="center">
-        <Text fw={700} fz="lg">Payments made</Text>
+        <Text fw={600} fz="lg">Payments made</Text>
         <Group gap="sm">
-          <Text fw={700}>{formatInr(total)}</Text>
+          <Text fw={600}>{formatInr(total)}</Text>
           <EditButton size="xs" variant="light" onClick={() => setEditing('new')}>
             Add payment
           </EditButton>
@@ -81,14 +82,12 @@ export function PaymentsLedger({ topics = [], vendors = [] }: { topics?: { id: s
                   </Table.Td>
                   <Table.Td>
                     <Text fw={500}>{r.payee}</Text>
-                    {r.topic_id && topics.find((t) => t.id === r.topic_id) && <Text size="xs" c="rose.6">{topics.find((t) => t.id === r.topic_id)?.label}</Text>}
+                    {r.topic_id && topics.find((t) => t.id === r.topic_id) && <Text size="xs" c="rose">{topics.find((t) => t.id === r.topic_id)?.label}</Text>}
                     {r.purpose && <Text size="xs" c="dimmed">{r.purpose}</Text>}
-                    {r.reference && <Text size="xs" c="dimmed">{r.reference}{r.method ? ` · ${r.method}` : ''}</Text>}
+                    {r.reference && <Text size="xs" c="dimmed">{r.reference}{r.method ? `, ${r.method}` : ''}</Text>}
                   </Table.Td>
                   <Table.Td>
-                    <Badge color={r.verification === 'receipt_checked' ? 'teal' : 'orange'} variant="light">
-                      {r.verification === 'receipt_checked' ? 'Receipt checked' : 'Not verified'}
-                    </Badge>
+                    <Text size="sm"><Dot color={r.verification === 'receipt_checked' ? 'teal' : 'orange'} /> {r.verification === 'receipt_checked' ? 'Receipt checked' : 'Not verified'}</Text>
                     {r.verification_note && <Text size="xs" c="dimmed" mt={4}>{r.verification_note}</Text>}
                   </Table.Td>
                   <Table.Td ta="right" fw={600}>{formatInr(Number(r.amount))}</Table.Td>
@@ -114,7 +113,7 @@ export function PaymentsLedger({ topics = [], vendors = [] }: { topics?: { id: s
                 </Table.Tr>
               ))}
               {rows.length === 0 && (
-                <Table.Tr><Table.Td colSpan={columns}><EmptyState compact emoji="🧾" title="No payments recorded yet" hint="Add a payment once money has gone out." /></Table.Td></Table.Tr>
+                <Table.Tr><Table.Td colSpan={columns}><EmptyState compact icon="receipt" title="No payments recorded yet" hint="Add a payment once money has gone out." /></Table.Td></Table.Tr>
               )}
             </Table.Tbody>
           </Table>

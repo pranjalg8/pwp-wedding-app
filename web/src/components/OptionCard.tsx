@@ -138,7 +138,7 @@ export function OptionCard({
 
         {items.length > 0 && (
           <>
-            <Anchor component="button" type="button" size="xs" c="rose.6" ta="left" onClick={() => setShowDetails((o) => !o)}>
+            <Anchor component="button" type="button" size="xs" c="rose" ta="left" onClick={() => setShowDetails((o) => !o)}>
               {showDetails ? 'Hide' : 'Show'} details ({items.length})
             </Anchor>
             <Collapse expanded={showDetails}>
