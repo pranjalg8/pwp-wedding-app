@@ -31,18 +31,18 @@ import { useStay } from '../hooks/useStay';
 import { daysFromFunctions, splitOf } from '../lib/rsvp';
 import { guestNightsOf } from '../lib/stay';
 import { householdsNeedingRooms } from '../lib/rooms';
-import { countByStatus, type HouseholdStatus } from '../lib/guestStatus';
+import { STATUS_LABEL, countByStatus, type HouseholdStatus } from '../lib/guestStatus';
 import { confirmDanger } from '../lib/confirm';
 import { useRealtime } from '../hooks/useRealtime';
 import { fetchAll } from '../lib/fetchAll';
 import { contactTextByGuest, guestMatches } from '../lib/guestSearch';
 import { InviteTracker } from '../components/InviteTracker';
 import { useInviteSends } from '../hooks/useInviteSends';
-import { defaultOwner } from '../lib/invites';
+import { defaultOwner, trackHousehold } from '../lib/invites';
 
 type FunctionRef = { name: string; event_date: string; family_only: boolean };
 type Tab = 'overview' | 'households' | 'invites' | 'rooms' | 'replies' | 'dropped';
-type ListView = 'all' | 'not_invited' | 'waiting' | 'answered';
+type ListView = 'all' | 'not_invited' | 'to_send' | 'waiting' | 'answered';
 
 const sum = (xs: number[]) => xs.reduce((a, b) => a + b, 0);
 
@@ -120,7 +120,12 @@ export function Guests() {
   }
 
   const groups = useMemo(() => [...new Set(guests.map((g) => g.list_group).filter((x): x is string => !!x))], [guests]);
-  const { counts, statusById } = useMemo(() => countByStatus(guests, invites), [guests, invites]);
+  // Whether an invite went out comes from the Invites tab, so both agree. Until those load, nobody is called unsent.
+  const stages = useMemo(
+    () => (inviteSends.loaded ? Object.fromEntries(guests.map((g) => [g.id, trackHousehold(g, inviteSends.sends, invites, inviteReplies.replies)])) : {}),
+    [guests, invites, inviteSends.loaded, inviteSends.sends, inviteReplies.replies]
+  );
+  const { counts, statusById } = useMemo(() => countByStatus(guests, invites, stages), [guests, invites, stages]);
   // Built once per contacts change rather than scanning every contact for every guest on every keystroke.
   const contactText = useMemo(() => contactTextByGuest(contacts), [contacts]);
   const deferredQuery = useDeferredValue(query);
@@ -152,7 +157,7 @@ export function Guests() {
   const selectedGuests = guests.filter((g) => selected.has(g.id));
 
   function goStatus(s: HouseholdStatus) {
-    setView(s === 'not_invited' || s === 'waiting' ? s : 'answered');
+    setView(s === 'not_invited' || s === 'to_send' || s === 'waiting' ? s : 'answered');
     setTab('households');
   }
 
@@ -220,7 +225,8 @@ export function Guests() {
 
   const views: { value: ListView; label: string; n: number }[] = [
     { value: 'all', label: 'Everyone', n: guests.length },
-    { value: 'not_invited', label: 'Not invited yet', n: counts.not_invited.households },
+    { value: 'not_invited', label: STATUS_LABEL.not_invited, n: counts.not_invited.households },
+    { value: 'to_send', label: STATUS_LABEL.to_send, n: counts.to_send.households },
     { value: 'waiting', label: 'Waiting for a reply', n: counts.waiting.households },
     { value: 'answered', label: 'Answered', n: answeredCount },
   ];

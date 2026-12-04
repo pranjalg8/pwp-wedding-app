@@ -2,6 +2,8 @@
 
 Every version of the planner, newest first. This file is generated from `web/src/data/releases.json`; edit that file and run `npm run changelog`. The same list shows in the app under Activity, What's new.
 
+## 1.34 - 2026-12-04: Totals that agree
+
 ## 1.33 - 2026-12-03: Plainer lists and clearer text
 
 **Improved**

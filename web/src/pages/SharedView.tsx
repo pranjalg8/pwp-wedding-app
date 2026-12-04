@@ -382,9 +382,9 @@ function Guests({ g, onRsvp }: { g: Row; onRsvp?: Edits['rsvp'] }) {
           <Text c="dimmed">people in {g.households} households</Text>
         </Group>
         <Group gap="xs">
-          {STATUS_ORDER.map((s) => (
+          {STATUS_ORDER.filter((s) => s !== 'to_send').map((s) => (
             <Text key={s} size="sm" mr="sm"><Dot color={HOUSEHOLD_COLOR[s]} />
-              {HOUSEHOLD_LABEL[s]}: {counts[s]?.households ?? 0}
+              {s === 'waiting' ? 'No reply yet' : HOUSEHOLD_LABEL[s]}: {counts[s]?.households ?? 0}
             </Text>
           ))}
         </Group>
