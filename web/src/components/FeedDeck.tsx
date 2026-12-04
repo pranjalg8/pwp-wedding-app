@@ -54,8 +54,8 @@ function CardFace({ card }: { card: FeedCard }) {
       )}
       <Text size="xs" c="dimmed">
         {card.chat_name}
-        {card.source_ts ? ` · ${ageLabel(card.source_ts)}` : ''}
-        {card.msg_ref ? ` · ${card.msg_ref}` : ''}
+        {card.source_ts ? `, ${ageLabel(card.source_ts)}` : ''}
+        {card.msg_ref ? `, ${card.msg_ref}` : ''}
       </Text>
     </Stack>
   );
@@ -194,7 +194,7 @@ export function FeedDeck({
         {btn('right', 'check', 'Done', 'teal')}
       </Group>
       <Text ta="center" size="xs" c="dimmed" mt="sm">
-        Swipe right done · left later · up focus · down waiting
+        Swipe right done, left later, up focus, down waiting
       </Text>
     </div>
   );

@@ -30,7 +30,7 @@ export function PageHeader({ title, subtitle, action, icon, mb = 0 }: PageHeader
               <Icon name={icon} size={24} />
             </Box>
           )}
-          <Title order={1} size="h2" style={{ overflowWrap: 'anywhere' }}>
+          <Title order={1} fz={36} lh={1.1} style={{ overflowWrap: 'anywhere' }}>
             {title}
           </Title>
         </Group>

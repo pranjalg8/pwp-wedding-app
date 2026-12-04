@@ -97,17 +97,15 @@ export function RoomSuggestModal({
           description="Off: households already well placed stay where they are. On: they can move too, for example to free low floors."
         />
         <Text size="sm">
-          <b>{out.changes.length}</b> household{out.changes.length === 1 ? '' : 's'} to change · <b>{out.kept}</b> stay as they are · <b>{out.fixed}</b> pinned or with their own details
+          <b>{out.changes.length}</b> household{out.changes.length === 1 ? '' : 's'} to change, <b>{out.kept}</b> stay as they are, <b>{out.fixed}</b> pinned or with their own details
           {short > 0 && (
             <Text span c="orange">
-              {' '}
-              · {short} room{short === 1 ? '' : 's'} still short
+              , {short} room{short === 1 ? '' : 's'} still short
             </Text>
           )}
           {out.tight.length > 0 && (
             <Text span c="orange">
-              {' '}
-              · {out.tight.length} room{out.tight.length === 1 ? '' : 's'} over the set number of people
+              , {out.tight.length} room{out.tight.length === 1 ? '' : 's'} over the set number of people
             </Text>
           )}
         </Text>

@@ -81,16 +81,16 @@ export function BudgetReview({ input, stored, onFix }: { input: ReviewInput; sto
       </div>
       <Group gap={4} wrap="nowrap">
         {x.flag.table !== 'budget' && (
-          <Button size="compact-sm" variant="light" color={COLOR[x.flag.severity]} onClick={() => requestUnlock(() => onFix(x.flag))}>
+          <Button size="xs" h={32} variant="light" color={COLOR[x.flag.severity]} onClick={() => requestUnlock(() => onFix(x.flag))}>
             Fix
           </Button>
         )}
         {x.stored && (
           <>
-            <Button size="compact-sm" variant="subtle" color="teal" loading={busy === x.stored.id} onClick={() => decide(x, 'confirmed')}>
+            <Button size="xs" h={32} variant="subtle" color="teal" loading={busy === x.stored.id} onClick={() => decide(x, 'confirmed')}>
               It is right
             </Button>
-            <Button size="compact-sm" variant="subtle" color="gray" loading={busy === x.stored.id} onClick={() => decide(x, 'dismissed')}>
+            <Button size="xs" h={32} variant="subtle" color="gray" loading={busy === x.stored.id} onClick={() => decide(x, 'dismissed')}>
               Dismiss
             </Button>
           </>
@@ -100,7 +100,7 @@ export function BudgetReview({ input, stored, onFix }: { input: ReviewInput; sto
   );
 
   const reviewButton = (
-    <Button size="compact-sm" variant="light" loading={running} onClick={() => void reviewNow()}>
+    <Button size="xs" h={32} variant="light" loading={running} onClick={() => void reviewNow()}>
       Review now
     </Button>
   );
@@ -167,7 +167,7 @@ function Reviewed({ items, onReopen }: { items: Shown[]; onReopen: (x: Shown) =>
                   </Text>{' '}
                   {x.flag.message}
                 </Text>
-                <Button size="compact-xs" variant="subtle" onClick={() => onReopen(x)}>
+                <Button size="xs" h={32} variant="subtle" onClick={() => onReopen(x)}>
                   Reopen
                 </Button>
               </Group>

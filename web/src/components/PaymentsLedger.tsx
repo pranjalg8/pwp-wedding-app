@@ -84,7 +84,7 @@ export function PaymentsLedger({ topics = [], vendors = [] }: { topics?: { id: s
                     <Text fw={500}>{r.payee}</Text>
                     {r.topic_id && topics.find((t) => t.id === r.topic_id) && <Text size="xs" c="rose">{topics.find((t) => t.id === r.topic_id)?.label}</Text>}
                     {r.purpose && <Text size="xs" c="dimmed">{r.purpose}</Text>}
-                    {r.reference && <Text size="xs" c="dimmed">{r.reference}{r.method ? ` · ${r.method}` : ''}</Text>}
+                    {r.reference && <Text size="xs" c="dimmed">{r.reference}{r.method ? `, ${r.method}` : ''}</Text>}
                   </Table.Td>
                   <Table.Td>
                     <Text size="sm"><Dot color={r.verification === 'receipt_checked' ? 'teal' : 'orange'} /> {r.verification === 'receipt_checked' ? 'Receipt checked' : 'Not verified'}</Text>

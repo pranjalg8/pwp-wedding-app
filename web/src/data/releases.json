@@ -1,5 +1,28 @@
 [
   {
+    "version": "1.33",
+    "date": "2026-12-03",
+    "title": "Plainer lists and clearer text",
+    "items": [
+      {
+        "kind": "improved",
+        "text": "Guests and Invites are plain lists divided by lines, instead of a box around everything."
+      },
+      {
+        "kind": "improved",
+        "text": "The decorative lettering is kept for page titles and the countdown; other headings use the text font, on a cooler white page."
+      },
+      {
+        "kind": "improved",
+        "text": "Boxes you type in have a clearer edge, and the outline when moving with a keyboard is easier to see in the dark."
+      },
+      {
+        "kind": "improved",
+        "text": "Details read as plain words with commas, and a missing value says so instead of showing a dash."
+      }
+    ]
+  },
+  {
     "version": "1.32",
     "date": "2026-12-03",
     "title": "A new look",

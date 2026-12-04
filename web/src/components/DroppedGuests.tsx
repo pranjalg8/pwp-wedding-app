@@ -221,7 +221,7 @@ export function DroppedGuests({ onChanged }: { onChanged: () => void }) {
                       </Text>
                     )}
                   </Table.Td>
-                  <Table.Td>{r.location ?? '—'}</Table.Td>
+                  <Table.Td>{r.location ?? 'Not known'}</Table.Td>
                   <Table.Td ta="right" fw={600}>
                     {r.persons}
                   </Table.Td>
@@ -242,7 +242,7 @@ export function DroppedGuests({ onChanged }: { onChanged: () => void }) {
                         Reconsider
                       </Badge>
                     ) : (
-                      '—'
+                      'None'
                     )}
                   </Table.Td>
                   {isUnlocked && (

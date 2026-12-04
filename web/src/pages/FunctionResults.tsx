@@ -183,7 +183,7 @@ export function FunctionResults() {
                       <Group justify="space-between" wrap="nowrap">
                         <Text fw={600}>{deck.label}</Text>
                         <Text size="xs" c="dimmed">
-                          You {mine}/{total} · {partnerName} {theirs}/{total}
+                          You {mine}/{total}, {partnerName} {theirs}/{total}
                         </Text>
                       </Group>
                       {b.yes.length > 0 && (

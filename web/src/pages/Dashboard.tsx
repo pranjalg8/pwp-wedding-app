@@ -129,7 +129,7 @@ export function Dashboard() {
                     <Text size="sm" fw={500}>{i.title}</Text>
                     <Text size="xs" c="dimmed">
                       {topicLabel(i.topic_id)}
-                      {i.owner ? ` · ${OWNER_LABEL[i.owner]}` : ''}
+                      {i.owner ? `, ${OWNER_LABEL[i.owner]}` : ''}
                     </Text>
                   </div>
                   <Badge color={overdue ? 'red' : d <= 7 ? 'orange' : 'gray'} variant="light" style={{ flexShrink: 0 }}>
@@ -145,7 +145,7 @@ export function Dashboard() {
       <SimpleGrid cols={{ base: 1, xs: 2, md: 4 }} spacing="md">
         <Stat
           label="Progress"
-          value={total ? `${Math.round((settled / total) * 100)}%` : '—'}
+          value={total ? `${Math.round((settled / total) * 100)}%` : 'None'}
           hint={`${settled} of ${total} items settled`}
         />
         <Stat label="Paid so far" value={formatInr(money.paid)} hint="Money already spent" />
@@ -154,7 +154,7 @@ export function Dashboard() {
           label="Open quotes"
           value={
             money.openCount === 0
-              ? '—'
+              ? 'None'
               : money.openLow === money.openHigh
                 ? formatInrCompact(money.openLow)
                 : `${formatInrCompact(money.openLow)}–${formatInrCompact(money.openHigh)}`
@@ -228,7 +228,7 @@ export function Dashboard() {
 
       <Text size="xs" c="dimmed" ta="center">
         {lastSynced
-          ? `Chat data synced ${timeAgo(lastSynced)}${lastMessage ? ` · latest message ${new Date(lastMessage).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}` : ''}`
+          ? `Chat data synced ${timeAgo(lastSynced)}${lastMessage ? `, latest message ${new Date(lastMessage).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}` : ''}`
           : 'No chat data synced yet'}
       </Text>
     </Stack>

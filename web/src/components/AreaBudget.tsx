@@ -74,7 +74,7 @@ export function AreaBudget({ rows, onEditBudgets }: { rows: AreaRow[]; onEditBud
                       )}
                     </Table.Td>
                     <Table.Td ta="right" style={{ whiteSpace: 'nowrap' }}>
-                      {r.paid > 0 ? formatInr(r.paid) : <Text size="sm" c="dimmed">—</Text>}
+                      {r.paid > 0 ? formatInr(r.paid) : <Text size="sm" c="dimmed">₹0</Text>}
                     </Table.Td>
                     <Table.Td ta="right" style={{ whiteSpace: 'nowrap' }}>
                       {r.pending > 0 ? (
@@ -113,7 +113,7 @@ export function AreaBudget({ rows, onEditBudgets }: { rows: AreaRow[]; onEditBud
                   </Text>
                 </Table.Td>
                 <Table.Td ta="right" fw={600} style={{ whiteSpace: 'nowrap' }}>
-                  {budgetTotal > 0 ? formatInr(budgetTotal) : '—'}
+                  {budgetTotal > 0 ? formatInr(budgetTotal) : 'Not set'}
                 </Table.Td>
                 <Table.Td ta="right" fw={600} style={{ whiteSpace: 'nowrap' }}>
                   {formatInr(paidTotal)}

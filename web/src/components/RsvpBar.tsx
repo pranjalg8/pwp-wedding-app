@@ -30,8 +30,8 @@ export function RsvpBar({ totals, compact = false }: { totals: RsvpTotals | unde
       <Text size="xs" c="dimmed" mt={4}>
         {INVITE_ORDER.filter((s) => totals[s] > 0)
           .map((s) => `${totals[s]} ${INVITE_LABEL[s].toLowerCase()}`)
-          .join(' · ')}
-        {` · ${total} invited`}
+          .join(', ')}
+        {`, ${total} invited`}
       </Text>
     </Box>
   );

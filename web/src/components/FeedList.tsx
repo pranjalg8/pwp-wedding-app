@@ -103,7 +103,7 @@ export function FeedList({ cards, onAct }: { cards: FeedCard[]; onAct: (card: Fe
           {g.chats.map((c) => (
             <Card key={c.chat} withBorder p="sm" radius="md">
               <Text size="xs" fw={600} c="dimmed" mb={2}>
-                {c.chat} · {c.cards.length}
+                {c.chat}, {c.cards.length}
               </Text>
               {c.cards.map((card) => (
                 <Row key={card.id} card={card} onAct={(a) => onAct(card, a)} />

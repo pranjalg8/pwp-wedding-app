@@ -160,8 +160,8 @@ export function RoomModal({
                 </Text>
                 <Text size="xs" c="dimmed">
                   {(roomsOf.get(o.guest.id) ?? 1) > 1 ? `In ${roomsOf.get(o.guest.id)} rooms` : 'One room'}
-                  {o.guest.needs_lift ? ' · needs a lift' : ''}
-                  {o.nights[0] ? ` · ${nightLabel(o.nights[0])} to ${nightLabel(checkoutOf(o.nights) ?? o.nights[0])}` : ''}
+                  {o.guest.needs_lift ? ', needs a lift' : ''}
+                  {o.nights[0] ? `, ${nightLabel(o.nights[0])} to ${nightLabel(checkoutOf(o.nights) ?? o.nights[0])}` : ''}
                   {o.stay.check_in ? ' (own dates)' : ''}
                 </Text>
               </div>

@@ -22,7 +22,7 @@ const FIELD_LABEL: Record<string, string> = {
 const FIELD_ORDER = ['title', 'type', 'status', 'amount', 'amount_kind', 'amount_note', 'detail'];
 
 function show(field: string, value: unknown) {
-  if (value === null || value === undefined || value === '') return '—';
+  if (value === null || value === undefined || value === '') return 'blank';
   if (field === 'amount') return formatInr(Number(value));
   if (field === 'status') return STATUS_LABEL[String(value)] ?? String(value);
   if (field === 'amount_kind') return KIND_LABEL[String(value)] ?? String(value);
@@ -148,8 +148,8 @@ function SuggestionCard({ s, topic, item, sources, unlocked, onChanged }: CardPr
               srcRows.map((m) => (
                 <Paper key={m.id} p="xs" bg="var(--mantine-color-default-hover)">
                   <Text size="xs" c="dimmed">
-                    {m.from_me ? 'Pranjal' : (m.sender_name ?? 'Someone')} ·{' '}
-                    {new Date(m.timestamp).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Kolkata' })} · {m.chat_name}
+                    {m.from_me ? 'Pranjal' : (m.sender_name ?? 'Someone')},{' '}
+                    {new Date(m.timestamp).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Kolkata' })}, {m.chat_name}
                   </Text>
                   <Text size="sm" style={{ overflowWrap: 'anywhere', whiteSpace: 'pre-wrap' }}>
                     {m.text || `[${m.media_type || 'media'}]`}
@@ -327,7 +327,7 @@ export function Suggestions() {
                     </Badge>
                     <Text size="sm" style={{ overflowWrap: 'anywhere' }}>
                       {(s.payload as SuggestionPayload).title ?? (s.payload as SuggestionPayload).payee ?? 'Change to an item'}
-                      {s.decision_note ? ` · ${s.decision_note}` : ''}
+                      {s.decision_note ? `, ${s.decision_note}` : ''}
                     </Text>
                   </Group>
                 ))}

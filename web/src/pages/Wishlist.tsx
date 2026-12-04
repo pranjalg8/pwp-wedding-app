@@ -142,7 +142,7 @@ export function Wishlist() {
           <Group gap="xl" wrap="wrap">
             <Stat label="Gifts wanted" value={String(totals.wanted)} />
             <Stat label="Already taken" value={`${totals.taken} of ${totals.wanted}`} />
-            <Stat label="Whole list" value={totals.hi ? (totals.lo === totals.hi ? formatPrice(totals.lo, totals.lo) : formatPrice(totals.lo, totals.hi)) : '—'} />
+            <Stat label="Whole list" value={totals.hi ? (totals.lo === totals.hi ? formatPrice(totals.lo, totals.lo) : formatPrice(totals.lo, totals.hi)) : 'Not set'} />
           </Group>
           {categories.length > 1 && (
             <SegmentedControl aria-label="Category"

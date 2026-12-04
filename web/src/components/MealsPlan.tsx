@@ -205,18 +205,18 @@ export function MealsPlan({ sites }: { sites: Site[] }) {
                           )}
                           <Text size="xs" c="dimmed">
                             {siteName(m.site_id) ?? m.place_text ?? 'Place not set'}
-                            {m.menu ? ` · ${m.menu}` : ''}
+                            {m.menu ? `, ${m.menu}` : ''}
                           </Text>
                         </Table.Td>
                         <Table.Td ta="right">
-                          <Text size="sm">{m.people != null ? `${m.people} people` : '—'}</Text>
+                          <Text size="sm">{m.people != null ? `${m.people} people` : 'Not set'}</Text>
                           <Text size="xs" c="dimmed">
                             {m.rate != null ? `${inr(m.rate)} each` : 'No rate'}
                           </Text>
                         </Table.Td>
                         <Table.Td ta="right" w={100}>
                           <Text size="sm" fw={500}>
-                            {cost != null ? inr(cost) : '—'}
+                            {cost != null ? inr(cost) : 'Not set'}
                           </Text>
                         </Table.Td>
                       </Table.Tr>
