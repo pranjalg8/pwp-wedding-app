@@ -7,6 +7,7 @@ import type { InviteSend } from '../lib/invites';
 // Every invite, reminder and save-the-date sent (ids, dates and who; no names or numbers). Updates live.
 export function useInviteSends() {
   const [sends, setSends] = useState<InviteSend[]>([]);
+  const [loaded, setLoaded] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
 
   const load = useCallback(async (isActive: () => boolean) => {
@@ -16,10 +17,11 @@ export function useInviteSends() {
     if (!isActive()) return;
     setLoadError(error?.message ?? null);
     if (error) return; // keep what is on screen
+    setLoaded(true);
     setSends((data ?? []) as InviteSend[]);
   }, []);
 
   useRealtime(['invite_sends'], load, { immediate: true });
   const reload = useCallback(() => load(() => true), [load]);
-  return { sends, loadError, reload };
+  return { sends, loaded, loadError, reload };
 }

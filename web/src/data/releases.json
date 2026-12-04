@@ -1,5 +1,24 @@
 [
   {
+    "version": "1.34",
+    "date": "2026-12-04",
+    "title": "Totals that agree",
+    "items": [
+      {
+        "kind": "fixed",
+        "text": "Paid so far on Home and Areas now matches Budget. It comes from the payments ledger, and the next line is what is still to pay."
+      },
+      {
+        "kind": "fixed",
+        "text": "Guests no longer calls a household waiting for a reply when its invite has not been sent. Those are counted as Invite to send, the same as on Invites."
+      },
+      {
+        "kind": "fixed",
+        "text": "The budget by area table says Not set or ₹0 instead of showing dashes."
+      }
+    ]
+  },
+  {
     "version": "1.33",
     "date": "2026-12-03",
     "title": "Plainer lists and clearer text",

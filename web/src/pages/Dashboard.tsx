@@ -10,7 +10,7 @@ import { usePendingSuggestions } from '../hooks/usePendingSuggestions';
 import { Badge, Card, Group, Paper, RingProgress, SimpleGrid, Stack, Text } from '@mantine/core';
 import { PageHeader } from '../components/PageHeader';
 import { supabase, type PlanningItem, type Topic } from '../lib/supabase';
-import { topicIcon, formatInr, formatInrCompact, summarizeMoney } from '../lib/topicMeta';
+import { budgetTotals, topicIcon, formatInr, formatInrCompact, summarizeMoney } from '../lib/topicMeta';
 
 
 type MoneyRow = Pick<PlanningItem, 'id' | 'title' | 'topic_id' | 'status' | 'amount' | 'amount_kind' | 'owner' | 'due_date'>;
@@ -48,35 +48,42 @@ export function Dashboard() {
   const pendingSuggestions = usePendingSuggestions();
   const [topics, setTopics] = useState<Topic[]>([]);
   const [items, setItems] = useState<MoneyRow[]>([]);
+  const [payments, setPayments] = useState<{ topic_id: string | null; amount: number | string }[]>([]);
+  const [schedule, setSchedule] = useState<{ topic_id: string | null; amount: number | string; status: string; in_budget: boolean }[]>([]);
   const [lastSynced, setLastSynced] = useState<string | null>(null);
   const [lastMessage, setLastMessage] = useState<string | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
 
   async function load() {
-    const [topicsResult, itemsResult, { data: synced }, { data: latest }] = await Promise.all([
+    const [topicsResult, itemsResult, paidResult, dueResult, { data: synced }, { data: latest }] = await Promise.all([
       getTopics(),
       // Every planner item is counted here, and sync keeps adding them: page past the 1000-row cap.
       fetchAll((from, to) => supabase.from('planning_items').select('id, title, topic_id, status, amount, amount_kind, owner, due_date').order('id').range(from, to)),
+      supabase.from('payments').select('topic_id, amount'),
+      supabase.from('payment_schedule').select('topic_id, amount, status, in_budget').eq('status', 'pending'),
       supabase.from('sync_status').select('last_run_at').limit(1),
       supabase.from('messages').select('timestamp').order('timestamp', { ascending: false }).limit(1),
     ]);
     // A failed load must not read as "nothing open": keep what is on screen and say so.
-    const failed = firstError(topicsResult, itemsResult);
+    const failed = firstError(topicsResult, itemsResult, paidResult, dueResult);
     setLoadError(failed);
     if (!failed) {
       setTopics((topicsResult.data ?? []) as Topic[]);
       setItems((itemsResult.data ?? []) as MoneyRow[]);
+      setPayments(paidResult.data ?? []);
+      setSchedule(dueResult.data ?? []);
     }
     setLastSynced(synced?.[0]?.last_run_at ?? null);
     setLastMessage(latest?.[0]?.timestamp ?? null);
   }
 
-  useRealtime(['planning_items'], load, { immediate: true });
+  useRealtime(['planning_items', 'payments', 'payment_schedule'], load, { immediate: true });
 
   const total = items.length;
   const settled = items.filter((i) => i.status === 'decided' || i.status === 'done').length;
   const open = total - settled;
   const money = summarizeMoney(items);
+  const totals = budgetTotals(payments, schedule);
   const openAreas = new Set(items.filter((i) => i.status === 'open' || i.status === 'in_progress').map((i) => i.topic_id)).size;
 
   const [today] = useState(() => new Date().toLocaleDateString('en-CA')); // local YYYY-MM-DD, not UTC
@@ -148,8 +155,8 @@ export function Dashboard() {
           value={total ? `${Math.round((settled / total) * 100)}%` : 'None'}
           hint={`${settled} of ${total} items settled`}
         />
-        <Stat label="Paid so far" value={formatInr(money.paid)} hint="Money already spent" />
-        <Stat label="Planned & chosen" value={formatInr(money.planned)} hint="Budgets and quotes you picked" />
+        <Stat label="Paid so far" value={formatInr(totals.paid)} hint="From the payments ledger" />
+        <Stat label="Still to pay" value={formatInr(totals.toPay)} hint="Scheduled payments, some estimated" />
         <Stat
           label="Open quotes"
           value={
@@ -169,8 +176,7 @@ export function Dashboard() {
           const done = mine.filter((i) => i.status === 'decided' || i.status === 'done').length;
           const openN = mine.length - done;
           const pct = mine.length ? Math.round((done / mine.length) * 100) : 0;
-          const m = summarizeMoney(mine);
-          const fixed = m.paid + m.planned;
+          const m = budgetTotals(payments.filter((p) => p.topic_id === t.id), schedule.filter((p) => p.topic_id === t.id));
           return (
             <Card
               key={t.id}
@@ -215,9 +221,9 @@ export function Dashboard() {
                     All settled
                   </Badge>
                 )}
-                {fixed > 0 && (
+                {m.paid + m.toPay > 0 && (
                   <Text size="sm" fw={600}>
-                    {formatInr(fixed)}
+                    {m.toPay > 0 ? `${formatInr(m.toPay)} to pay` : `${formatInr(m.paid)} paid`}
                   </Text>
                 )}
               </Group>

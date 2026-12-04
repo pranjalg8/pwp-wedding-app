@@ -67,7 +67,7 @@ export function AreaBudget({ rows, onEditBudgets }: { rows: AreaRow[]; onEditBud
                     <Table.Td ta="right" style={{ whiteSpace: 'nowrap' }}>
                       {r.allocation === null ? (
                         <Text size="sm" c="dimmed">
-                          —
+                          Not set
                         </Text>
                       ) : (
                         formatInr(r.allocation)
@@ -88,14 +88,14 @@ export function AreaBudget({ rows, onEditBudgets }: { rows: AreaRow[]; onEditBud
                         </>
                       ) : (
                         <Text size="sm" c="dimmed">
-                          —
+                          ₹0
                         </Text>
                       )}
                     </Table.Td>
                     <Table.Td ta="right" style={{ whiteSpace: 'nowrap' }}>
                       {r.left === null ? (
                         <Text size="sm" c="dimmed">
-                          —
+                          Not set
                         </Text>
                       ) : (
                         <Text size="sm" fw={600} c={r.left < 0 ? 'red' : undefined}>

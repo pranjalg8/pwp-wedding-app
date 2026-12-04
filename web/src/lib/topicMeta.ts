@@ -52,6 +52,16 @@ export const KIND_LABEL: Record<string, string> = {
   quote: 'Quote',
 };
 
+// The money totals shown outside the Budget page, counted the way it counts them: paid from the payments ledger,
+// still to pay from the pending schedule, leaving out lines someone else pays.
+export function budgetTotals(
+  payments: { amount: number | string }[],
+  schedule: { amount: number | string; status: string; in_budget?: boolean | null }[]
+) {
+  const add = (xs: { amount: number | string }[]) => xs.reduce((a, x) => a + Math.round(Number(x.amount) * 100), 0) / 100;
+  return { paid: add(payments), toPay: add(schedule.filter((s) => s.status === 'pending' && s.in_budget !== false)) };
+}
+
 type MoneyItem = { amount: number | null; status: string; amount_kind: string | null };
 
 // paid = money already spent; planned = a budget cap or a quote you have chosen;
