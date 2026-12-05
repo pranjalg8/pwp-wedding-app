@@ -2,11 +2,26 @@
 
 Every version of the planner, newest first. This file is generated from `web/src/data/releases.json`; edit that file and run `npm run changelog`. The same list shows in the app under Activity, What's new.
 
-## 1.34 - 2026-12-04: Harder-to-guess invite codes
+## 1.36 - 2026-12-05: Harder-to-guess invite codes
 
 **Improved**
 
 - New invite codes end in five digits instead of three, so there are far more codes for each name to guess from. Links already sent keep working. The reply form now also locks a name for an hour after too many wrong codes, and the invite functions only answer the invite site's own address.
+
+## 1.35 - 2026-12-04: Paid quotes stop showing as unscheduled
+
+**Fixed**
+
+- Chosen, not scheduled yet on Budget no longer counts quotes that are already paid. Only the part of a chosen quote that is neither paid nor scheduled shows there.
+- The 1.34 notes now show up in What's new.
+
+## 1.34 - 2026-12-04: Totals that agree
+
+**Fixed**
+
+- Paid so far on Home and Areas now matches Budget. It comes from the payments ledger, and the next line is what is still to pay.
+- Guests no longer calls a household waiting for a reply when its invite has not been sent. Those are counted as Invite to send, the same as on Invites.
+- The budget by area table says Not set or ₹0 instead of showing dashes.
 
 ## 1.33 - 2026-12-03: Plainer lists and clearer text
 

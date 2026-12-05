@@ -121,6 +121,18 @@ describe('buildAreas', () => {
     expect(buildAreas({ ...opts, side: 'both' })[0]).toMatchObject({ paid: 9_000, pending: 12_000, allocation: 50_000, left: 29_000 });
     expect(buildAreas({ ...opts, side: 'paridhi' })[0]).toMatchObject({ paid: 3_000, pending: 7_000, allocation: null });
   });
+
+  it('counts only the part of a chosen quote that is neither paid nor scheduled', () => {
+    const topics = [{ id: 't-ring', key: 'ring', label: 'Ring' }];
+    const quote = { topic_id: 't-ring', status: 'decided', amount: 170_000, amount_kind: 'quote', slug: null };
+    const base = { topics, items: [quote], areas: [], pending: [] };
+    // nothing paid or scheduled: the whole quote is a nudge
+    expect(buildAreas({ ...base, paid: [] })[0].notScheduled).toBe(170_000);
+    // an advance paid, the rest not scheduled yet
+    expect(buildAreas({ ...base, paid: [{ id: 'adv', paid_on: '2026-10-01', amount: 50_000, topic_id: 't-ring', paridhi_amount: 0 }] })[0].notScheduled).toBe(120_000);
+    // paid in full: nothing left to schedule
+    expect(buildAreas({ ...base, paid: [{ id: 'all', paid_on: '2026-10-29', amount: 170_000, topic_id: 't-ring', paridhi_amount: 0 }] })[0].notScheduled).toBe(0);
+  });
 });
 
 describe('wedding and after-the-wedding scopes', () => {

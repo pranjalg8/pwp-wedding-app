@@ -188,7 +188,7 @@ html[data-large] .bottom-nav-item { font-size: 14px; }
 .chip b { font-weight: 600; }
 .chip[aria-pressed='true'] { border-color: var(--mantine-color-rose-text); background: var(--mantine-color-rose-light); color: var(--mantine-color-rose-text); }
 
-.reply-key { display: grid; grid-template-columns: repeat(5, 1fr); gap: 16px; }
+.reply-key { display: grid; grid-template-columns: repeat(6, 1fr); gap: 16px; }
 .reply-key-item:hover:not(:disabled) { text-decoration: underline; }
 .reply-key-item:disabled { color: var(--mantine-color-dimmed); cursor: default; }
 @media (max-width: 48em) { .reply-key { grid-template-columns: 1fr 1fr; } }

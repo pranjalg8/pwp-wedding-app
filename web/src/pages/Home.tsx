@@ -5,7 +5,7 @@ import { Link } from 'react-router-dom';
 import { Anchor, Box, Button, Grid, Group, Paper, SimpleGrid, Stack, Text, Title, VisuallyHidden } from '@mantine/core';
 import { CountdownHero } from '../components/CountdownHero';
 import { supabase, type PlanningItem, type Task } from '../lib/supabase';
-import { OWNER_LABEL, topicIcon, daysToDue, formatInr, formatInrCompact, summarizeMoney } from '../lib/topicMeta';
+import { OWNER_LABEL, budgetTotals, topicIcon, daysToDue, formatInr, formatInrCompact, summarizeMoney } from '../lib/topicMeta';
 import { usePlanFacts } from '../hooks/usePlanFacts';
 import { usePendingSuggestions } from '../hooks/usePendingSuggestions';
 import { useGuestInvites } from '../hooks/useGuestInvites';
@@ -26,7 +26,7 @@ type TaskRow = Pick<Task, 'id' | 'title' | 'topic_id' | 'owner' | 'priority' | '
 type OptionRow = { task_id: string; name: string; status: string };
 type MoneyRow = Pick<PlanningItem, 'status' | 'amount' | 'amount_kind'>;
 type PaymentRow = { amount: number | string; verification: string };
-type ScheduledRow = DuePayment;
+type ScheduledRow = DuePayment & { in_budget: boolean };
 
 const isDone = (t: TaskRow) => t.status === 'done' || t.status === 'decided';
 const STALE_SYNC_DAYS = 3;
@@ -78,7 +78,7 @@ export function Home() {
       supabase.from('wedding_functions').select('*').order('sort_order'),
       supabase.from('unmapped_messages').select('msg_id', { count: 'exact', head: true }),
       supabase.from('sync_status').select('last_run_at').limit(1),
-      supabase.from('payment_schedule').select('id, payee, amount, due_date, status').eq('status', 'pending').not('due_date', 'is', null),
+      supabase.from('payment_schedule').select('id, payee, amount, due_date, status, in_budget').eq('status', 'pending'),
     ]);
     if (!isActive()) return;
     // A failed reload keeps what is on screen rather than showing an empty home page. A failed first load stays
@@ -112,6 +112,7 @@ export function Home() {
   }
 
   const money = summarizeMoney(items);
+  const spend = budgetTotals(payments, scheduled);
   const unverified = payments.filter((p) => p.verification !== 'receipt_checked');
   const unverifiedTotal = unverified.reduce((s, p) => s + Math.round(Number(p.amount) * 100), 0) / 100;
 
@@ -233,9 +234,9 @@ export function Home() {
                 <Anchor component={Link} to="/budget" size="sm">Budget</Anchor>
               </Group>
               <Text size="sm" c="dimmed">Paid so far</Text>
-              <Text fz={32} fw={500} lh={1.2}>{formatInr(money.paid)}</Text>
-              <Text size="sm" c="dimmed" mt="sm">Planned and chosen</Text>
-              <Text fz={20} fw={500}>{formatInr(money.planned)}</Text>
+              <Text fz={32} fw={500} lh={1.2}>{formatInr(spend.paid)}</Text>
+              <Text size="sm" c="dimmed" mt="sm">Still to pay</Text>
+              <Text fz={20} fw={500}>{formatInr(spend.toPay)}</Text>
               <Text size="sm" c="dimmed" mt="sm">
                 {money.openCount === 0
                   ? 'No open quotes being compared'

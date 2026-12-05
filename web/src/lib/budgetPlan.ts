@@ -306,8 +306,8 @@ export type AreaRow = {
   left: number | null; // allocation less paid and still to pay
 };
 
-// Money by area. Paid comes from the ledger, still-to-pay from the schedule. Chosen quotes with nothing scheduled
-// against them are shown separately as a nudge to schedule them, and open quotes are only a range, never added up.
+// Money by area. Paid comes from the ledger, still-to-pay from the schedule. The part of a chosen quote that is
+// neither paid nor scheduled is shown separately as a nudge to schedule it, and open quotes are only a range, never added up.
 // Shared planner facts (the honeymoon cap and the like) are not money to spend, so they are left out.
 export function buildAreas(opts: { topics: TopicRef[]; items: ItemMoney[]; paid: PaidRow[]; pending: Scheduled[]; areas: AreaBudget[]; side?: Side }): AreaRow[] {
   const side = opts.side ?? 'both';
@@ -325,7 +325,7 @@ export function buildAreas(opts: { topics: TopicRef[]; items: ItemMoney[]; paid:
       paid,
       pending,
       estimate: pendingRows.some((p) => p.is_estimate),
-      notScheduled: side === 'both' ? Math.max(0, money.planned - pending) : 0,
+      notScheduled: side === 'both' ? Math.max(0, money.planned - paid - pending) : 0,
       openLow: money.openLow,
       openHigh: money.openHigh,
       openCount: side === 'both' ? money.openCount : 0,
