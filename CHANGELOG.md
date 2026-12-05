@@ -2,6 +2,12 @@
 
 Every version of the planner, newest first. This file is generated from `web/src/data/releases.json`; edit that file and run `npm run changelog`. The same list shows in the app under Activity, What's new.
 
+## 1.36 - 2026-12-05: Harder-to-guess invite codes
+
+**Improved**
+
+- New invite codes end in five digits instead of three, so there are far more codes for each name to guess from. Links already sent keep working. The reply form now also locks a name for an hour after too many wrong codes, and the invite functions only answer the invite site's own address.
+
 ## 1.35 - 2026-12-04: Paid quotes stop showing as unscheduled
 
 **Fixed**
