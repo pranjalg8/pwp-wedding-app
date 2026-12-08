@@ -27,7 +27,7 @@ jobs:
           node-version: 22
       - name: Migration numbers are unique
         run: node supabase/tests/check-migration-numbers.mjs
-      - uses: supabase/setup-cli@v1
+      - uses: supabase/setup-cli@v3
         with:
           version: latest
       # A few old migration numbers are shared by two files (0018, 0019, 0021, 0044), which the Supabase CLI refuses
