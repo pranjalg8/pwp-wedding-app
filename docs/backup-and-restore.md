@@ -16,6 +16,10 @@ Never paste either value into a chat. Claude does not need to see them.
    - `BACKUP_PASSPHRASE`: a long passphrase. Save it in your password manager. A backup cannot be opened without it.
 3. Open **Actions > Nightly database backup > Run workflow** and check that it finishes green.
 
+If the run fails with `Network is unreachable`, `SUPABASE_DB_URL` holds the direct address (`db.<ref>.supabase.co`).
+Replace it with the **Session pooler** string: its host ends in `pooler.supabase.com`, its port is `5432` and its user
+is `postgres.<ref>`. The **Transaction pooler** (port `6543`) does not work with `pg_dump`.
+
 ## Restore
 
 Practise this once on a new, empty Supabase project. Never restore over the live project without a fresh backup first.

@@ -29,6 +29,18 @@ jobs:
             echo "::error::Add SUPABASE_DB_URL and BACKUP_PASSPHRASE as repository secrets (docs/backup-and-restore.md)."
             exit 1
           fi
+          # The direct address (db.<ref>.supabase.co) is IPv6 only, and GitHub's runners have no IPv6, so pg_dump fails
+          # with "Network is unreachable". The session pooler address works.
+          case "$SUPABASE_DB_URL" in
+            *@db.*.supabase.co*)
+              echo "::error::SUPABASE_DB_URL holds the direct database address, which GitHub's runners cannot reach. Replace it with the Session pooler connection string from Supabase > Connect (docs/backup-and-restore.md)."
+              exit 1
+              ;;
+            *pooler.supabase.com:6543*)
+              echo "::error::SUPABASE_DB_URL holds the Transaction pooler address (port 6543), which pg_dump cannot use. Replace it with the Session pooler connection string (port 5432) from Supabase > Connect (docs/backup-and-restore.md)."
+              exit 1
+              ;;
+          esac
       - name: Dump the database
         run: |
           mkdir -p backup
