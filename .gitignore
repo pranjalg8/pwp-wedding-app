@@ -4,9 +4,23 @@ dist/
 
 # secrets / local-only
 sync/.env
+.env
+.env.*
+!.env.example
 sync/cursors.local.json
 *.local.json
 
 # Supabase CLI scratch files
 supabase/.temp/
 .claude/worktrees/
+
+# guest list (names and counts: private, never commit)
+guest-list/
+
+# personal data: spreadsheets, exports, dumps (app assets under web/public are fine)
+*.xlsx
+*.xls
+*.csv
+*.pdf
+*.dump*
+!web/public/**
