@@ -1,5 +1,16 @@
 [
   {
+    "version": "1.37",
+    "date": "2026-12-08",
+    "title": "The invite greets each household",
+    "items": [
+      {
+        "kind": "improved",
+        "text": "A personal invite link now opens with a greeting for that household, such as Namaste Mohan Sharma ji for family and Dear Kabir for Pranjal's friends. It uses the first part of the household's name in Guests, the same as the WhatsApp note. A name written as a note, such as someone's brother, gets no greeting."
+      }
+    ]
+  },
+  {
     "version": "1.36",
     "date": "2026-12-05",
     "title": "Harder-to-guess invite codes",

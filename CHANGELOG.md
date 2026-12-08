@@ -2,6 +2,12 @@
 
 Every version of the planner, newest first. This file is generated from `web/src/data/releases.json`; edit that file and run `npm run changelog`. The same list shows in the app under Activity, What's new.
 
+## 1.37 - 2026-12-08: The invite greets each household
+
+**Improved**
+
+- A personal invite link now opens with a greeting for that household, such as Namaste Mohan Sharma ji for family and Dear Kabir for Pranjal's friends. It uses the first part of the household's name in Guests, the same as the WhatsApp note. A name written as a note, such as someone's brother, gets no greeting.
+
 ## 1.36 - 2026-12-05: Harder-to-guess invite codes
 
 **Improved**
