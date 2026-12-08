@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CODE, PER_IP_MISS, PER_PREFIX_MISS, asksRoom, checkReply, clientIp, codePrefix, guardedLookup, isDay, isObject, kindOf, roomNights, type LookupDeps } from '../../../../supabase/functions/invite-rsvp/rules';
+import { CODE, PER_IP_MISS, PER_PREFIX_MISS, asksRoom, checkReply, clientIp, codePrefix, greetingFor, guardedLookup, isDay, isObject, kindOf, roomNights, type LookupDeps } from '../../../../supabase/functions/invite-rsvp/rules';
 
 const DAYS = ['2027-02-14', '2027-02-15'];
 const form = (over: Record<string, unknown> = {}) => ({
@@ -249,5 +249,32 @@ describe('code guessing limits', () => {
     const { deps } = world();
     deps.find = async () => ({ guest_id: 'g1', revoked_at: '2026-12-01T00:00:00Z' });
     expect(await guardedLookup('ASHA47283', 'ip1', deps)).toBe('closed');
+  });
+});
+
+describe('greetingFor', () => {
+  it('greets the family by the first part of the planner name, with ji', () => {
+    expect(greetingFor('Lalit Kukreja - Mathura', 'papa')).toBe('Namaste Lalit Kukreja ji');
+    expect(greetingFor('Kamlesh / Rakesh / Ashok - Chhatarpur', 'papa')).toBe('Namaste Kamlesh ji');
+    expect(greetingFor('Dr Abha (Neeru)', 'papa')).toBe('Namaste Dr Abha ji');
+    expect(greetingFor('Manoj Vishwari-Orai', 'puru')).toBe('Namaste Manoj Vishwari ji');
+    expect(greetingFor('Yogendra (Babloo)-Kanpur', 'papa')).toBe('Namaste Yogendra ji');
+  });
+
+  it('does not add a second ji', () => {
+    expect(greetingFor('Suresh Mudgil Guru Ji', 'papa')).toBe('Namaste Suresh Mudgil Guru Ji');
+    expect(greetingFor('Guru Ji - Prathviraj Ji', 'papa')).toBe('Namaste Guru Ji');
+  });
+
+  it("greets Pranjal's friends by first name, skipping a title", () => {
+    expect(greetingFor('Arush Tayal', 'pranjal')).toBe('Dear Arush');
+    expect(greetingFor('Dr Rahil Muneer', 'pranjal')).toBe('Dear Rahil');
+  });
+
+  it('gives no greeting for a name that reads as a note, or no name', () => {
+    expect(greetingFor("Ayushi's brother and Riya - Charkhari", 'papa')).toBeNull();
+    expect(greetingFor('Bank Wali Chachi', 'papa')).toBeNull();
+    expect(greetingFor('', 'papa')).toBeNull();
+    expect(greetingFor(null, 'pranjal')).toBeNull();
   });
 });

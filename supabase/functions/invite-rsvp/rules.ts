@@ -149,3 +149,19 @@ export async function guardedLookup(code: string, ipBucket: string, deps: Lookup
   const [p, i] = await Promise.all([deps.hit(prefixBucket), deps.hit(ipMissBucket)]);
   return p >= PER_PREFIX_MISS || i >= PER_IP_MISS ? 'too_many' : 'closed';
 }
+
+// The line the invite page greets a household with, built from the household's name in the planner. The planner's
+// names are notes for the family ("Lalit Kukreja - Mathura", "Preetu (Dr Nitish)", "Kamlesh / Rakesh"), so only the
+// first part is used, as the WhatsApp note does. Pranjal's own guests are friends and get their first name; everyone
+// else gets "Namaste … ji". A name that reads as a description ("Ayushi's brother and Riya", "Bank Wali Chachi") gets
+// no greeting, and the page simply leaves the line out.
+const TITLES = /^(dr|mr|mrs|ms|shri|smt)\.?$/i;
+export function greetingFor(householdName: string | null | undefined, handledBy: string | null | undefined): string | null {
+  const first = (householdName ?? '').split(/-|\(|\//)[0].trim();
+  if (!first || first.length > 40 || /['’]s\b|\b(wali|wale|wala)\b|\d|@/i.test(first)) return null;
+  if (handledBy === 'pranjal') {
+    const word = first.split(/\s+/).find((w) => !TITLES.test(w));
+    return word ? `Dear ${word}` : null;
+  }
+  return /\bji$/i.test(first) ? `Namaste ${first}` : `Namaste ${first} ji`;
+}
