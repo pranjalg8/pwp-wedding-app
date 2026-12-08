@@ -98,6 +98,13 @@ describe('roomTally', () => {
 });
 
 describe('name codes', () => {
+  it('leaves at least 10^4 endings per name', () => {
+    const seen = new Set<string>();
+    // Walk every possible byte triple the digit picker can produce and count the distinct codes.
+    for (let a = 0; a < 8; a++) for (let b = 0; b < 8; b++) for (let c = 0; c < 8; c++) for (let d = 0; d < 8; d++) for (let e = 0; e < 8; e++) seen.add(nameCode('ASHA', new Set(), () => new Uint8Array([a, b, c, d, e])));
+    expect(seen.size).toBeGreaterThanOrEqual(10_000);
+  });
+
   it('takes the name people call them, skipping titles, places and brackets', () => {
     expect(nameStem('Asha Verma')).toBe('ASHA');
     expect(nameStem('Meera (Mini) - Pune')).toBe('MEERA');
@@ -109,16 +116,18 @@ describe('name codes', () => {
     expect(nameStem('Mohan / Sohan - Agra')).toBe('MOHAN');
   });
 
-  it('adds three digits from 2-9, avoids codes in use, and fits the database pattern', () => {
+  it('adds five digits from 2-9, avoids codes in use, and fits the database pattern', () => {
     const seq = (bytes: number[]) => () => new Uint8Array(bytes);
-    expect(nameCode('Asha', new Set(), seq([0, 7, 2]))).toBe('ASHA294');
+    expect(nameCode('Asha', new Set(), seq([0, 7, 2, 1, 5]))).toBe('ASHA29437');
     let n = 0;
-    const counting = () => new Uint8Array([n, n + 1, n++ + 2]);
-    expect(nameCode('ASHA', new Set(['ASHA234']), counting)).toBe('ASHA345');
+    const counting = () => new Uint8Array([n, n + 1, n + 2, n + 3, n++ + 4]);
+    expect(nameCode('ASHA', new Set(['ASHA23456']), counting)).toBe('ASHA34567');
     for (const name of ['Asha Verma', 'Meera (Mini) - Pune', 'Jo Ann Mathew - Pune', 'Dr Ravi (Bittu)']) {
       expect(nameCode(nameStem(name), new Set())).toMatch(CODE_PATTERN);
     }
     expect('K7M2QXAB').toMatch(CODE_PATTERN); // links already sent keep working
+    expect('ASHA472').toMatch(CODE_PATTERN);
+    expect('ANANDMOHA' + '23456').toMatch(CODE_PATTERN); // the longest new code
     expect(cleanStem(' ravi 2 ')).toBe('RAVI');
   });
 });

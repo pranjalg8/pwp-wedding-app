@@ -10,6 +10,8 @@ on:
       - 'web/**'
       - 'supabase/migrations/**'
       - 'supabase/functions/**'
+      - 'sync/**'
+      - 'tools/**'
       - '.github/workflows/check.yml'
 
 permissions:
@@ -34,6 +36,11 @@ jobs:
           deno-version: v2.x
       - name: Type-check the edge functions
         run: deno check supabase/functions/*/index.ts
+      - name: Syntax-check the sync scripts
+        # sync/ holds the service-role key and runs unattended; a syntax error should fail here, not on the laptop.
+        run: |
+          for f in sync/*.mjs; do node --check "$f"; done
+          find tools -name '*.mjs' -not -path '*/node_modules/*' -print0 | xargs -0 -r -n1 node --check
       - name: Install dependencies
         working-directory: web
         run: npm ci
