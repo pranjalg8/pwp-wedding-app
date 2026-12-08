@@ -6,7 +6,7 @@ Every version of the planner, newest first. This file is generated from `web/src
 
 **Improved**
 
-- A personal invite link now opens with a greeting for that household, such as Namaste Harish Chandra Gupta ji for family and Dear Arush for Pranjal's friends. It uses the first part of the household's name in Guests, the same as the WhatsApp note. A name written as a note, such as someone's brother, gets no greeting.
+- A personal invite link now opens with a greeting for that household, such as Namaste Mohan Sharma ji for family and Dear Kabir for Pranjal's friends. It uses the first part of the household's name in Guests, the same as the WhatsApp note. A name written as a note, such as someone's brother, gets no greeting.
 
 ## 1.36 - 2026-12-05: Harder-to-guess invite codes
 

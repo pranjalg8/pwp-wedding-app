@@ -254,25 +254,25 @@ describe('code guessing limits', () => {
 
 describe('greetingFor', () => {
   it('greets the family by the first part of the planner name, with ji', () => {
-    expect(greetingFor('Lalit Kukreja - Mathura', 'papa')).toBe('Namaste Lalit Kukreja ji');
-    expect(greetingFor('Kamlesh / Rakesh / Ashok - Chhatarpur', 'papa')).toBe('Namaste Kamlesh ji');
-    expect(greetingFor('Dr Abha (Neeru)', 'papa')).toBe('Namaste Dr Abha ji');
-    expect(greetingFor('Manoj Vishwari-Orai', 'puru')).toBe('Namaste Manoj Vishwari ji');
-    expect(greetingFor('Yogendra (Babloo)-Kanpur', 'papa')).toBe('Namaste Yogendra ji');
+    expect(greetingFor('Mohan Sharma - Agra', 'papa')).toBe('Namaste Mohan Sharma ji');
+    expect(greetingFor('Vinod / Sunil / Anil - Jhansi', 'papa')).toBe('Namaste Vinod ji');
+    expect(greetingFor('Dr Kavita (Pinky)', 'papa')).toBe('Namaste Dr Kavita ji');
+    expect(greetingFor('Ramesh Verma-Etawah', 'puru')).toBe('Namaste Ramesh Verma ji');
+    expect(greetingFor('Narendra (Pappu)-Lucknow', 'papa')).toBe('Namaste Narendra ji');
   });
 
   it('does not add a second ji', () => {
-    expect(greetingFor('Suresh Mudgil Guru Ji', 'papa')).toBe('Namaste Suresh Mudgil Guru Ji');
-    expect(greetingFor('Guru Ji - Prathviraj Ji', 'papa')).toBe('Namaste Guru Ji');
+    expect(greetingFor('Shyam Tiwari Guru Ji', 'papa')).toBe('Namaste Shyam Tiwari Guru Ji');
+    expect(greetingFor('Guru Ji - Omkar Ji', 'papa')).toBe('Namaste Guru Ji');
   });
 
   it("greets Pranjal's friends by first name, skipping a title", () => {
-    expect(greetingFor('Arush Tayal', 'pranjal')).toBe('Dear Arush');
-    expect(greetingFor('Dr Rahil Muneer', 'pranjal')).toBe('Dear Rahil');
+    expect(greetingFor('Kabir Malhotra', 'pranjal')).toBe('Dear Kabir');
+    expect(greetingFor('Dr Farhan Qureshi', 'pranjal')).toBe('Dear Farhan');
   });
 
   it('gives no greeting for a name that reads as a note, or no name', () => {
-    expect(greetingFor("Ayushi's brother and Riya - Charkhari", 'papa')).toBeNull();
+    expect(greetingFor("Neha's brother and Pooja - Banda", 'papa')).toBeNull();
     expect(greetingFor('Bank Wali Chachi', 'papa')).toBeNull();
     expect(greetingFor('', 'papa')).toBeNull();
     expect(greetingFor(null, 'pranjal')).toBeNull();

@@ -3,7 +3,7 @@
 //        kind: 'both' | 'day2' (15 Feb, whole day) | 'wedding' (15 Feb from the Baraat); room: whether to ask about a
 //        room; nights: the nights it may ask for; extra: the schedule of invited days that are not on the printed cards
 //        (13 Feb at Shri Kanth), in the shape invite-schedule uses. The public schedule never lists those days.
-//        greeting: the line the page greets the household with ("Namaste Harish ji", "Dear Arush"), or null.
+//        greeting: the line the page greets the household with ("Namaste Mohan ji", "Dear Kabir"), or null.
 //   POST { code, name, days, arrive_on, leave_on, travel, note, room? }  -> { ok: true }
 // room is asked of Pranjal's own guests and of anyone invited to 15 Feb only: { need: 'yes' | 'no', nights: [days],
 // share }. For them the nights replace arrive_on / leave_on; everyone else answers with arrive_on / leave_on as before.
