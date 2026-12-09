@@ -4,7 +4,7 @@
  * Pull design: this script runs every 30 minutes (and on demand from the "RSVP sync" menu), calls the read-only
  * Supabase edge function `rsvp-snapshot` with a shared token, and rewrites two tabs that it owns:
  *   Replies   one row per invited household: answer and head count per day, room, travel, note, last updated
- *   Totals    per day: households coming, maybe, not coming, and people coming
+ *   Totals    per day: households coming, maybe, not coming, and people coming; per room night: households and people
  * Everything else in the spreadsheet is left alone, so keep your own notes on another tab.
  *
  * Configuration lives in Script Properties (Project Settings > Script properties), never in this file:
@@ -105,7 +105,7 @@ function writeReplies_(ss, snap) {
   snap.days.forEach(function (d) {
     header.push(DAY_LABEL[d] || d, (DAY_LABEL[d] || d) + ' people');
   });
-  header.push('Most people coming', 'Room', 'Share a room', 'Arriving / first night', 'Leaving', 'Travel', 'Note', 'Times sent', 'Last updated');
+  header.push('Most people coming', 'Room nights', 'People in the room', 'Share a room', 'Arriving (travel plans)', 'Leaving (travel plans)', 'Travel', 'Note', 'Times sent', 'Last updated');
 
   var rows = snap.rows.map(function (r) {
     var row = [r.household, r.side, r.handled_by || '', r.household_size, r.replied_by || 'No reply yet'];
@@ -115,7 +115,8 @@ function writeReplies_(ss, snap) {
     });
     row.push(
       r.people_coming || '',
-      r.room === 'yes' ? 'Needs a room' : r.room === 'no' ? 'No room needed' : '',
+      (r.room_nights || []).map(function (n) { return DAY_LABEL[n] || n; }).join(' and '),
+      r.room_people || '',
       r.room_share == null ? '' : (r.room_share ? 'Happy to share' : 'Own room'),
       r.arrive_on || '',
       r.leave_on || '',
@@ -146,11 +147,19 @@ function writeTotals_(ss, snap) {
     rows.push([DAY_LABEL[d] || d, t.yes, t.maybe, t.no, t.people]);
   });
   rows.push(['', '', '', '', '']);
+  rows.push(['Room night', 'Households', 'People', '', '']);
+  Object.keys(snap.totals.by_night || {}).forEach(function (n) {
+    var t = snap.totals.by_night[n];
+    rows.push(['Night of ' + (DAY_LABEL[n] || n), t.households, t.people, '', '']);
+  });
+  rows.push(['', '', '', '', '']);
   rows.push(['Households replied', snap.totals.replied + ' of ' + snap.totals.households, '', '', '']);
+  rows.push(['Room nights follow the days a household said yes to (both days: 14 and 15 Feb; 15 Feb whole day: 15 Feb; wedding only: none). "Not sure" counts once it becomes a yes. Rooms per household are not known here, so this gives households and people per night.', '', '', '', '']);
   var sh = tab_(ss, TOTALS);
   sh.clearContents();
   sh.getRange(1, 1, rows.length, 5).setValues(rows);
   sh.getRange(1, 1, 1, 5).setFontWeight('bold');
+  sh.getRange(snap.days.length + 3, 1, 1, 3).setFontWeight('bold');
   sh.setFrozenRows(1);
 }
 

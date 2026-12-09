@@ -77,23 +77,48 @@ describe('shapeRsvpSnapshot', () => {
     expect(snap.rows[0].people_coming).toBe(0);
   });
 
-  it('reports the room answer only when it was asked', () => {
+  it('works out room nights from attendance for every household, whatever was picked', () => {
+    const both = (id: string) => [
+      { guest_id: id, event_date: '2027-02-14' },
+      { guest_id: id, event_date: '2027-02-15' },
+    ];
     const snap = shapeRsvpSnapshot(
       {
-        households: [house({ id: 'a' }), house({ id: 'b', name: 'Ravi Nair' })],
-        invitedDays: [],
+        households: [
+          house({ id: 'f', name: 'Kabir Rao', handled_by: 'pranjal' }),
+          house({ id: 'p', name: 'Mohan Lal', handled_by: 'papa' }),
+          house({ id: 'd', name: 'Ravi Nair', handled_by: 'papa' }),
+          house({ id: 'w', name: 'Neha Shah', handled_by: 'pranjal' }),
+          house({ id: 'u', name: 'Uma Sen', handled_by: 'papa' }),
+        ],
+        invitedDays: [
+          ...both('f'),
+          ...both('p'),
+          ...both('u'),
+          { guest_id: 'd', event_date: '2027-02-15', part: 'full' },
+          { guest_id: 'w', event_date: '2027-02-15', part: 'wedding' },
+        ],
         responses: [
-          reply({ guest_id: 'a', needs_room: true, room_share: false, arrive_on: '2027-02-14', leave_on: '2027-02-16' }),
-          reply({ guest_id: 'b' }),
+          // An older form picked only 15 Feb and said "own room"; attendance wins.
+          reply({ guest_id: 'f', answers: { '2027-02-14': { answer: 'yes', people: 1 }, '2027-02-15': { answer: 'yes', people: 1 } }, needs_room: true, room_share: false, arrive_on: '2027-02-15', leave_on: '2027-02-16' }),
+          reply({ guest_id: 'p', answers: { '2027-02-14': { answer: 'yes', people: 4 }, '2027-02-15': { answer: 'yes', people: 3 } }, arrive_on: '2027-02-13', leave_on: '2027-02-16' }),
+          reply({ guest_id: 'd', answers: { '2027-02-15': { answer: 'yes', people: 2 } } }),
+          reply({ guest_id: 'w', answers: { '2027-02-15': { answer: 'yes', people: 2 } } }),
+          reply({ guest_id: 'u', answers: { '2027-02-14': { answer: 'maybe', people: 2 }, '2027-02-15': { answer: 'no' } } }),
         ],
       },
       NOW,
     );
-    const a = snap.rows.find((r) => r.household === 'Asha Verma')!;
-    const b = snap.rows.find((r) => r.household === 'Ravi Nair')!;
-    expect(a.room).toBe('yes');
-    expect(a.room_share).toBe(false);
-    expect(b.room).toBeNull();
+    const by = (n: string) => snap.rows.find((r) => r.household === n)!;
+    expect(by('Kabir Rao')).toMatchObject({ invite: 'both', room_nights: ['2027-02-14', '2027-02-15'], room_people: 1, room_share: false, arrive_on: null });
+    expect(by('Mohan Lal')).toMatchObject({ room_nights: ['2027-02-14', '2027-02-15'], room_people: 4, arrive_on: '2027-02-13', leave_on: '2027-02-16' });
+    expect(by('Ravi Nair')).toMatchObject({ invite: 'day2', room_nights: ['2027-02-15'], room_people: 2 });
+    expect(by('Neha Shah')).toMatchObject({ invite: 'wedding', room_nights: [], room_people: 0, room_share: null });
+    expect(by('Uma Sen').room_nights).toEqual([]);
+    expect(snap.totals.by_night).toEqual({
+      '2027-02-14': { households: 2, people: 5 },
+      '2027-02-15': { households: 3, people: 6 },
+    });
   });
 
   it('puts newest replies first and households without a reply last, by name', () => {

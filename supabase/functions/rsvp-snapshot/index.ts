@@ -37,7 +37,7 @@ Deno.serve(async (req) => {
   const [households, invitedDays, responses] = ids.length
     ? await Promise.all([
         sb.from('guests').select('id, name, side, kind, handled_by, persons').in('id', ids),
-        sb.from('guest_rsvps').select('guest_id, event_date').in('guest_id', ids).in('event_date', [...RSVP_DAYS]),
+        sb.from('guest_rsvps').select('guest_id, event_date, part').in('guest_id', ids).in('event_date', [...RSVP_DAYS]),
         sb
           .from('invite_responses')
           .select('guest_id, responder_name, answers, arrive_on, leave_on, travel, note, needs_room, room_share, submitted_at')

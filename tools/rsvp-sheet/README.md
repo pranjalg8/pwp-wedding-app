@@ -14,11 +14,17 @@ Apps Script (every 30 min, or menu "Refresh now")
 
 - **Replies**: one row per household with a live invite link. Newest replies first, then households that have not
   replied, by name. Columns: household, side, looked after by, household size, replied by, then for 13, 14 and 15 Feb
-  the answer and head count ("Not invited" for a day they were not asked about), most people coming, room (only
-  asked of friends), share a room, arriving / first night, leaving, travel, note, times sent, last updated.
+  the answer and head count ("Not invited" for a day they were not asked about), most people coming, room nights,
+  people in the room, share a room, arriving and leaving (travel plans, Papa's households), travel, note, times sent,
+  last updated.
+- **Room nights follow attendance**, for every household including Papa's: yes to 14 and 15 Feb keeps both nights
+  (even if they check out before or after the wedding, the luggage is in the room); a 15 Feb whole-day guest has the
+  night of 15 Feb; wedding-only guests none. "Not sure" counts once it becomes a yes. Older replies that picked nights
+  are worked out the same way, from their answers.
   A household that sent the form more than once shows its latest reply.
-- **Totals**: per day, households coming, not sure and can't make it, and people coming; and how many households
-  have replied.
+- **Totals**: per day, households coming, not sure and can't make it, and people coming; per room night (14 and
+  15 Feb), households and people (how many rooms that is depends on the room plan, which the snapshot does not hold);
+  and how many households have replied.
 
 The script owns these two tabs and rewrites them in full each time, so keep your own notes on another tab. Replies
 marked *dismissed* in the planner are left out.
