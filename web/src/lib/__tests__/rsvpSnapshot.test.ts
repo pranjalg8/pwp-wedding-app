@@ -27,7 +27,6 @@ const reply = (o: Partial<ResponseRow>): ResponseRow => ({
   travel: null,
   note: null,
   needs_room: null,
-  room_share: null,
   submitted_at: '2026-12-01T10:00:00Z',
   ...o,
 });
@@ -100,7 +99,7 @@ describe('shapeRsvpSnapshot', () => {
         ],
         responses: [
           // An older form picked only 15 Feb and said "own room"; attendance wins.
-          reply({ guest_id: 'f', answers: { '2027-02-14': { answer: 'yes', people: 1 }, '2027-02-15': { answer: 'yes', people: 1 } }, needs_room: true, room_share: false, arrive_on: '2027-02-15', leave_on: '2027-02-16' }),
+          reply({ guest_id: 'f', answers: { '2027-02-14': { answer: 'yes', people: 1 }, '2027-02-15': { answer: 'yes', people: 1 } }, needs_room: true, arrive_on: '2027-02-15', leave_on: '2027-02-16' }),
           reply({ guest_id: 'p', answers: { '2027-02-14': { answer: 'yes', people: 4 }, '2027-02-15': { answer: 'yes', people: 3 } }, arrive_on: '2027-02-13', leave_on: '2027-02-16' }),
           reply({ guest_id: 'd', answers: { '2027-02-15': { answer: 'yes', people: 2 } } }),
           reply({ guest_id: 'w', answers: { '2027-02-15': { answer: 'yes', people: 2 } } }),
@@ -110,10 +109,10 @@ describe('shapeRsvpSnapshot', () => {
       NOW,
     );
     const by = (n: string) => snap.rows.find((r) => r.household === n)!;
-    expect(by('Kabir Rao')).toMatchObject({ invite: 'both', room_nights: ['2027-02-14', '2027-02-15'], room_people: 1, room_share: false, arrive_on: null });
+    expect(by('Kabir Rao')).toMatchObject({ invite: 'both', room_nights: ['2027-02-14', '2027-02-15'], room_people: 1, arrive_on: null });
     expect(by('Mohan Lal')).toMatchObject({ room_nights: ['2027-02-14', '2027-02-15'], room_people: 4, arrive_on: '2027-02-13', leave_on: '2027-02-16' });
     expect(by('Ravi Nair')).toMatchObject({ invite: 'day2', room_nights: ['2027-02-15'], room_people: 2 });
-    expect(by('Neha Shah')).toMatchObject({ invite: 'wedding', room_nights: [], room_people: 0, room_share: null });
+    expect(by('Neha Shah')).toMatchObject({ invite: 'wedding', room_nights: [], room_people: 0 });
     expect(by('Uma Sen').room_nights).toEqual([]);
     expect(snap.totals.by_night).toEqual({
       '2027-02-14': { households: 2, people: 5 },

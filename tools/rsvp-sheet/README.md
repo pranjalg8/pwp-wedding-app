@@ -15,7 +15,7 @@ Apps Script (every 30 min, or menu "Refresh now")
 - **Replies**: one row per household with a live invite link. Newest replies first, then households that have not
   replied, by name. Columns: household, side, looked after by, household size, replied by, then for 13, 14 and 15 Feb
   the answer and head count ("Not invited" for a day they were not asked about), most people coming, room nights,
-  people in the room, share a room, arriving and leaving (travel plans, Papa's households), travel, note, times sent,
+  people in the room, arriving and leaving (travel plans, Papa's households), travel, note, times sent,
   last updated.
 - **Room nights follow attendance**, for every household including Papa's: yes to 14 and 15 Feb keeps both nights
   (even if they check out before or after the wedding, the luggage is in the room); a 15 Feb whole-day guest has the

@@ -24,7 +24,6 @@ export type ResponseRow = {
   travel: string | null;
   note: string | null;
   needs_room: boolean | null;
-  room_share: boolean | null;
   submitted_at: string;
 };
 export type RsvpInput = {
@@ -47,7 +46,6 @@ export type RsvpRow = {
   invite: Kind;
   room_nights: string[]; // worked out from the days answered yes (14 / 15 Feb), never from what the guest picked
   room_people: number; // people on those nights (the most on any of them)
-  room_share: boolean | null;
   arrive_on: string | null; // travel plans (Papa's households); blank where the room nights stand in for them
   leave_on: string | null;
   travel: string | null;
@@ -130,7 +128,6 @@ export function shapeRsvpSnapshot(input: RsvpInput, now: Date): RsvpSnapshot {
       invite,
       room_nights,
       room_people,
-      room_share: room_nights.length ? (r?.room_share ?? null) : null,
       arrive_on: travelDates ? (r?.arrive_on ?? null) : null,
       leave_on: travelDates ? (r?.leave_on ?? null) : null,
       travel: r?.travel ?? null,

@@ -105,7 +105,7 @@ function writeReplies_(ss, snap) {
   snap.days.forEach(function (d) {
     header.push(DAY_LABEL[d] || d, (DAY_LABEL[d] || d) + ' people');
   });
-  header.push('Most people coming', 'Room nights', 'People in the room', 'Share a room', 'Arriving (travel plans)', 'Leaving (travel plans)', 'Travel', 'Note', 'Times sent', 'Last updated');
+  header.push('Most people coming', 'Room nights', 'People in the room', 'Arriving (travel plans)', 'Leaving (travel plans)', 'Travel', 'Note', 'Times sent', 'Last updated');
 
   var rows = snap.rows.map(function (r) {
     var row = [r.household, r.side, r.handled_by || '', r.household_size, r.replied_by || 'No reply yet'];
@@ -117,7 +117,6 @@ function writeReplies_(ss, snap) {
       r.people_coming || '',
       (r.room_nights || []).map(function (n) { return DAY_LABEL[n] || n; }).join(' and '),
       r.room_people || '',
-      r.room_share == null ? '' : (r.room_share ? 'Happy to share' : 'Own room'),
       r.arrive_on || '',
       r.leave_on || '',
       r.travel || '',

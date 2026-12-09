@@ -40,7 +40,7 @@ Deno.serve(async (req) => {
         sb.from('guest_rsvps').select('guest_id, event_date, part').in('guest_id', ids).in('event_date', [...RSVP_DAYS]),
         sb
           .from('invite_responses')
-          .select('guest_id, responder_name, answers, arrive_on, leave_on, travel, note, needs_room, room_share, submitted_at')
+          .select('guest_id, responder_name, answers, arrive_on, leave_on, travel, note, needs_room, submitted_at')
           .in('guest_id', ids)
           .neq('status', 'dismissed'),
       ])

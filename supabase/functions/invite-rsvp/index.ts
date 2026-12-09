@@ -7,7 +7,7 @@
 //   POST { code, name, days, arrive_on, leave_on, travel, note, room? }  -> { ok: true }
 // For Pranjal's own guests and anyone invited to 15 Feb only (room: true) the room nights are worked out from the days
 // they say yes to (rules.ts nightsFor) and stored as arrive_on / leave_on; anything a form sends for nights is ignored,
-// and room.share is read for a guest coming alone. Everyone else answers with arrive_on / leave_on (travel plans).
+// and room.share is no longer read (dropped 9 Dec 2026; room_share is stored as null). Everyone else answers with arrive_on / leave_on (travel plans).
 // Replies are only stored (append only) for the couple to review in the planner; nothing here changes the guest list.
 // While replies are closed (invite_settings.open = false) both calls answer { open: false } and nothing at all is
 // written. An unknown or revoked code looks the same as a closed form: no hint about which codes exist. The answer

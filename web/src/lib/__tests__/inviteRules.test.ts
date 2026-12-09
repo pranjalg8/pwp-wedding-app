@@ -99,11 +99,9 @@ describe('checkReply room nights (Pranjal\'s friends and 15 Feb whole-day guests
     expect(ask({ days: office }, ['2027-02-15'], ['2027-02-15'])).toMatchObject({ reply: { needs_room: true, arrive_on: '2027-02-15', leave_on: '2027-02-16' } });
   });
 
-  it('asks about sharing only when someone comes alone', () => {
+  it('no longer reads a share-a-room answer', () => {
     const alone = { '2027-02-14': { answer: 'yes', people: 1 }, '2027-02-15': { answer: 'yes', people: 1 } };
-    expect(ask({ days: alone, room: { share: true } })).toMatchObject({ reply: { room_share: true } });
-    expect(ask({ days: alone })).toMatchObject({ reply: { room_share: false } });
-    expect(ask({ room: { share: true } })).toMatchObject({ reply: { room_share: null } });
+    expect(ask({ days: alone, room: { share: true } })).toMatchObject({ reply: { needs_room: true, room_share: null } });
   });
 
   it('records nothing when they cannot come at all', () => {

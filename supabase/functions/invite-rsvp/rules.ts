@@ -39,7 +39,7 @@ export type Reply = {
   travel: string | null;
   note: string | null;
   needs_room: boolean | null; // askRoom households only, worked out from the answers; null otherwise
-  room_share: boolean | null; // asked only of a guest coming alone who needs a room
+  room_share: boolean | null; // no longer asked; always null for new replies
 };
 
 // The three printed cards. The kind follows from the invited days; 'part' on the 15 Feb row says whole day or wedding
@@ -72,18 +72,16 @@ const nextDay = (d: string) => new Date(Date.parse(d + 'T00:00:00Z') + 86_400_00
 // 14 and 15 Feb keeps a room for both nights, even if they check out before or after the wedding (the luggage is in the
 // room, so the property charges it); a whole-day 15 Feb guest has the night of 15 Feb; wedding-only guests none.
 // The nights become arrive_on (first night) and leave_on (the morning after the last night). 'Not sure' gets no night
-// until it turns into a yes. room.share is still read for a guest coming alone.
+// until it turns into a yes. The share-a-room question was dropped (9 Dec 2026): room_share is always null.
 export function nightsFor(answers: Reply['answers'], allowed: string[]): string[] {
   return Object.keys(answers).filter((d) => answers[d].answer === 'yes' && allowed.includes(d)).sort();
 }
 
-function roomAnswer(room: unknown, answers: Reply['answers'], allowed: string[]) {
+function roomAnswer(answers: Reply['answers'], allowed: string[]) {
   const coming = Object.keys(answers).filter((d) => answers[d].answer !== 'no' && allowed.includes(d));
   const nights = nightsFor(answers, allowed);
   if (nights.length === 0) return { needs_room: coming.length ? false : null, room_share: null, arrive_on: null, leave_on: null };
-  const r = isObject(room) ? room : {};
-  const alone = nights.every((d) => answers[d].people === 1);
-  return { needs_room: true, room_share: alone ? r.share === true : null, arrive_on: nights[0], leave_on: nextDay(nights[nights.length - 1]) };
+  return { needs_room: true, room_share: null, arrive_on: nights[0], leave_on: nextDay(nights[nights.length - 1]) };
 }
 
 // Checks a submitted form against the days the household is invited to. Only those days are kept.
@@ -115,7 +113,7 @@ export function checkReply(
   const base = { responder_name: name, answers, travel: text(body.travel, 120) || null, note: text(body.note, 300) || null };
   // Households that get the room line (Pranjal's friends, 15 Feb whole-day guests): the nights come from their answers,
   // whatever an older copy of the site sends (picked nights, need: 'no', or arrive / leave dates).
-  if (opts.askRoom) return { reply: { ...base, ...roomAnswer(body.room, answers, opts.nights ?? days) } };
+  if (opts.askRoom) return { reply: { ...base, ...roomAnswer(answers, opts.nights ?? days) } };
 
   const arrive = isDay(body.arrive_on) ? body.arrive_on : null;
   const leave = isDay(body.leave_on) ? body.leave_on : null;
