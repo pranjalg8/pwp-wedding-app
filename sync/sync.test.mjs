@@ -65,3 +65,9 @@ test('every script in sync/ calls wacli read-only, through WACLI_BIN', () => {
     }
   }
 });
+
+test('lists groups with a high limit, so PwP groups past the first 50 are found', () => {
+  const line = log.split('\n').find((l) => l.includes('groups list')) ?? '';
+  const m = line.match(/--limit (\d+)/);
+  assert.ok(m && Number(m[1]) >= 1000, `groups list without a high --limit: "${line}"`);
+});
