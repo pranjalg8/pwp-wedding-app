@@ -165,3 +165,9 @@ export function greetingFor(householdName: string | null | undefined, handledBy:
   }
   return /\bji$/i.test(first) ? `Namaste ${first}` : `Namaste ${first} ji`;
 }
+
+// How the household's invite page looks: its language and photo set (guests.invite_lang / invite_photos, set in the
+// planner's Send dialog). Anything unexpected falls back to English with all photos.
+export function pageFields(g: { invite_lang?: string | null; invite_photos?: string | null }) {
+  return { lang: g.invite_lang === 'hi' ? 'hi' : 'en', photos: g.invite_photos === 'roka' ? 'roka' : 'all' } as const;
+}

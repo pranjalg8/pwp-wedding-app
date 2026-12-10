@@ -237,3 +237,23 @@ export function countByOwner(
 export function shortDate(iso: string) {
   return new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', timeZone: 'Asia/Kolkata' });
 }
+
+// The WhatsApp card (PDF) for a household, by its invited days. Built from Papa's R-24 card in three date versions and
+// stored in the private bucket invite-cards as <version>/<en|hi>.pdf. Households with only 14 Feb, or no days, get none.
+export type CardVersion = 'f2day' | 'f15day' | 'f15wed';
+export const CARD_BUCKET = 'invite-cards';
+const CARD_OF: Record<string, CardVersion> = { both: 'f2day', day2: 'f15day', wedding: 'f15wed' };
+export const cardVersion = (kind: string): CardVersion | null => CARD_OF[kind] ?? null;
+export function cardPath(kind: string, lang: Lang): string | null {
+  const v = cardVersion(kind);
+  return v ? `${v}/${lang}.pdf` : null;
+}
+// navigator.share with files exists on phones, not on most desktop browsers; there the card is downloaded instead.
+export function canShareFiles(nav: { canShare?: (d: { files: File[] }) => boolean; share?: unknown } | undefined): boolean {
+  if (!nav || typeof nav.share !== 'function' || typeof nav.canShare !== 'function') return false;
+  try {
+    return nav.canShare({ files: [new File([''], 'card.pdf', { type: 'application/pdf' })] });
+  } catch {
+    return false;
+  }
+}

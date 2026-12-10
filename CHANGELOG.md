@@ -2,6 +2,17 @@
 
 Every version of the planner, newest first. This file is generated from `web/src/data/releases.json`; edit that file and run `npm run changelog`. The same list shows in the app under Activity, What's new.
 
+## 1.38 - 2026-12-11: Send the right card to each household
+
+**New**
+
+- The Send dialog has a Share card and message button. It picks the household's WhatsApp card (14–15 Feb, 15 Feb full day, or wedding only) in its language and shares it with the message. On a computer the card downloads and WhatsApp opens with the message, so you can attach it there.
+- Each household now keeps its language (English or Hindi) and its photos (all, or the roka photo only). Their invite page follows both. Papa's households start in Hindi with the roka photo only.
+
+**Improved**
+
+- The language picked in the Send dialog is saved for that household instead of for the device.
+
 ## 1.37 - 2026-12-08: The invite greets each household
 
 **Improved**
