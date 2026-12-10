@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Alert, Box, Button, Group, Menu, Modal, Progress, SegmentedControl, Select, SimpleGrid, Stack, Text, Textarea, TextInput, Title } from '@mantine/core';
 import { notifications } from '@mantine/notifications';
@@ -562,34 +562,54 @@ function SendModal({
     onClose();
   }
 
-  // The card PDF with the message: shared straight to WhatsApp where the phone allows files, otherwise downloaded and
-  // WhatsApp opened with the text, to attach it there.
-  async function shareCard() {
+  // The card PDF, fetched as soon as the dialog knows which one, so the tap can share it at once: phones only allow the
+  // share sheet straight from a tap, and browsers block a WhatsApp window opened after a wait.
+  const [loaded, setLoaded] = useState<{ path: string; file?: File; error?: string } | null>(null);
+  const cardFile = card && loaded?.path === card ? (loaded.file ?? null) : null;
+  const cardError = card && loaded?.path === card ? (loaded.error ?? null) : null;
+  useEffect(() => {
     if (!card) return;
-    setSharing(true);
-    try {
+    let live = true;
+    (async () => {
       const { data, error } = await supabase.storage.from(CARD_BUCKET).createSignedUrl(card, 600);
       if (error || !data) throw new Error(error?.message ?? 'no link');
-      const blob = await fetch(data.signedUrl).then((r) => (r.ok ? r.blob() : Promise.reject(new Error(`card not found (${r.status})`))));
-      const file = new File([blob], `Pranjal_Paridhi_Wedding_${lang === 'hi' ? 'Hindi' : 'English'}.pdf`, { type: 'application/pdf' });
-      if (canShareFiles(navigator)) {
-        await navigator.share({ files: [file], text });
+      const r = await fetch(data.signedUrl);
+      if (!r.ok) throw new Error(`card not found (${r.status})`);
+      const name = `Pranjal_Paridhi_Wedding_${lang === 'hi' ? 'Hindi' : 'English'}.pdf`;
+      return new File([await r.blob()], name, { type: 'application/pdf' });
+    })()
+      .then((file) => live && setLoaded({ path: card, file }))
+      .catch((e) => live && setLoaded({ path: card, error: e instanceof Error ? e.message : String(e) }));
+    return () => {
+      live = false;
+    };
+  }, [card, lang]);
+
+  // Download the card, then open WhatsApp with the text to attach it there. Both happen inside the tap.
+  function downloadAndOpen(file: File) {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(file);
+    a.download = file.name;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 10_000);
+    open();
+  }
+
+  function shareCard() {
+    if (!cardFile) return;
+    if (!canShareFiles(navigator)) return downloadAndOpen(cardFile);
+    setSharing(true);
+    navigator
+      .share({ files: [cardFile], text })
+      .then(() => {
         onSent(kind);
         onClose();
-      } else {
-        const a = document.createElement('a');
-        a.href = URL.createObjectURL(file);
-        a.download = file.name;
-        a.click();
-        setTimeout(() => URL.revokeObjectURL(a.href), 10_000);
-        open();
-      }
-    } catch (e) {
-      // A cancelled share sheet is not an error.
-      if (!(e instanceof DOMException && e.name === 'AbortError')) fail('Could not share the card', e instanceof Error ? e.message : String(e));
-    } finally {
-      setSharing(false);
-    }
+      })
+      .catch((e) => {
+        if (e instanceof DOMException && e.name === 'AbortError') return; // the share sheet was closed
+        downloadAndOpen(cardFile); // refused (e.g. NotAllowedError): fall back
+      })
+      .finally(() => setSharing(false));
   }
 
   return (
@@ -667,9 +687,16 @@ function SendModal({
           WhatsApp opens with this message. You press send there. It is recorded here as sent by {OWNER_LABEL[sender]}; you can undo it straight after.
         </Text>
         {card ? (
-          <Button size="xl" color="teal" loading={sharing} onClick={() => void shareCard()}>
-            Share card and message
-          </Button>
+          <>
+            <Button size="xl" color="teal" loading={sharing || (!cardFile && !cardError)} disabled={!cardFile} onClick={shareCard}>
+              Share card and message
+            </Button>
+            {cardError && (
+              <Text size="xs" c="red">
+                The card could not be loaded ({cardError}). Upload it under Storage, invite-cards, as {card}.
+              </Text>
+            )}
+          </>
         ) : (
           <Text size="xs" c="dimmed">
             No WhatsApp card for this household's days.

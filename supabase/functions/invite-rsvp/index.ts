@@ -102,8 +102,15 @@ Deno.serve(async (req) => {
   if (codeHits.error) return busy();
   if (Number(codeHits.data) > PER_CODE) return tooMany();
 
+  // invite_lang / invite_photos come with migration 0077. If this function is deployed first, the select without them
+  // keeps every link working (the page then shows English with all photos).
+  const loadGuest = async () => {
+    const r = await sb.from('guests').select('name, persons, handled_by, invite_lang, invite_photos').eq('id', link.guest_id).maybeSingle();
+    if (r.error?.code !== '42703') return r;
+    return await sb.from('guests').select('name, persons, handled_by').eq('id', link.guest_id).maybeSingle();
+  };
   const [{ data: guest }, { data: rsvps }] = await Promise.all([
-    sb.from('guests').select('name, persons, handled_by, invite_lang, invite_photos').eq('id', link.guest_id).maybeSingle(),
+    loadGuest(),
     sb.from('guest_rsvps').select('event_date, part').eq('guest_id', link.guest_id).order('event_date'),
   ]);
   if (!guest) return closed();
@@ -126,7 +133,7 @@ Deno.serve(async (req) => {
       ]);
       if (!fns.error && !sites.error) extra = publicSchedule(fns.data as FunctionRow[], sites.data as SiteRow[], offCard);
     }
-    return json({ open: true, days, max: Math.max(1, Number(guest.persons) || 1), kind, room: askRoom, nights, extra, greeting: greetingFor(guest.name, guest.handled_by), ...pageFields(guest) });
+    return json({ open: true, days, max: Math.max(1, Number(guest.persons) || 1), kind, room: askRoom, nights, extra, greeting: greetingFor(guest.name, guest.handled_by), ...pageFields(guest as { invite_lang?: string | null; invite_photos?: string | null }) });
   }
 
   if (typeof body.website === 'string' && body.website !== '') return json({ ok: true }); // honeypot: pretend it worked

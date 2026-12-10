@@ -13,9 +13,11 @@ values ('invite-cards', 'invite-cards', false, 5242880, array['application/pdf',
 on conflict (id) do update
   set public = false, file_size_limit = excluded.file_size_limit, allowed_mime_types = excluded.allowed_mime_types;
 
-create policy "invite-cards bucket: allowed users read" on storage.objects
-  for select to authenticated using (bucket_id = 'invite-cards' and is_allowed_user());
+-- Read: anyone who sends invites (the couple, and Papa and Puru's family accounts). Upload and replace: the couple only.
+create policy "invite-cards bucket: invite senders read" on storage.objects
+  for select to authenticated using (bucket_id = 'invite-cards' and (select is_guest_helper()));
 create policy "invite-cards bucket: allowed users upload" on storage.objects
   for insert to authenticated with check (bucket_id = 'invite-cards' and is_allowed_user());
 create policy "invite-cards bucket: allowed users replace" on storage.objects
-  for update to authenticated using (bucket_id = 'invite-cards' and is_allowed_user());
+  for update to authenticated using (bucket_id = 'invite-cards' and is_allowed_user())
+  with check (bucket_id = 'invite-cards' and is_allowed_user());
