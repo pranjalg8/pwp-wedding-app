@@ -6,7 +6,8 @@
     "sync": "node sync.mjs",
     "extract:prepare": "node prepare-extraction.mjs",
     "extract:finish": "node finish-extraction.mjs",
-    "audit": "node audit-grounding.mjs"
+    "audit": "node audit-grounding.mjs",
+    "test": "node --test"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.120.0",

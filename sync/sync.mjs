@@ -26,6 +26,7 @@ const GROUP_NAME_PREFIX = 'PwP'; // discover groups by name, not a hardcoded JID
 const CHAT_NAMES_KEY = '_chatNames';
 const EDGE_IDS_KEY = '_edgeMsgIds';
 const UPSERT_BATCH = 500;
+const WACLI = process.env.WACLI_BIN ?? 'wacli';
 
 function loadCursors() {
   if (!existsSync(CURSOR_FILE)) return {};
@@ -37,7 +38,7 @@ function saveCursors(cursors) {
 }
 
 function wacliJson(args) {
-  const out = execFileSync('wacli', [...args, '--json'], { encoding: 'utf8', maxBuffer: 1024 * 1024 * 64 });
+  const out = execFileSync(WACLI, ['--read-only', ...args, '--json'], { encoding: 'utf8', maxBuffer: 1024 * 1024 * 64 });
   return JSON.parse(out);
 }
 
@@ -49,9 +50,9 @@ function discoverGroups() {
 
 function exportMessagesSince(jid, afterIso, tmpDir) {
   const outFile = path.join(tmpDir, 'export.json');
-  const args = ['messages', 'export', '--chat', jid, '--limit', '5000', '--output', outFile];
+  const args = ['--read-only', 'messages', 'export', '--chat', jid, '--limit', '5000', '--output', outFile];
   if (afterIso) args.push('--after', afterIso);
-  execFileSync('wacli', args, { encoding: 'utf8' });
+  execFileSync(WACLI, args, { encoding: 'utf8' });
   const parsed = JSON.parse(readFileSync(outFile, 'utf8'));
   return parsed?.data?.messages ?? [];
 }
@@ -71,13 +72,7 @@ function toRow(m, chatName) {
 }
 
 async function main() {
-  console.log('wacli sync (pulling latest WhatsApp messages)...');
-  try {
-    execFileSync('wacli', ['sync'], { encoding: 'utf8', timeout: 5 * 60 * 1000 });
-  } catch (err) {
-    console.warn('wacli sync failed/skipped (continuing with local store as-is):', err.message);
-  }
-
+  // No `wacli sync` here: the wakb daemon is the only WhatsApp reader and holds the store lock. Read the store as is.
   const groups = discoverGroups();
   console.log(`Found ${groups.length} "${GROUP_NAME_PREFIX}*" groups.`);
 
