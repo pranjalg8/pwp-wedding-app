@@ -83,7 +83,8 @@ const runId = new Date().toISOString().replace(/[:.]/g, '-');
 const runDir = path.join(homedir(), '.pwp-extract', runId);
 mkdirSync(path.join(runDir, 'images'), { recursive: true, mode: 0o700 });
 
-const wacliJson = (a) => JSON.parse(execFileSync('wacli', [...a, '--json'], { encoding: 'utf8', maxBuffer: 1 << 28 }));
+const WACLI = process.env.WACLI_BIN ?? 'wacli';
+const wacliJson = (a) => JSON.parse(execFileSync(WACLI, ['--read-only', ...a, '--json'], { encoding: 'utf8', maxBuffer: 1 << 28 }));
 const ist = (iso) => new Date(iso).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hour12: false });
 
 const packet = { run_id: runId, generated_at: new Date().toISOString(), topics: [], cursors_after: {} };

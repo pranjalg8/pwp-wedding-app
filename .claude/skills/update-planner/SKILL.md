@@ -19,7 +19,7 @@ Goal: turn new chat messages and images into **suggestions** in the `suggestions
 
 ## Steps
 
-1. **Sync messages first** (from `sync/`): `npm run sync`. (A wacli lock warning is normal.)
+1. **Sync messages first** (from `sync/`): `npm run sync`. It reads the local WhatsApp store read-only and never runs `wacli sync`; the wakb daemon keeps the store fresh.
 2. **Prepare a packet**: `npm run extract:prepare`. First time ever: `npm run extract:prepare -- --init-now` and stop. It prints a `run_id` and `run_dir` (under `~/.pwp-extract/`, outside the repo). If it says nothing new, stop.
 3. **Read** `<run_dir>/packet.json`: per topic, the current items and the new messages. Messages with an `image` field have a file in `<run_dir>/images/`; open them with the Read tool (bills, receipts, price notes, screenshots). Videos and voice notes can't be read: mention them if they look important.
 4. **Write suggestions** with the Supabase MCP `execute_sql`, one `insert into suggestions (...)`, always beginning the call with `select set_config('app.actor','claude',true);` so the audit log credits Claude.
