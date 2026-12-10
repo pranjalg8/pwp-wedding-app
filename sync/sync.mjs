@@ -43,7 +43,8 @@ function wacliJson(args) {
 }
 
 function discoverGroups() {
-  const res = wacliJson(['groups', 'list']);
+  // wacli returns only 50 groups by default; ask for all of them so no PwP group is missed
+  const res = wacliJson(['groups', 'list', '--limit', '1000']);
   if (!res.success) throw new Error('wacli groups list failed: ' + JSON.stringify(res.error));
   return res.data.filter((g) => (g.Name || '').startsWith(GROUP_NAME_PREFIX));
 }
