@@ -5,8 +5,9 @@
 //        (13 Feb at Shri Kanth), in the shape invite-schedule uses. The public schedule never lists those days.
 //        greeting: the line the page greets the household with ("Namaste Mohan ji", "Dear Kabir"), or null.
 //   POST { code, name, days, arrive_on, leave_on, travel, note, room? }  -> { ok: true }
-// room is asked of Pranjal's own guests and of anyone invited to 15 Feb only: { need: 'yes' | 'no', nights: [days],
-// share }. For them the nights replace arrive_on / leave_on; everyone else answers with arrive_on / leave_on as before.
+// For Pranjal's own guests and anyone invited to 15 Feb only (room: true) the room nights are worked out from the days
+// they say yes to (rules.ts nightsFor) and stored as arrive_on / leave_on; anything a form sends for nights is ignored,
+// and room.share is no longer read (dropped 9 Dec 2026; room_share is stored as null). Everyone else answers with arrive_on / leave_on (travel plans).
 // Replies are only stored (append only) for the couple to review in the planner; nothing here changes the guest list.
 // While replies are closed (invite_settings.open = false) both calls answer { open: false } and nothing at all is
 // written. An unknown or revoked code looks the same as a closed form: no hint about which codes exist. The answer
