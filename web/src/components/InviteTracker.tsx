@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Alert, Box, Button, Group, Menu, Modal, Progress, SegmentedControl, Select, SimpleGrid, Stack, Text, Textarea, TextInput, Title } from '@mantine/core';
 import { notifications } from '@mantine/notifications';
@@ -14,8 +14,11 @@ import type { Invite } from '../lib/rsvp';
 import type { GuestContact } from './HouseholdList';
 import { cleanStem, inviteLink, nameCode, nameStem, type InviteCode, type InviteReply } from '../lib/replies';
 import {
+  CARD_BUCKET,
   CHANNEL_LABEL,
   KIND_LABEL,
+  canShareFiles,
+  cardPath,
   OWNERS,
   OWNER_LABEL,
   countByOwner,
@@ -34,13 +37,21 @@ import {
 } from '../lib/invites';
 import { confirmDanger } from '../lib/confirm';
 
-export type TrackedGuest = { id: string; name: string; persons: number; list_group: string | null; relation: string | null; handled_by: Owner };
+export type TrackedGuest = {
+  id: string;
+  name: string;
+  persons: number;
+  list_group: string | null;
+  relation: string | null;
+  handled_by: Owner;
+  invite_lang?: string | null;
+  invite_photos?: string | null;
+};
 
 type OwnerFilter = Owner | 'all';
 type StageFilter = 'all' | 'to_send' | 'remind' | 'waiting' | 'replied';
 
 const SENDER_KEY = 'pwp.invites.sender';
-const LANG_KEY = 'pwp.invites.lang';
 
 function readLocal(key: string) {
   try {
@@ -463,6 +474,7 @@ export function InviteTracker({
           onClose={() => setSending(null)}
           onSent={(kind) => void logSend(sending, { kind, channel: 'whatsapp' })}
           reloadCodes={reloadCodes}
+          reloadGuests={reloadGuests}
         />
       )}
       {marking && (
@@ -492,6 +504,7 @@ function SendModal({
   onClose,
   onSent,
   reloadCodes,
+  reloadGuests,
 }: {
   guest: TrackedGuest;
   track: HouseholdTrack;
@@ -503,18 +516,32 @@ function SendModal({
   onClose: () => void;
   onSent: (kind: SendKind) => void;
   reloadCodes: () => Promise<void> | void;
+  reloadGuests: () => Promise<void> | void;
 }) {
   const kind: 'invite' | 'reminder' = track.lastInvite ? 'reminder' : 'invite';
-  const [lang, setLangState] = useState<Lang>(() => (readLocal(LANG_KEY) === 'hi' ? 'hi' : 'en'));
+  // Language and photo set belong to the household: they pick its card and how its invite page looks.
+  const [lang, setLangState] = useState<Lang>(guest.invite_lang === 'hi' ? 'hi' : 'en');
+  const [photos, setPhotosState] = useState<'all' | 'roka'>(guest.invite_photos === 'roka' ? 'roka' : 'all');
+  const [sharing, setSharing] = useState(false);
+  const card = cardPath(track.kind, lang);
+  async function saveGuest(row: { invite_lang?: Lang; invite_photos?: 'all' | 'roka' }) {
+    const { error } = await supabase.from('guests').update(row).eq('id', guest.id);
+    if (error) return fail('Could not save', error.message);
+    await reloadGuests();
+  }
   const [phone, setPhone] = useState<string | null>(phones[0]?.value ?? null);
   const [making, setMaking] = useState(false);
   const link = code && siteUrl ? inviteLink(code, siteUrl) : null;
   const make = (l: Lang, lk: string | null) => inviteMessage({ lang: l, kind, name: guest.name, days: track.days.map((d) => d.date), link: lk, sender, weddingOnly: track.kind === 'wedding' });
   const [text, setText] = useState(() => make(lang, link));
   const setLang = (l: Lang) => {
-    writeLocal(LANG_KEY, l);
     setLangState(l);
     setText(make(l, link));
+    void saveGuest({ invite_lang: l });
+  };
+  const setPhotos = (p: 'all' | 'roka') => {
+    setPhotosState(p);
+    void saveGuest({ invite_photos: p });
   };
 
   const [stem, setStem] = useState(() => nameStem(guest.name));
@@ -535,6 +562,56 @@ function SendModal({
     onClose();
   }
 
+  // The card PDF, fetched as soon as the dialog knows which one, so the tap can share it at once: phones only allow the
+  // share sheet straight from a tap, and browsers block a WhatsApp window opened after a wait.
+  const [loaded, setLoaded] = useState<{ path: string; file?: File; error?: string } | null>(null);
+  const cardFile = card && loaded?.path === card ? (loaded.file ?? null) : null;
+  const cardError = card && loaded?.path === card ? (loaded.error ?? null) : null;
+  useEffect(() => {
+    if (!card) return;
+    let live = true;
+    (async () => {
+      const { data, error } = await supabase.storage.from(CARD_BUCKET).createSignedUrl(card, 600);
+      if (error || !data) throw new Error(error?.message ?? 'no link');
+      const r = await fetch(data.signedUrl);
+      if (!r.ok) throw new Error(`card not found (${r.status})`);
+      const name = `Pranjal_Paridhi_Wedding_${lang === 'hi' ? 'Hindi' : 'English'}.pdf`;
+      return new File([await r.blob()], name, { type: 'application/pdf' });
+    })()
+      .then((file) => live && setLoaded({ path: card, file }))
+      .catch((e) => live && setLoaded({ path: card, error: e instanceof Error ? e.message : String(e) }));
+    return () => {
+      live = false;
+    };
+  }, [card, lang]);
+
+  // Download the card, then open WhatsApp with the text to attach it there. Both happen inside the tap.
+  function downloadAndOpen(file: File) {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(file);
+    a.download = file.name;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 10_000);
+    open();
+  }
+
+  function shareCard() {
+    if (!cardFile) return;
+    if (!canShareFiles(navigator)) return downloadAndOpen(cardFile);
+    setSharing(true);
+    navigator
+      .share({ files: [cardFile], text })
+      .then(() => {
+        onSent(kind);
+        onClose();
+      })
+      .catch((e) => {
+        if (e instanceof DOMException && e.name === 'AbortError') return; // the share sheet was closed
+        downloadAndOpen(cardFile); // refused (e.g. NotAllowedError): fall back
+      })
+      .finally(() => setSharing(false));
+  }
+
   return (
     <Modal opened onClose={onClose} title={<Text fw={600} fz="lg">{kind === 'invite' ? 'Send invite' : 'Send reminder'}: {guest.name}</Text>} size="lg" fullScreen={window.innerWidth < 600}>
       <Stack>
@@ -546,6 +623,16 @@ function SendModal({
           data={[
             { value: 'en', label: 'English' },
             { value: 'hi', label: 'हिंदी' },
+          ]}
+        />
+        <SegmentedControl aria-label="Photos on the invite page"
+          size="sm"
+          fullWidth
+          value={photos}
+          onChange={(v) => setPhotos(v as 'all' | 'roka')}
+          data={[
+            { value: 'all', label: 'All photos' },
+            { value: 'roka', label: 'Roka photo only' },
           ]}
         />
         {phones.length > 1 && (
@@ -599,8 +686,24 @@ function SendModal({
         <Text size="xs" c="dimmed">
           WhatsApp opens with this message. You press send there. It is recorded here as sent by {OWNER_LABEL[sender]}; you can undo it straight after.
         </Text>
-        <Button size="xl" color="teal" onClick={open}>
-          Open WhatsApp
+        {card ? (
+          <>
+            <Button size="xl" color="teal" loading={sharing || (!cardFile && !cardError)} disabled={!cardFile} onClick={shareCard}>
+              Share card and message
+            </Button>
+            {cardError && (
+              <Text size="xs" c="red">
+                The card could not be loaded ({cardError}). Upload it under Storage, invite-cards, as {card}.
+              </Text>
+            )}
+          </>
+        ) : (
+          <Text size="xs" c="dimmed">
+            No WhatsApp card for this household's days.
+          </Text>
+        )}
+        <Button size={card ? 'md' : 'xl'} variant={card ? 'light' : 'filled'} color="teal" onClick={open}>
+          Open WhatsApp with the message only
         </Button>
       </Stack>
     </Modal>

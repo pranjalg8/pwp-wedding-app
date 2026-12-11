@@ -278,3 +278,12 @@ describe('greetingFor', () => {
     expect(greetingFor(null, 'pranjal')).toBeNull();
   });
 });
+
+describe('pageFields', () => {
+  it('gives the page language and photo set, defaulting to English and all photos', async () => {
+    const { pageFields } = await import('../../../../supabase/functions/invite-rsvp/rules');
+    expect(pageFields({ invite_lang: 'hi', invite_photos: 'roka' })).toEqual({ lang: 'hi', photos: 'roka' });
+    expect(pageFields({})).toEqual({ lang: 'en', photos: 'all' });
+    expect(pageFields({ invite_lang: 'xx', invite_photos: null })).toEqual({ lang: 'en', photos: 'all' });
+  });
+});

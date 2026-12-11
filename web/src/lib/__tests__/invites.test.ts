@@ -184,3 +184,29 @@ describe('invite kinds in the tracker', () => {
     expect(inviteMessage({ lang: 'hi', kind: 'invite', name: 'Asha', days: [DAY2], link: null, sender: 'pranjal', weddingOnly: true })).toContain('(बारात से)');
   });
 });
+
+describe('card versions', () => {
+  it('maps the household kind to a card version', async () => {
+    const { cardVersion } = await import('../invites');
+    expect(cardVersion('both')).toBe('f2day');
+    expect(cardVersion('day2')).toBe('f15day');
+    expect(cardVersion('wedding')).toBe('f15wed');
+    expect(cardVersion('day1')).toBeNull();
+    expect(cardVersion('none')).toBeNull();
+  });
+  it('gives the storage path of the card, or none', async () => {
+    const { cardPath } = await import('../invites');
+    expect(cardPath('wedding', 'hi')).toBe('f15wed/hi.pdf');
+    expect(cardPath('both', 'en')).toBe('f2day/en.pdf');
+    expect(cardPath('none', 'en')).toBeNull();
+    expect(cardPath('day1', 'hi')).toBeNull();
+  });
+  it('shares files only where the browser can', async () => {
+    const { canShareFiles } = await import('../invites');
+    expect(canShareFiles({})).toBe(false);
+    expect(canShareFiles({ share() {} })).toBe(false);
+    expect(canShareFiles({ canShare: () => false, share() {} })).toBe(false);
+    expect(canShareFiles({ canShare: () => true, share() {} })).toBe(true);
+    expect(canShareFiles(undefined)).toBe(false);
+  });
+});
