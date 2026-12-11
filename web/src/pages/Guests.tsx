@@ -25,6 +25,7 @@ import { useRoomBoard } from '../hooks/useRoomBoard';
 import { useInviteReplies } from '../hooks/useInviteReplies';
 import { InviteReplies } from '../components/InviteReplies';
 import { latestNew } from '../lib/replies';
+import { FOOD_LABEL } from '../lib/food';
 import { GuestsOverview } from '../components/GuestsOverview';
 import { HouseholdList, type GuestContact } from '../components/HouseholdList';
 import { useStay } from '../hooks/useStay';
@@ -186,11 +187,11 @@ export function Guests() {
   // One row per household with its answer for each day, for sharing with whoever books travel or food.
   function downloadCsv() {
     const q = (v: string | number) => `"${String(v).replace(/"/g, '""')}"`;
-    const head = ['Household', 'Group', 'Where', 'People', 'Rooms inside', 'Rooms outside'];
+    const head = ['Household', 'Group', 'Where', 'People', 'Kids', 'Food', 'Rooms inside', 'Rooms outside'];
     for (const d of days) head.push(`${d.label} yes`, `${d.label} maybe`, `${d.label} no`, `${d.label} no reply`);
     const lines = [head.map(q).join(',')];
     for (const g of guests) {
-      const cells: (string | number)[] = [g.name, g.list_group ?? '', g.location ?? '', g.persons, Number(g.rooms_inside), Number(g.rooms_outside)];
+      const cells: (string | number)[] = [g.name, g.list_group ?? '', g.location ?? '', g.persons, g.kids ?? 0, g.food ? FOOD_LABEL[g.food] : '', Number(g.rooms_inside), Number(g.rooms_outside)];
       for (const d of days) {
         const inv = invites.find((i) => i.guest_id === g.id && i.event_date === d.date);
         if (!inv) cells.push('', '', '', '');

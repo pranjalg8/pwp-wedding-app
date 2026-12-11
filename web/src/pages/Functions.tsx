@@ -12,6 +12,7 @@ import { useGuestInvites } from '../hooks/useGuestInvites';
 import { FunctionCard, type OutfitOption, type WeddingFunction } from '../components/FunctionCard';
 import { FUNCTION_STATUS_LABEL, tintFor } from '../lib/schedule';
 import { MealsPlan } from '../components/MealsPlan';
+import { RunSheet } from '../components/RunSheet';
 
 export type Site = { id: string; name: string };
 const OTHER = 'other';
@@ -186,6 +187,7 @@ export function Functions() {
       {loaded && !loadError && rows.length === 0 && (
         <EmptyState icon="functions" title="No functions yet" hint="Once the wedding events are set up, each one shows here with its date, venue and RSVPs." />
       )}
+      {loaded && rows.length > 0 && <RunSheet fns={rows} venueOf={(id) => { const r = rows.find((x) => x.id === id); return r ? venueOf(r) : null; }} />}
       {loaded && <MealsPlan sites={sites} />}
       {isUnlocked && editing && <Editor key={editing.id} fn={editing} sites={sites} onClose={() => setEditing(null)} onSaved={load} />}
     </Stack>

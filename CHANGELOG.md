@@ -2,6 +2,18 @@
 
 Every version of the planner, newest first. This file is generated from `web/src/data/releases.json`; edit that file and run `npm run changelog`. The same list shows in the app under Activity, What's new.
 
+## 1.39 - 2026-12-11: Pickups, run sheets and food counts
+
+**New**
+
+- Wedding week, Transport: add how each household arrives (train, flight, bus or car, the number, the station and the time) and whether someone should collect them. Give each pickup a driver and a car, mark it picked up, and copy or print the day's driver list for WhatsApp. The list has names and numbers of people only, no phone numbers.
+- Functions: a run sheet for each function, with the time of each step, where it happens and who looks after it. Tick the steps the photographer should cover, then copy or print the whole sheet or just the photographer's shot list.
+- Guests: each household can now say what it eats (veg, Jain, no onion or garlic, non-veg or mixed) and how many of its people are kids. Day by day shows the confirmed people split by food, with kids, for the caterer, and the guest spreadsheet has both columns.
+
+**Fixed**
+
+- The transport board used to count a car for every household marked as unable to manage stairs. Cars now come only from households marked to be collected, and the stairs mark shows as a separate No stairs tag for the driver.
+
 ## 1.38 - 2026-12-11: Send the right card to each household
 
 **New**

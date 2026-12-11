@@ -1,0 +1,82 @@
+import { useState } from 'react';
+import { Button, Checkbox, Group, Modal, Select, Stack, Text, TextInput, Textarea } from '@mantine/core';
+import { notifications } from '@mantine/notifications';
+import { supabase } from '../lib/supabase';
+import { MODE_LABEL, type Pickup, type PickupMode } from '../lib/transport';
+
+const toTime = (t: string | null | undefined) => (t ? t.slice(0, 5) : '');
+
+// How one household arrives and who collects them. Saved as one guest_pickups row per household.
+export function PickupEditor({ guest, pickup, onClose, onSaved }: { guest: { id: string; name: string; persons: number }; pickup: Pickup | null; onClose: () => void; onSaved: () => void }) {
+  const [needs, setNeeds] = useState(pickup?.pickup ?? true);
+  const [at, setAt] = useState(toTime(pickup?.arrive_at));
+  const [mode, setMode] = useState<string | null>(pickup?.mode ?? null);
+  const [ref, setRef] = useState(pickup?.ref ?? '');
+  const [place, setPlace] = useState(pickup?.place ?? '');
+  const [driver, setDriver] = useState(pickup?.driver ?? '');
+  const [vehicle, setVehicle] = useState(pickup?.vehicle ?? '');
+  const [notes, setNotes] = useState(pickup?.notes ?? '');
+  const [done, setDone] = useState(pickup?.done ?? false);
+  const [saving, setSaving] = useState(false);
+
+  async function save() {
+    setSaving(true);
+    const { error } = await supabase.from('guest_pickups').upsert(
+      {
+        guest_id: guest.id,
+        pickup: needs,
+        arrive_at: at || null,
+        mode: mode || null,
+        ref: ref.trim() || null,
+        place: place.trim() || null,
+        driver: needs ? driver.trim() || null : null,
+        vehicle: needs ? vehicle.trim() || null : null,
+        notes: notes.trim() || null,
+        done: needs && done,
+        updated_at: new Date().toISOString(),
+      },
+      { onConflict: 'guest_id' },
+    );
+    setSaving(false);
+    if (error) {
+      notifications.show({ color: 'red', title: 'Could not save', message: error.message });
+      return;
+    }
+    onSaved();
+    onClose();
+  }
+
+  return (
+    <Modal opened onClose={onClose} title={<Text fw={600}>Arrival: {guest.name} ({guest.persons})</Text>} centered>
+      <Stack>
+        <Checkbox label="Needs to be collected" checked={needs} onChange={(e) => setNeeds(e.currentTarget.checked)} />
+        <Group grow align="flex-start">
+          <Select
+            label="Coming by"
+            placeholder="Not known"
+            clearable
+            data={(Object.keys(MODE_LABEL) as PickupMode[]).map((m) => ({ value: m, label: MODE_LABEL[m] }))}
+            value={mode}
+            onChange={setMode}
+          />
+          <TextInput type="time" label="Reaches at" value={at} onChange={(e) => setAt(e.currentTarget.value)} />
+        </Group>
+        <Group grow align="flex-start">
+          <TextInput label="Train or flight number" placeholder="12951" value={ref} onChange={(e) => setRef(e.currentTarget.value)} maxLength={40} />
+          <TextInput label="Station or airport" placeholder="Gurugram station" value={place} onChange={(e) => setPlace(e.currentTarget.value)} maxLength={80} />
+        </Group>
+        {needs && (
+          <Group grow align="flex-start">
+            <TextInput label="Driver" description="Name only, the list is shared" value={driver} onChange={(e) => setDriver(e.currentTarget.value)} maxLength={60} />
+            <TextInput label="Car" placeholder="Innova 1" value={vehicle} onChange={(e) => setVehicle(e.currentTarget.value)} maxLength={60} />
+          </Group>
+        )}
+        <Textarea label="Note for the driver" placeholder="Wheelchair, lots of luggage" value={notes} onChange={(e) => setNotes(e.currentTarget.value)} maxLength={300} autosize minRows={2} />
+        {needs && <Checkbox label="Picked up" checked={done} onChange={(e) => setDone(e.currentTarget.checked)} />}
+        <Button onClick={() => void save()} loading={saving}>
+          Save
+        </Button>
+      </Stack>
+    </Modal>
+  );
+}

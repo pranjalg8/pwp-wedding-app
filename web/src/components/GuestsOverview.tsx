@@ -6,8 +6,9 @@ import type { Invite, RsvpTotals } from '../lib/rsvp';
 import { STATUS_COLOR, STATUS_LABEL, STATUS_ORDER, type HouseholdStatus, type StatusCounts } from '../lib/guestStatus';
 import { roomsAvailable, roomsWanted, type StayNight, type StaySite } from '../lib/stay';
 import { checkoutOf } from '../lib/rooms';
+import { foodForDay, foodLine, type Food } from '../lib/food';
 
-type GuestRooms = { id: string; persons: number; rooms_inside: number | string; rooms_outside: number | string };
+type GuestRooms = { id: string; persons: number; rooms_inside: number | string; rooms_outside: number | string; food?: Food | null; kids?: number };
 
 const rooms = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(1));
 const dayLabel = (d: string) => new Date(d + 'T00:00:00').toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' });
@@ -135,6 +136,7 @@ export function GuestsOverview({
             const main = verdict(have.main, least.main, most.main);
             const other = verdict(have.other, least.other, most.other);
             const upTo = t ? t.confirmed + t.maybe + t.invited : 0;
+            const eats = foodForDay(guests, invites, d.date);
             return (
               <div key={d.date}>
                 <Stack gap="md">
@@ -151,6 +153,11 @@ export function GuestsOverview({
                     </Text>
                     <Text size="sm">
                       <b>{t?.confirmed ?? 0}</b> confirmed, up to <b>{upTo}</b>
+                      {eats.people > 0 && (
+                        <Text span size="xs" c="dimmed" display="block">
+                          {foodLine(eats)}
+                        </Text>
+                      )}
                     </Text>
                     <Text size="sm" c="dimmed">
                       Main stay
