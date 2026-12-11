@@ -5,13 +5,13 @@ import { supabase } from '../lib/supabase';
 import { firstError } from '../lib/loadState';
 import { fetchAll } from '../lib/fetchAll';
 import { useInviteReplies } from '../hooks/useInviteReplies';
-import { inviteKind } from '../lib/rsvp';
+import { inviteKind, type Invite } from '../lib/rsvp';
 import { inviteLink } from '../lib/replies';
 import { OWNERS, OWNER_LABEL, type Lang, type Owner } from '../lib/invites';
 import { cardText } from '../lib/inviteCards';
 
 type GuestRow = { id: string; name: string; handled_by: Owner };
-type RsvpRow = { guest_id: string; event_date: string; part: string | null };
+type RsvpRow = { guest_id: string } & Pick<Invite, 'event_date' | 'part'>;
 type Card = { id: string; name: string; owner: Owner; days: string[]; weddingOnly: boolean; link: string };
 
 // Printed cards with a QR code to each household's own link: print them on A4 (four to a page) and hand them out.
