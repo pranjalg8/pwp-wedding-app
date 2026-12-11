@@ -25,7 +25,7 @@ before(() => {
     'out=""; prev=""',
     'for a in "$@"; do [ "$prev" = "--output" ] && out="$a"; prev="$a"; done',
     'if [ -n "$out" ]; then echo \'{"data":{"messages":[]}}\' > "$out"; exit 0; fi',
-    'echo \'{"success":true,"data":[{"JID":"1@g.us","Name":"PwP Test"}]}\'',
+    'echo \'{"success":true,"data":[{"JID":"1@g.us","Name":"PwP Test"}]}\'', // guard:ignore (made-up WhatsApp group id)
     '',
   ].join('\n'));
   chmodSync(bin, 0o755);
