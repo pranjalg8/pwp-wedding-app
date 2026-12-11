@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
-import { Alert, Box, Button, Group, Menu, Modal, Progress, SegmentedControl, Select, SimpleGrid, Stack, Text, Textarea, TextInput, Title } from '@mantine/core';
+import { Link, useSearchParams } from 'react-router-dom';
+import { Alert, Box, Button, Group, Menu, Modal, Progress, SegmentedControl, Select, SimpleGrid, Stack, Switch, Text, Textarea, TextInput, Title } from '@mantine/core';
 import { notifications } from '@mantine/notifications';
 import { WEDDING_DAY } from '../lib/rsvp';
 import { supabase } from '../lib/supabase';
@@ -41,6 +41,7 @@ type StageFilter = 'all' | 'to_send' | 'remind' | 'waiting' | 'replied';
 
 const SENDER_KEY = 'pwp.invites.sender';
 const LANG_KEY = 'pwp.invites.lang';
+const ROMAN_KEY = 'pwp.invites.roman'; // Hindi wording typed in Roman letters (Hinglish)
 
 function readLocal(key: string) {
   try {
@@ -277,6 +278,9 @@ export function InviteTracker({
   return (
     <Stack gap="md">
       <SegmentedControl size="md" fullWidth value={owner} onChange={(v) => setOwner(v as OwnerFilter)} data={ownerData} aria-label="Whose households" />
+      <Group justify="flex-end">
+        <Button component={Link} to={`/guests/cards?owner=${owner}`} variant="light" size="sm">Print cards with QR</Button>
+      </Group>
 
       <div className="ruled-cols">
         {shownOwners.map((o) => {
@@ -509,7 +513,8 @@ function SendModal({
   const [phone, setPhone] = useState<string | null>(phones[0]?.value ?? null);
   const [making, setMaking] = useState(false);
   const link = code && siteUrl ? inviteLink(code, siteUrl) : null;
-  const make = (l: Lang, lk: string | null) => inviteMessage({ lang: l, kind, name: guest.name, days: track.days.map((d) => d.date), link: lk, sender, weddingOnly: track.kind === 'wedding' });
+  const [roman, setRomanState] = useState(() => readLocal(ROMAN_KEY) === '1');
+  const make = (l: Lang, lk: string | null, r = roman) => inviteMessage({ lang: l === 'hi' && r ? 'hinglish' : l, kind, name: guest.name, days: track.days.map((d) => d.date), link: lk, sender, weddingOnly: track.kind === 'wedding' });
   const [text, setText] = useState(() => make(lang, link));
   const setLang = (l: Lang) => {
     writeLocal(LANG_KEY, l);
@@ -548,6 +553,19 @@ function SendModal({
             { value: 'hi', label: 'हिंदी' },
           ]}
         />
+        {lang === 'hi' && (
+          <Switch
+            size="md"
+            label="Write it in Roman letters (Hinglish)"
+            checked={roman}
+            onChange={(e) => {
+              const r = e.currentTarget.checked;
+              writeLocal(ROMAN_KEY, r ? '1' : '0');
+              setRomanState(r);
+              setText(make(lang, link, r));
+            }}
+          />
+        )}
         {phones.length > 1 && (
           <Select
             size="md"

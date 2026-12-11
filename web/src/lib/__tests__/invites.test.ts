@@ -4,6 +4,7 @@ import {
   defaultOwner,
   greetingName,
   inviteMessage,
+  REPLY_BY,
   ownerForProfile,
   trackHousehold,
   whatsappSendUrl,
@@ -76,9 +77,9 @@ describe('inviteMessage', () => {
   });
 
   it('words a reminder differently and still works without a link', () => {
-    const r = inviteMessage({ ...base, lang: 'en', kind: 'reminder', days: [DAY1], link: null });
+    const r = inviteMessage({ ...base, lang: 'en', kind: 'reminder', days: [DAY1], link: null, now: NOW });
     expect(r).toContain('gentle reminder');
-    expect(r).toContain('Please let us know who is coming.');
+    expect(r).toContain('Please let us know who is coming by Sunday 31 Jan.');
     expect(r).not.toContain('http');
   });
 
@@ -91,7 +92,32 @@ describe('inviteMessage', () => {
   });
 
   it('never contains a time', () => {
-    for (const lang of ['en', 'hi'] as const) expect(inviteMessage({ ...base, lang, kind: 'invite', days: [DAY1, DAY2] })).not.toMatch(/\d\s?(am|pm)|बजे/i);
+    for (const lang of ['en', 'hi', 'hinglish'] as const) expect(inviteMessage({ ...base, lang, kind: 'invite', days: [DAY1, DAY2] })).not.toMatch(/\d\s?(am|pm)|बजे/i);
+  });
+
+  it('asks for a reply by REPLY_BY until that day is over, in every wording', () => {
+    const before = new Date('2027-01-31T23:00:00+05:30');
+    const after = new Date('2027-02-01T09:00:00+05:30');
+    expect(REPLY_BY).toBe('2027-01-31');
+    expect(inviteMessage({ ...base, lang: 'en', kind: 'invite', days: [DAY2], now: before })).toContain('who is coming by Sunday 31 Jan, here:');
+    expect(inviteMessage({ ...base, lang: 'hi', kind: 'reminder', days: [DAY2], now: before })).toContain('कृपया रविवार 31 जनवरी तक बताएं');
+    expect(inviteMessage({ ...base, lang: 'hinglish', kind: 'invite', days: [DAY2], now: before })).toContain('Kripya Sunday 31 Jan tak');
+    for (const lang of ['en', 'hi', 'hinglish'] as const) {
+      const late = inviteMessage({ ...base, lang, kind: 'reminder', days: [DAY2], now: after });
+      expect(late).not.toMatch(/31 (Jan|जनवरी)/);
+      expect(late).toContain(base.link);
+    }
+  });
+
+  it('writes Hinglish in Roman letters with the English weekdays', () => {
+    const h = inviteMessage({ ...base, lang: 'hinglish', kind: 'invite', days: [DAY1, DAY2], sender: 'papa' });
+    expect(h).toContain('Pranjal aur Paridhi ki shaadi mein aap sapariwar saadar aamantrit hain.');
+    expect(h).toContain('Sunday 14 Feb and Monday 15 Feb 2027');
+    expect(h).toContain('— Dinesh Chandra Gupta & family');
+    expect(h).not.toMatch(/[\u0900-\u097F]/);
+    const w = inviteMessage({ ...base, lang: 'hinglish', kind: 'reminder', days: [DAY2], weddingOnly: true });
+    expect(w).toContain('(shaam ko Baraat se)');
+    expect(w).toContain('jawab abhi tak nahi mila');
   });
 });
 
