@@ -2,6 +2,17 @@
 
 Every version of the planner, newest first. This file is generated from `web/src/data/releases.json`; edit that file and run `npm run changelog`. The same list shows in the app under Activity, What's new.
 
+## 1.40 - 2026-12-14: The budget as a spreadsheet
+
+**New**
+
+- In edit mode, on Together, double-click a cell to change it: due date, who it is paid to, area, quantity, rate, amount, Paridhi's share, estimate or note. An amount worked out as quantity × rate follows those cells, your share follows the amount less Paridhi's, and every total on the page adds up again straight away.
+
+**Improved**
+
+- Budget, Month by month: the payments still to make are now one spreadsheet, with a total row for each month showing what falls due and the funds left after it, and the totals pinned at the bottom. A switch shows quantity, unit, rate and the plus or minus behind each amount.
+- Budget, By area: areas and the tree are now one spreadsheet. Each header adds up its areas and the total adds up the headers, with the contingency buffer listed apart. In edit mode an area's budget (Together) or your budget for a header (Pranjal) can be changed in the grid.
+
 ## 1.39 - 2026-12-11: Pickups, run sheets and food counts
 
 **New**

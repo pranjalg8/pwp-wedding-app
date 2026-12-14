@@ -561,3 +561,17 @@ html { scroll-padding-top: 72px; scroll-padding-bottom: calc(var(--bottom-nav-he
 .feed-stamp-later { color: var(--mantine-color-yellow-7); }
 .feed-stamp-focus { color: var(--mantine-color-blue-6); }
 .feed-stamp-waiting { color: var(--mantine-color-gray-6); }
+
+/* Budget grids (AG Grid) */
+.sheet-grid .ag-row.sheet-subtotal, .sheet-grid .ag-row.sheet-header, .sheet-grid .ag-row.sheet-total { font-weight: 600; background-color: var(--mantine-color-default-hover); }
+.sheet-grid .ag-row.sheet-total { border-top: 2px solid var(--mantine-color-default-border); }
+.sheet-grid .ag-row.sheet-empty { color: var(--mantine-color-dimmed); font-weight: 500; }
+.sheet-grid .ag-row.sheet-label { color: var(--mantine-color-dimmed); font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em; }
+.sheet-grid .ag-row.sheet-line { color: var(--mantine-color-dimmed); }
+.sheet-grid .ag-floating-bottom .ag-row { font-weight: 700; }
+.sheet-grid .sheet-late { color: var(--mantine-color-red-text); font-weight: 600; }
+.sheet-grid .sheet-short { color: var(--mantine-color-red-text); }
+.sheet-grid .sheet-inflow { color: var(--mantine-color-teal-text); }
+.sheet-grid .sheet-estimate { color: var(--mantine-color-orange-text); }
+.sheet-grid .sheet-muted, .sheet-grid .sheet-note { color: var(--mantine-color-dimmed); }
+.sheet-grid .sheet-formula { font-style: italic; }

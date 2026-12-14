@@ -86,5 +86,25 @@ export function useBudgetPlan() {
 
   useRealtime(['payment_schedule', 'budget_settings', 'budget_areas', 'payments', 'planning_items', 'vendors', 'paridhi_settlements'], reload, { immediate: true });
 
-  return { ...data, loaded, loadError, reload };
+  // An edit made in a grid shows at once, so every total on the page recomputes before the save comes back; the
+  // reload after the save (or the live update) then replaces it with what the database holds.
+  const patchLocal = useCallback((change: { line?: { id: string; patch: Partial<Scheduled> }; area?: { topic_id: string; allocation: number | null }; settings?: Partial<BudgetSettings> }) => {
+    setData((d) => {
+      let next = d;
+      if (change.line) {
+        const { id, patch } = change.line;
+        next = { ...next, schedule: next.schedule.map((r) => (r.id === id ? { ...r, ...patch } : r)) };
+      }
+      if (change.area) {
+        const { topic_id, allocation } = change.area;
+        const rest = next.areas.filter((a) => a.topic_id !== topic_id);
+        const had = next.areas.find((a) => a.topic_id === topic_id);
+        next = { ...next, areas: allocation === null ? rest : [...rest, { id: had?.id ?? `local-${topic_id}`, topic_id, allocation }] };
+      }
+      if (change.settings && next.settings) next = { ...next, settings: { ...next.settings, ...change.settings } };
+      return next;
+    });
+  }, []);
+
+  return { ...data, loaded, loadError, reload, patchLocal };
 }

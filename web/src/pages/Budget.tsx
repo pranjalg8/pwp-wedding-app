@@ -20,9 +20,10 @@ import { ItemEditor } from '../components/ItemEditor';
 import { Section } from '../components/Section';
 import { BudgetSummary } from '../components/BudgetSummary';
 import { ParidhiShare } from '../components/ParidhiShare';
-import { MonthPlan } from '../components/MonthPlan';
-import { AreaBudget } from '../components/AreaBudget';
-import { BudgetTree } from '../components/BudgetTree';
+import { PaymentsGrid } from '../components/PaymentsGrid';
+import { AreasGrid } from '../components/AreasGrid';
+import { buildTree } from '../lib/budgetTree';
+import type { HEADER_FIELD, LinePatch } from '../lib/budgetGrid';
 import { AreaBudgetEditor, ScheduleEditor, SettingsEditor } from '../components/BudgetEditors';
 import { useBudgetPlan } from '../hooks/useBudgetPlan';
 import { usePlanFacts } from '../hooks/usePlanFacts';
@@ -132,7 +133,7 @@ function AmountsTable() {
 export function Budget() {
   const { isUnlocked } = useEditMode();
   const { dates } = usePlanFacts();
-  const { schedule, outside, vendors, settings, areas, paid, items, topics, settlements, loadError, reload } = useBudgetPlan();
+  const { schedule, outside, vendors, settings, areas, paid, items, topics, settlements, loadError, reload, patchLocal } = useBudgetPlan();
   const planCounts = usePlanCounts();
   const { sites: staySites, nights: stayNights } = useStay();
   const { flags: storedFlags } = useBudgetFlags();
@@ -144,7 +145,6 @@ export function Budget() {
   const [markPaid, setMarkPaid] = useState<Scheduled | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [areasOpen, setAreasOpen] = useState(false);
-  const [areaView, setAreaView] = useState<'areas' | 'tree'>('areas');
 
   const throughMonth = dates.wedding.start.toLocaleDateString('en-CA').slice(0, 7);
   const [side, setSide] = useState<Side>('both');
@@ -224,6 +224,36 @@ export function Budget() {
   const scopedTopics = useMemo(() => (scope === 'all' ? topics : topics.filter((t) => (t.budget_group ?? 'wedding') === scope)), [topics, scope]);
   const areaRows = useMemo(() => buildAreas({ topics: scopedTopics, items, paid, pending: schedule, areas, side }), [scopedTopics, items, paid, schedule, areas, side]);
   const notScheduled = sum(areaRows.map((r) => r.notScheduled));
+  // The areas grid rolls payments up the same way the tree did: areas, then headers, with the buffer kept apart.
+  const areaTree = useMemo(
+    () => buildTree({ topics: scopedTopics, paid: filterScope(paid, topics, scope), pending: filterScope(schedule, topics, scope), side, budgets: treeBudgets }),
+    [scopedTopics, paid, schedule, topics, scope, side, treeBudgets],
+  );
+  const collect = useMemo(() => (side === 'pranjal' ? toCollect(scope === 'all' ? schedule : filterScope(schedule, topics, scope), 'pranjal') : 0), [schedule, topics, scope, side]);
+
+  // A cell changed in a grid: show it at once, save it, and reload either way so the page matches the database.
+  // The database checks edit-mode sign-in and keeps the audit trail, as for the editors.
+  async function saveLine(id: string, patch: LinePatch) {
+    patchLocal({ line: { id, patch } });
+    const { error } = await supabase.from('payment_schedule').update(patch).eq('id', id);
+    if (error) notifications.show({ color: 'red', title: 'Could not save', message: error.message });
+    await reload();
+  }
+  async function saveArea(topicId: string, allocation: number | null) {
+    patchLocal({ area: { topic_id: topicId, allocation } });
+    const { error } =
+      allocation === null
+        ? await supabase.from('budget_areas').delete().eq('topic_id', topicId)
+        : await supabase.from('budget_areas').upsert([{ topic_id: topicId, allocation }], { onConflict: 'topic_id' });
+    if (error) notifications.show({ color: 'red', title: 'Could not save', message: error.message });
+    await reload();
+  }
+  async function saveHeader(field: (typeof HEADER_FIELD)[keyof typeof HEADER_FIELD], value: number | null) {
+    patchLocal({ settings: { [field]: value } });
+    const { error } = await supabase.from('budget_settings').update({ [field]: value }).eq('id', 1);
+    if (error) notifications.show({ color: 'red', title: 'Could not save', message: error.message });
+    await reload();
+  }
   // The contingency buffer is kept outside the budget, so Everything does not count it against the budgets.
   const outsideBudget = useMemo(() => {
     if (scope !== 'all') return 0;
@@ -305,17 +335,19 @@ export function Budget() {
 
       <Section title="Month by month" hint="What falls due each month and the funds left after paying it. Overdue payments are counted from today.">
         <PlanCheck changes={lineChanges} isUnlocked={isUnlocked} onSaved={reload} />
-        <MonthPlan
+        <PaymentsGrid
           plan={plan}
           side={side}
           schedule={schedule}
           topics={topics}
           today={today}
+          collect={collect}
           isUnlocked={isUnlocked}
           onAdd={() => setScheduleEditing('new')}
-          onPaid={(p) => setMarkPaid(schedule.find((x) => x.id === (p.sourceId ?? p.id)) ?? p)}
-          onSettle={(p) => void settle(schedule.find((x) => x.id === (p.sourceId ?? p.id)) ?? p)}
-          onEdit={(p) => setScheduleEditing(schedule.find((x) => x.id === (p.sourceId ?? p.id)) ?? p)}
+          onPaid={setMarkPaid}
+          onSettle={(p) => void settle(p)}
+          onEdit={setScheduleEditing}
+          onSave={saveLine}
         />
       </Section>
 
@@ -323,30 +355,17 @@ export function Budget() {
         <SideBySide plans={plans} side={side} onPick={setSide} />
       </Section>
 
-      <Section title="By area" hint="Each area's budget against what is paid and still to pay. The tree rolls every payment up into its area and header.">
-        <Stack gap="sm">
-          <SegmentedControl
-            style={{ alignSelf: 'flex-start' }}
-            value={areaView}
-            onChange={(v) => setAreaView(v as 'areas' | 'tree')}
-            data={[
-              { value: 'areas', label: 'Areas' },
-              { value: 'tree', label: 'Tree' },
-            ]}
-            aria-label="How to show the areas"
-          />
-          {areaView === 'tree' ? (
-            <BudgetTree
-              topics={topics}
-              paid={paid}
-              schedule={schedule}
-              side={side}
-              budgets={treeBudgets}
-            />
-          ) : (
-            <AreaBudget rows={areaRows} onEditBudgets={() => setAreasOpen(true)} />
-          )}
-        </Stack>
+      <Section title="By area" hint="Each area's budget against what is paid and still to pay, rolled up into its header. Open an area to see its payments.">
+        <AreasGrid
+          tree={areaTree}
+          topics={scopedTopics}
+          areas={areaRows}
+          side={side}
+          isUnlocked={isUnlocked}
+          onEditBudgets={() => setAreasOpen(true)}
+          onSaveArea={saveArea}
+          onSaveHeader={saveHeader}
+        />
       </Section>
 
       <Section title="The records" hint="The payments made and every planner item with an amount, for checking the figures above.">
