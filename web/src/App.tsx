@@ -42,6 +42,7 @@ const Functions = lazyPage(() => import('./pages/Functions'), 'Functions');
 const FunctionResults = lazyPage(() => import('./pages/FunctionResults'), 'FunctionResults');
 const Swipe = lazyPage(() => import('./pages/Swipe'), 'Swipe');
 const Guests = lazyPage(() => import('./pages/Guests'), 'Guests');
+const InviteCards = lazyPage(() => import('./pages/InviteCards'), 'InviteCards');
 const WeddingWeek = lazyPage(() => import('./pages/WeddingWeek'), 'WeddingWeek');
 const HoneymoonLayout = lazyPage(() => import('./components/HoneymoonLayout'), 'HoneymoonLayout');
 const HoneymoonItinerary = lazyPage(() => import('./pages/HoneymoonItinerary'), 'HoneymoonItinerary');
@@ -282,6 +283,7 @@ function FamilyApp() {
             <Suspense fallback={pageLoader}>
               <Routes>
                 <Route path="/guests" element={<Guests />} />
+                <Route path="/guests/cards" element={<InviteCards />} />
                 <Route path="*" element={<Navigate to="/guests?tab=invites" replace />} />
               </Routes>
             </Suspense>
@@ -340,6 +342,7 @@ function AuthedApp() {
               <Route path="/knowledge" element={<Knowledge />} />
               <Route path="/functions" element={<Functions />} />
               <Route path="/guests" element={<Guests />} />
+              <Route path="/guests/cards" element={<InviteCards />} />
               <Route path="/week" element={<WeddingWeek />} />
               <Route path="/functions/swipe" element={<Swipe scope="wedding" />} />
               <Route path="/functions/results" element={<FunctionResults />} />

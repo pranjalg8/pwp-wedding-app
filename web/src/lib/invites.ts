@@ -83,8 +83,18 @@ export const SIGN_OFF: Record<Lang, Record<Owner, string>> = {
   hi: { pranjal: 'प्रांजल', papa: 'दिनेश चंद्र गुप्ता एवं परिवार', puru: 'पुरु' },
 };
 
+// The day we ask households to reply by: two weeks before 14 Feb. The invite site shows the same date under its RSVP
+// heading (config.js, replyBy); change both together. Once the day is over the texts stop naming it.
+export const REPLY_BY = '2027-01-31';
+const replyByOpen = (now: Date) => now.getTime() <= new Date(`${REPLY_BY}T23:59:59+05:30`).getTime();
+
+// The message's wording: English, Hindi, or Hinglish (Hindi in Roman letters, the way most family groups type).
+// Hinglish only changes the WhatsApp text; the invite page itself is English or Hindi.
+export type MessageLang = Lang | 'hinglish';
+
 // The WhatsApp text for an invite or a reminder, with the household's personal link when it has one. Only the days
-// the household is invited to are named; no times are given (none are confirmed for guests).
+// the household is invited to are named; no times are given (none are confirmed for guests). Until REPLY_BY has passed
+// the text asks for a reply by that day.
 export function inviteMessage({
   lang,
   kind,
@@ -93,20 +103,24 @@ export function inviteMessage({
   link,
   sender,
   weddingOnly = false,
+  now = new Date(),
 }: {
-  lang: Lang;
+  lang: MessageLang;
   kind: 'invite' | 'reminder';
   name: string;
   days: string[];
   link: string | null;
   sender: Owner;
   weddingOnly?: boolean; // invited to 15 Feb from the Baraat onwards
+  now?: Date;
 }) {
   const greet = greetingName(name);
   const sorted = [...days].sort();
+  const by = replyByOpen(now);
   if (lang === 'hi') {
     const when = (sorted.length ? `${hiJoin(sorted.map(hiDay))} ${yearOf(sorted)}` : '14–15 फ़रवरी 2027') + (weddingOnly ? ' (बारात से)' : '');
-    const ask = link ? `कृपया इस लिंक पर बताएं कि कौन-कौन आ रहा है:\n${link}` : 'कृपया बताएं कि कौन-कौन आ रहा है।';
+    const please = by ? `कृपया ${hiDay(REPLY_BY)} तक बताएं कि कौन-कौन आ रहा है` : 'कृपया बताएं कि कौन-कौन आ रहा है';
+    const ask = link ? `${please}, इस लिंक पर:\n${link}` : `${please}।`;
     const lines =
       kind === 'invite'
         ? [`नमस्ते ${greet} जी 🙏`, `प्रांजल संग परिधि के शुभ विवाह में आप सपरिवार सादर आमंत्रित हैं।`, `${when}, रॉयल पेपर होटल्स एवं रिसॉर्ट्स, काठूवास (जयपुर–दिल्ली एक्सप्रेसवे)।`, ask]
@@ -114,7 +128,18 @@ export function inviteMessage({
     return [...lines, `— ${SIGN_OFF.hi[sender]}`, '#TwoPsInaPod'].join('\n\n');
   }
   const when = (sorted.length ? `${enJoin(sorted.map(enDay))} ${yearOf(sorted)}` : '14–15 Feb 2027') + (weddingOnly ? ' (the wedding, from the Baraat in the evening)' : '');
-  const ask = link ? `Please let us know who is coming, here:\n${link}` : 'Please let us know who is coming.';
+  if (lang === 'hinglish') {
+    const whenH = weddingOnly ? when.replace(' (the wedding, from the Baraat in the evening)', ' (shaam ko Baraat se)') : when;
+    const please = by ? `Kripya ${enDay(REPLY_BY)} tak bata dijiye ki kaun-kaun aa raha hai` : 'Kripya bata dijiye ki kaun-kaun aa raha hai';
+    const ask = link ? `${please}, is link par:\n${link}` : `${please}.`;
+    const lines =
+      kind === 'invite'
+        ? [`Namaste ${greet} ji 🙏`, `Pranjal aur Paridhi ki shaadi mein aap sapariwar saadar aamantrit hain.`, `${whenH}, Royal Pepper Hotels & Resorts, Kathuwas (Jaipur–Delhi Expressway).`, ask]
+        : [`Namaste ${greet} ji 🙏`, `Pranjal aur Paridhi ki shaadi (${whenH}) ke nimantran ka jawab abhi tak nahi mila hai.`, ask];
+    return [...lines, `— ${SIGN_OFF.en[sender]}`, '#TwoPsInaPod'].join('\n\n');
+  }
+  const please = by ? `Please let us know who is coming by ${enDay(REPLY_BY)}` : 'Please let us know who is coming';
+  const ask = link ? `${please}, here:\n${link}` : `${please}.`;
   const lines =
     kind === 'invite'
       ? [`Namaste ${greet} ji 🙏`, `With great joy we invite you and your family to Pranjal & Paridhi's wedding.`, `${when}, Royal Pepper Hotels & Resorts, Kathuwas (Jaipur–Delhi Expressway).`, ask]

@@ -2,6 +2,15 @@
 
 Every version of the planner, newest first. This file is generated from `web/src/data/releases.json`; edit that file and run `npm run changelog`. The same list shows in the app under Activity, What's new.
 
+## 1.42 - 2026-12-15: Reply-by date, Hinglish and printable invite cards
+
+**New**
+
+- Invite and reminder texts ask for a reply by Sunday 31 Jan. After that date the line drops out on its own.
+- Hindi invite texts can be written in Roman letters (Hinglish): a switch appears in the send dialog when the household's language is Hindi. The wording is a draft until the family checks it.
+- Guests, Invites: Print cards with QR opens a page of cards, one per household with only their days and a QR code to their own link, four to an A4 page.
+- Each new RSVP reply queues an alert with the household, who replied and the counts per day. Nothing is emailed until notification sending is switched on.
+
 ## 1.41 - 2026-12-14: Payments made as a spreadsheet
 
 **New**

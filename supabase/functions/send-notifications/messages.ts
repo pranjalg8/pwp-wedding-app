@@ -3,7 +3,7 @@
 
 export type OutboxRow = {
   id: string;
-  kind: 'deck_completed' | 'weekly_nudge' | 'due_reminder' | 'payment_reminder';
+  kind: 'deck_completed' | 'weekly_nudge' | 'due_reminder' | 'payment_reminder' | 'rsvp_reply';
   recipient_profile_id: string;
   payload: Record<string, unknown>;
 };
@@ -14,6 +14,22 @@ export function buildMessage(row: OutboxRow, appUrl: string): { subject: string;
   const p = row.payload;
   const label = String(p.deck_label ?? 'a deck');
   const homeUrl = `${appUrl.replace(/\/$/, '')}/#/`;
+  if (row.kind === 'rsvp_reply') {
+    const household = String(p.household ?? 'A household');
+    const days = Array.isArray(p.days) ? (p.days as { date?: string; answer?: string; people?: number }[]) : [];
+    const MONTH = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    const day = (iso: string) => {
+      const [, m, d] = iso.split('-').map(Number);
+      return m && d ? `${d} ${MONTH[m - 1]}` : iso;
+    };
+    const coming = days.reduce((n, d) => n + (d.answer === 'yes' ? Number(d.people ?? 0) : 0), 0);
+    const line = (d: { date?: string; answer?: string; people?: number }) =>
+      `${day(String(d.date ?? ''))}: ${d.answer === 'yes' ? `coming, ${Number(d.people ?? 0)}` : d.answer === 'maybe' ? 'not sure yet' : d.answer === 'no' ? 'not coming' : 'no answer'}`;
+    const subject = ascii(`RSVP from ${household}: ${coming ? `${coming} coming` : 'not coming'}`).slice(0, 100) || 'New RSVP';
+    const room = p.needs_room === true ? ' They asked for a room.' : '';
+    const message = `${household} replied${p.responder ? ` (sent by ${String(p.responder)})` : ''}. ${days.map(line).join('; ')}.${room} Review it in Guests, Replies: ${appUrl.replace(/\/$/, '')}/#/guests`;
+    return { subject, message: message.slice(0, 2000) };
+  }
   if (row.kind === 'payment_reminder') {
     const payee = String(p.payee ?? 'A payment');
     const days = Number(p.days_left ?? 0);
