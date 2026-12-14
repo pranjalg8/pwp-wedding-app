@@ -15,6 +15,7 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { fingerprint, reviewBudget, type Flag, type PaymentRow, type ScheduleRow } from './checks.ts';
 import { buildPrompt, parseQuestions, type QuestionItem } from './llm.ts';
+import { generationConfig, pickModel } from '../_shared/gemini.ts';
 
 const CORS = {
   'Access-Control-Allow-Origin': '*',
@@ -156,14 +157,14 @@ Deno.serve(async (req) => {
       questionItems.push({ code: f.code, label: f.label, message: f.message, row: row ? { ...row } : null, chat });
     }
     const { system, user } = buildPrompt(questionItems, today);
-    const model = Deno.env.get('GEMINI_MODEL') ?? 'gemini-2.5-flash';
+    const model = pickModel(Deno.env.get('GEMINI_MODEL'));
     const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
       body: JSON.stringify({
         systemInstruction: { parts: [{ text: system }] },
         contents: [{ role: 'user', parts: [{ text: user }] }],
-        generationConfig: { temperature: 0.2, maxOutputTokens: 4000, responseMimeType: 'application/json', thinkingConfig: { thinkingBudget: 0 } },
+        generationConfig: generationConfig(model, { thinking: 'off', maxOutputTokens: 4000, temperature: 0.2, extra: { responseMimeType: 'application/json' } }),
       }),
     });
     if (!res.ok) {

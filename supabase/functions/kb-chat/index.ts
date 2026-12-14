@@ -7,8 +7,9 @@
 //  * The whole knowledge base is small, so it is sent as context on every question; there is no retrieval step to
 //    get wrong. Only the caller's question and the last few turns go with it. Nothing is stored.
 //
-// Secrets: GEMINI_API_KEY (required for AI answers), GEMINI_MODEL (optional, default gemini-2.5-flash).
+// Secrets: GEMINI_API_KEY (required for AI answers), GEMINI_MODEL (optional, default in _shared/gemini.ts).
 import { createClient } from 'npm:@supabase/supabase-js@2';
+import { generationConfig, pickModel } from '../_shared/gemini.ts';
 import { TOOLS, snapshot, validateCall, type ExistingPayment, type Proposal } from './propose.ts';
 
 const CORS = {
@@ -97,7 +98,7 @@ Deno.serve(async (req) => {
     supabase.from('guests').select('persons, rooms_inside, rooms_outside').limit(5000),
   ]);
   const planner = snapshot({ today: isoToday, tasks: tasks.data ?? [], payments: pay.data ?? [], rsvps: rsvps.data ?? [], guests: guests.data ?? [] });
-  const model = Deno.env.get('GEMINI_MODEL') ?? 'gemini-2.5-flash';
+  const model = pickModel(Deno.env.get('GEMINI_MODEL'));
   const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
@@ -109,7 +110,7 @@ Deno.serve(async (req) => {
       })),
       tools: TOOLS,
       toolConfig: { functionCallingConfig: { mode: 'AUTO' } },
-      generationConfig: { temperature: 0.2, maxOutputTokens: 800, thinkingConfig: { thinkingBudget: 0 } },
+      generationConfig: generationConfig(model, { thinking: 'off', maxOutputTokens: 800, temperature: 0.2 }),
     }),
   });
 
@@ -119,8 +120,9 @@ Deno.serve(async (req) => {
     return json({ error: 'ai_unavailable' }, 502);
   }
   const out = await res.json();
-  const parts: { text?: string; functionCall?: { name: string; args?: unknown } }[] = out?.candidates?.[0]?.content?.parts ?? [];
-  let answer = parts.map((p) => p.text ?? '').join('').trim();
+  // Gemini 3 may return thought-summary parts (marked thought: true); they are not part of the answer.
+  const parts: { text?: string; thought?: boolean; functionCall?: { name: string; args?: unknown } }[] = out?.candidates?.[0]?.content?.parts ?? [];
+  let answer = parts.filter((p) => !p.thought).map((p) => p.text ?? '').join('').trim();
   const calls = parts.filter((p) => p.functionCall).map((p) => p.functionCall!).slice(0, 3);
 
   // Proposals become PENDING suggestions only (the service role is needed because users cannot insert them).
