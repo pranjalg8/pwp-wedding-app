@@ -2,6 +2,12 @@
 
 Every version of the planner, newest first. This file is generated from `web/src/data/releases.json`; edit that file and run `npm run changelog`. The same list shows in the app under Activity, What's new.
 
+## 1.43 - 2026-12-15: Ask works with Gemini 3
+
+**Fixed**
+
+- Ask, the nightly budget review and document reading send Gemini 3's thinking setting, so a Gemini 3 model no longer refuses the request. The default model is now gemini-3.5-flash-lite.
+
 ## 1.42 - 2026-12-15: Reply-by date, Hinglish and printable invite cards
 
 **New**

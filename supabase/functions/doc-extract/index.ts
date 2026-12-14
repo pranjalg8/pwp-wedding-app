@@ -8,10 +8,11 @@
 //  * Bank details, UPI ids, phone numbers etc. are told to the model to leave out and are scrubbed again here.
 //  * The file is sent to Gemini (free tier may use prompts to improve Google products); the app asks before each upload.
 //
-// Secrets: GEMINI_API_KEY (required), GEMINI_MODEL (optional, default gemini-2.5-flash).
+// Secrets: GEMINI_API_KEY (required), GEMINI_MODEL (optional, default in _shared/gemini.ts).
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { encodeBase64 } from 'jsr:@std/encoding@1/base64';
 import { RESPONSE_SCHEMA, systemPrompt, toProposals, type ExistingPayment } from './extract.ts';
+import { generationConfig, pickModel } from '../_shared/gemini.ts';
 
 const CORS = {
   'Access-Control-Allow-Origin': '*',
@@ -81,20 +82,19 @@ Deno.serve(async (req) => {
   ];
 
   const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
-  const model = Deno.env.get('GEMINI_MODEL') ?? 'gemini-2.5-flash';
+  const model = pickModel(Deno.env.get('GEMINI_MODEL'));
   const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
     body: JSON.stringify({
       systemInstruction: { parts: [{ text: systemPrompt(today, existing) }] },
       contents: [{ role: 'user', parts: [{ inlineData: { mimeType: doc.mime_type, data: encodeBase64(bytes) } }, { text: 'Read this document and return the JSON.' }] }],
-      generationConfig: {
-        temperature: 0,
+      generationConfig: generationConfig(model, {
+        thinking: 'some',
         maxOutputTokens: 8192,
-        responseMimeType: 'application/json',
-        responseSchema: RESPONSE_SCHEMA,
-        thinkingConfig: { thinkingBudget: 1024 },
-      },
+        temperature: 0,
+        extra: { responseMimeType: 'application/json', responseSchema: RESPONSE_SCHEMA },
+      }),
     }),
   });
   if (res.status === 429) return json({ error: 'rate_limited' }, 429);
