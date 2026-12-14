@@ -44,6 +44,8 @@ export default defineConfig({
           groups: [
             { name: 'vendor-react', test: inNodeModules('react|react-dom|scheduler|react-router|react-router-dom|cookie|set-cookie-parser'), priority: 30 },
             { name: 'vendor-supabase', test: inNodeModules('@supabase'), priority: 10 },
+            // The spreadsheet grids on the Budget page. Only that page loads it.
+            { name: 'vendor-aggrid', test: inNodeModules('ag-grid-community|ag-grid-react'), priority: 20 },
           ],
         },
       },
