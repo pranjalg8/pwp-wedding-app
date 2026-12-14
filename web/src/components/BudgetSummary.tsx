@@ -79,6 +79,8 @@ export function BudgetSummary({
             {plan.leftAfterAll !== null && (
               <Text size="sm" c="dimmed">
                 {(settings?.monthly_addition ?? 0) > 0 ? `Funds plus ${formatInr(settings?.monthly_addition ?? 0)} a month, less all still to pay` : 'Funds less everything still to pay'}
+                {side === 'both' && ", Paridhi's share included. Nothing she pays you back is counted."}
+                {side === 'pranjal' && ". You pay her share to vendors too, so it counts until she pays you back."}
               </Text>
             )}
           </div>

@@ -335,3 +335,36 @@ export function buildAreas(opts: { topics: TopicRef[]; items: ItemMoney[]; paid:
 }
 
 export const hasMoney = (a: AreaRow) => a.allocation !== null || a.paid > 0 || a.pending > 0 || a.notScheduled > 0 || a.openCount > 0;
+
+// Paridhi's share as Pranjal sees it when he pays every vendor and collects her share from her.
+// The app keeps no record of her paying him back, so "owed" here is the most she could owe, before any settlement.
+export type ParidhiShareSummary = {
+  paidShare: number; // her share of payments already made, all dates
+  paidShareSinceFunds: number; // the part of that paid after the funds date, so already taken off his funds
+  paidShareBeforeFunds: number; // paid on or before the funds date; his funds figure may or may not include her repaying it
+  pendingShare: number; // her share of payments still to make
+  totalShare: number;
+  gapBeforeSettling: number | null; // his "left after paying everything", counting nothing from her
+  gapIfPendingSettled: number | null; // ...if she pays him her share of everything still to pay
+  gapIfAllSinceFundsSettled: number | null; // ...and also her share of what he paid since the funds date
+};
+
+export function paridhiShareSummary(opts: { schedule: Scheduled[]; paid: PaidRow[]; fundsAsOf: string | null; leftAfterAll: number | null }): ParidhiShareSummary {
+  const r2 = (v: number) => Math.round(v * 100) / 100;
+  const share = (p: { amount: number; paridhi_amount: number }) => shareOf(p.amount, p.paridhi_amount, 'paridhi');
+  const asOf = opts.fundsAsOf;
+  const paidShare = r2(sum(opts.paid.map(share)));
+  const paidShareSinceFunds = r2(sum(opts.paid.filter((p) => asOf !== null && p.paid_on > asOf).map(share)));
+  const pendingShare = r2(sum(opts.schedule.filter((s) => s.status === 'pending').map(share)));
+  const g = opts.leftAfterAll;
+  return {
+    paidShare,
+    paidShareSinceFunds,
+    paidShareBeforeFunds: r2(paidShare - paidShareSinceFunds),
+    pendingShare,
+    totalShare: r2(paidShare + pendingShare),
+    gapBeforeSettling: g,
+    gapIfPendingSettled: g === null ? null : r2(g + pendingShare),
+    gapIfAllSinceFundsSettled: g === null ? null : r2(g + pendingShare + paidShareSinceFunds),
+  };
+}

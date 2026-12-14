@@ -19,6 +19,7 @@ import { PaymentEditor } from '../components/PaymentEditor';
 import { ItemEditor } from '../components/ItemEditor';
 import { Section } from '../components/Section';
 import { BudgetSummary } from '../components/BudgetSummary';
+import { ParidhiShare } from '../components/ParidhiShare';
 import { MonthPlan } from '../components/MonthPlan';
 import { AreaBudget } from '../components/AreaBudget';
 import { BudgetTree } from '../components/BudgetTree';
@@ -27,7 +28,7 @@ import { useBudgetPlan } from '../hooks/useBudgetPlan';
 import { usePlanFacts } from '../hooks/usePlanFacts';
 import { useEditMode } from '../hooks/useEditMode';
 import { SideBySide } from '../components/SideBySide';
-import { afterPartPayment, SCOPE_LABEL, SIDE_LABEL, buildAreas, buildPlan, filterScope, forSide, scheduleForSide, settingsForSide, sum, toCollect, withFullFunds, type Plan, type Scheduled, type Scope, type Side } from '../lib/budgetPlan';
+import { afterPartPayment, paridhiShareSummary, SCOPE_LABEL, SIDE_LABEL, buildAreas, buildPlan, filterScope, forSide, scheduleForSide, settingsForSide, sum, toCollect, withFullFunds, type Plan, type Scheduled, type Scope, type Side } from '../lib/budgetPlan';
 import { KIND_LABEL, STATUS_COLOR, STATUS_LABEL, formatAsOf, formatInr } from '../lib/topicMeta';
 import { Dot } from '../components/Dot';
 import { EmptyState } from '../components/EmptyState';
@@ -168,6 +169,11 @@ export function Budget() {
     return { both: make('both'), pranjal: make('pranjal'), paridhi: make('paridhi') } as Record<Side, Plan>;
   }, [schedule, paid, settings, topics, scope, today, throughMonth]);
   const plan = plans[side];
+  // Paridhi's share for his cash gap. Always counted across everything, because the money is one pool.
+  const herShare = useMemo(
+    () => paridhiShareSummary({ schedule, paid, fundsAsOf: settings?.funds_as_of ?? null, leftAfterAll: plans.pranjal.leftAfterAll }),
+    [schedule, paid, settings, plans],
+  );
   // What the review reads: everything in the database, plus the totals this page shows for Everything.
   const reviewInput: ReviewInput = useMemo(() => {
     const st = settingsForSide(settings, 'pranjal');
@@ -289,6 +295,7 @@ export function Budget() {
           </Text>
         )}
         <BudgetSummary side={side} plan={plan} settings={viewSettings} notScheduled={notScheduled} outsideBudget={outsideBudget} today={today} onEditSettings={() => setSettingsOpen(true)} />
+        {side !== 'paridhi' && <ParidhiShare summary={herShare} fundsAsOf={settings?.funds_as_of ?? null} />}
         <BudgetReview input={reviewInput} stored={storedFlags} onFix={(f) => void fix(f)} />
         </Stack>
       </Section>
