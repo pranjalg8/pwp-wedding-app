@@ -46,10 +46,10 @@ describe('repayments in the funds', () => {
   const settings: BudgetSettings = { total_budget: null, funds_available: 100_000, funds_as_of: '2026-11-18', monthly_addition: 0, paridhi_funds_available: null, paridhi_monthly_addition: 0 };
   const base = { pending: [line({ id: 'x', amount: 50_000, due_date: '2026-12-20' })], paid: [pay({ paid_on: '2026-12-01', amount: 30_000 })], settings, today: '2026-12-14', throughMonth: '2026-12' };
 
-  it('adds a repayment after the funds date and ignores one already in the funds figure', () => {
-    const plan = buildPlan({ ...base, cashIn: [{ paid_on: '2026-12-05', amount: 10_000 }, { paid_on: '2026-11-10', amount: 7_000 }] });
-    expect(plan.fundsNow).toBe(80_000);
-    expect(plan.leftAfterAll).toBe(30_000);
+  it('does not add repayments to the funds', () => {
+    const plan = buildPlan(base);
+    expect(plan.fundsNow).toBe(70_000);
+    expect(plan.leftAfterAll).toBe(20_000);
   });
 
   it('is unchanged with no repayments', () => {

@@ -26,7 +26,7 @@ function Row({ label, value, hint, red }: { label: string; value: string; hint?:
   );
 }
 
-function SettlementEditor({ opened, onClose, onSaved, fundsAsOf }: { opened: boolean; onClose: () => void; onSaved: () => void; fundsAsOf: string | null }) {
+function SettlementEditor({ opened, onClose, onSaved }: { opened: boolean; onClose: () => void; onSaved: () => void }) {
   const [paidOn, setPaidOn] = useState(todayIso());
   const [amount, setAmount] = useState<number | string>('');
   const [method, setMethod] = useState('');
@@ -53,7 +53,7 @@ function SettlementEditor({ opened, onClose, onSaved, fundsAsOf }: { opened: boo
       <Stack>
         <TextInput
           label="Paid on"
-          description={fundsAsOf ? `A repayment on or before ${shortDate(fundsAsOf)} is already in your funds figure, so it only lowers what she owes.` : undefined}
+          description="A repayment lowers what she owes. It is not added to your funds."
           type="date"
           value={paidOn}
           onChange={(e) => setPaidOn(e.currentTarget.value)}
@@ -84,13 +84,11 @@ function SettlementEditor({ opened, onClose, onSaved, fundsAsOf }: { opened: boo
 export function ParidhiShare({
   summary,
   settlements,
-  fundsAsOf,
   isUnlocked,
   onSaved,
 }: {
   summary: ParidhiShareSummary;
   settlements: Settlement[];
-  fundsAsOf: string | null;
   isUnlocked: boolean;
   onSaved: () => void;
 }) {
@@ -154,7 +152,7 @@ export function ParidhiShare({
           </Group>
         )}
       </Stack>
-      {isUnlocked && <SettlementEditor opened={adding} onClose={() => setAdding(false)} onSaved={onSaved} fundsAsOf={fundsAsOf} />}
+      {isUnlocked && <SettlementEditor opened={adding} onClose={() => setAdding(false)} onSaved={onSaved} />}
     </Paper>
   );
 }
