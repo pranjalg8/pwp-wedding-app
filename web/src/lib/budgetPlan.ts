@@ -222,8 +222,9 @@ export type Plan = {
 // and the optional monthly addition is added at the start of each month after the as-of month.
 // `collect` (see toCollect) is paid out in the months but is not Pranjal's cost, so it is left out of pendingTotal.
 // `cashPaid` is the ledger as money left the funds, when that differs from the side's own share in `paid`.
-// `cashIn` is money paid back to Pranjal (Paridhi's repayments).
-export function buildPlan(opts: { pending: Scheduled[]; paid: PaidRow[]; settings: BudgetSettings | null; today: string; throughMonth: string; collect?: number; cashPaid?: PaidRow[]; cashIn?: { paid_on: string; amount: number }[] }): Plan {
+// Paridhi's repayments are not added to the funds: Pranjal keeps no separate fund for them (15 Dec 2026). They only
+// lower what she owes (see paridhiShareSummary).
+export function buildPlan(opts: { pending: Scheduled[]; paid: PaidRow[]; settings: BudgetSettings | null; today: string; throughMonth: string; collect?: number; cashPaid?: PaidRow[] }): Plan {
   const { paid, settings, today, throughMonth } = opts;
   const pending = opts.pending.filter((p) => p.status === 'pending').sort((a, b) => a.due_date.localeCompare(b.due_date) || a.payee.localeCompare(b.payee));
   const curKey = monthKey(today);
@@ -236,10 +237,7 @@ export function buildPlan(opts: { pending: Scheduled[]; paid: PaidRow[]; setting
 
   const fundsSet = settings?.funds_available ?? null;
   const asOf = settings?.funds_as_of ?? today;
-  // Money that came in after the funds date (Paridhi paying Pranjal back) adds to the funds; earlier repayments are
-  // already in the funds figure.
-  const cameIn = sum((opts.cashIn ?? []).filter((c) => c.paid_on > asOf).map((c) => c.amount));
-  const fundsNow = fundsSet === null ? null : fundsSet - sum((opts.cashPaid ?? paid).filter((p) => p.paid_on > asOf).map((p) => p.amount)) + cameIn;
+  const fundsNow = fundsSet === null ? null : fundsSet - sum((opts.cashPaid ?? paid).filter((p) => p.paid_on > asOf).map((p) => p.amount));
 
   const months: MonthRow[] = [];
   let cumulative = overdueTotal;

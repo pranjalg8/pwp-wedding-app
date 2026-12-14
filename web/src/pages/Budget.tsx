@@ -157,10 +157,7 @@ export function Budget() {
   const plans = useMemo(() => {
     const make = (sd: Side): Plan => {
       const st = settingsForSide(settings, sd);
-      // Paridhi's repayments are money coming in to Pranjal. Together counts them too while her own funds are not set,
-      // since then her money is not in the pool any other way.
-      const cashIn = sd === 'pranjal' || (sd === 'both' && !settings?.paridhi_funds_available) ? settlements : undefined;
-      const all = buildPlan({ pending: scheduleForSide(schedule, sd), paid: forSide(paid, sd), collect: toCollect(schedule, sd), cashPaid: sd === 'pranjal' ? paid : undefined, cashIn, settings: st, today, throughMonth });
+      const all = buildPlan({ pending: scheduleForSide(schedule, sd), paid: forSide(paid, sd), collect: toCollect(schedule, sd), cashPaid: sd === 'pranjal' ? paid : undefined, settings: st, today, throughMonth });
       if (scope === 'all') return all;
       const scoped = buildPlan({
         pending: scheduleForSide(filterScope(schedule, topics, scope), sd),
@@ -173,7 +170,7 @@ export function Budget() {
       return withFullFunds(scoped, all);
     };
     return { both: make('both'), pranjal: make('pranjal'), paridhi: make('paridhi') } as Record<Side, Plan>;
-  }, [schedule, paid, settlements, settings, topics, scope, today, throughMonth]);
+  }, [schedule, paid, settings, topics, scope, today, throughMonth]);
   const plan = plans[side];
   // Paridhi's share for his cash gap. Always counted across everything, because the money is one pool.
   const herShare = useMemo(
@@ -338,7 +335,7 @@ export function Budget() {
           </Text>
         )}
         <BudgetSummary side={side} plan={plan} settings={viewSettings} notScheduled={notScheduled} outsideBudget={outsideBudget} today={today} onEditSettings={() => setSettingsOpen(true)} />
-        {side !== 'paridhi' && <ParidhiShare summary={herShare} settlements={settlements} fundsAsOf={settings?.funds_as_of ?? null} isUnlocked={isUnlocked} onSaved={reload} />}
+        {side !== 'paridhi' && <ParidhiShare summary={herShare} settlements={settlements} isUnlocked={isUnlocked} onSaved={reload} />}
         <BudgetReview input={reviewInput} stored={storedFlags} onFix={(f) => void fix(f)} />
         </Stack>
       </Section>
