@@ -66,47 +66,45 @@ describe('checkReply', () => {
   });
 });
 
-describe('checkReply with the room question (Pranjal\'s friends)', () => {
+describe('checkReply room nights (Pranjal\'s friends and 15 Feb whole-day guests)', () => {
   const both = { '2027-02-14': { answer: 'yes', people: 2 }, '2027-02-15': { answer: 'yes', people: 2 } };
-  const ask = (over: Record<string, unknown>, days = DAYS) => checkReply(form({ days: both, ...over }), days, { askRoom: true });
+  const ask = (over: Record<string, unknown>, days = DAYS, nights?: string[]) =>
+    checkReply(form({ days: both, ...over }), days, { askRoom: true, nights });
 
-  it('turns the nights into arriving and leaving days', () => {
-    const out = ask({ room: { need: 'yes', nights: ['2027-02-15', '2027-02-14'] } });
-    expect(out).toMatchObject({ reply: { needs_room: true, room_share: null, arrive_on: '2027-02-14', leave_on: '2027-02-16' } });
-    expect(ask({ room: { need: 'yes', nights: ['2027-02-15'] } })).toMatchObject({ reply: { arrive_on: '2027-02-15', leave_on: '2027-02-16' } });
+  it('keeps a room for both nights when they come on both days, without asking', () => {
+    expect(ask({})).toMatchObject({ reply: { needs_room: true, room_share: null, arrive_on: '2027-02-14', leave_on: '2027-02-16' } });
   });
 
-  it('records heading home, and ignores the old date pickers for these households', () => {
-    const out = ask({ room: { need: 'no' }, arrive_on: '2027-02-14', leave_on: '2027-02-16' });
-    expect(out).toMatchObject({ reply: { needs_room: false, room_share: null, arrive_on: null, leave_on: null } });
+  it('ignores whatever an older form sends: picked nights, heading home, or dates', () => {
+    const want = { reply: { needs_room: true, arrive_on: '2027-02-14', leave_on: '2027-02-16' } };
+    expect(ask({ room: { need: 'yes', nights: ['2027-02-15'] } })).toMatchObject(want);
+    expect(ask({ room: { need: 'no' } })).toMatchObject(want);
+    expect(ask({ arrive_on: '2027-02-12', leave_on: '2027-02-17' })).toMatchObject(want);
   });
 
-  it('falls back to the dates when the form has no room question (an older copy of the site)', () => {
-    expect(ask({ arrive_on: '2027-02-14', leave_on: '2027-02-16' })).toMatchObject({ reply: { needs_room: null, arrive_on: '2027-02-14', leave_on: '2027-02-16' } });
+  it('gives only the nights of the days they said yes to', () => {
+    const d14 = { '2027-02-14': { answer: 'yes', people: 2 }, '2027-02-15': { answer: 'no', people: 0 } };
+    expect(ask({ days: d14 })).toMatchObject({ reply: { needs_room: true, arrive_on: '2027-02-14', leave_on: '2027-02-15' } });
+    const d15 = { '2027-02-14': { answer: 'no', people: 0 }, '2027-02-15': { answer: 'yes', people: 2 } };
+    expect(ask({ days: d15 })).toMatchObject({ reply: { needs_room: true, arrive_on: '2027-02-15', leave_on: '2027-02-16' } });
   });
 
-  it('insists on an answer and at least one night', () => {
-    expect(ask({ room: {} })).toHaveProperty('error');
-    expect(ask({ room: null })).toHaveProperty('error');
-    expect(ask({ room: { need: 'maybe' } })).toHaveProperty('error');
-    expect(ask({ room: { need: 'yes', nights: [] } })).toHaveProperty('error');
+  it('keeps no night for "not sure" until it becomes a yes', () => {
+    const unsure = { '2027-02-14': { answer: 'maybe', people: 2 }, '2027-02-15': { answer: 'maybe', people: 2 } };
+    expect(ask({ days: unsure })).toMatchObject({ reply: { needs_room: false, arrive_on: null, leave_on: null } });
   });
 
-  it('keeps only nights on days they are coming, in a row', () => {
+  it('gives a 15 Feb whole-day guest only the night of 15 Feb', () => {
     const office = { '2027-02-15': { answer: 'yes', people: 1 } };
-    expect(ask({ days: office, room: { need: 'yes', nights: ['2027-02-14'] } }, ['2027-02-15'])).toHaveProperty('error');
-    const gap = checkReply(form({ days: both, room: { need: 'yes', nights: ['2027-02-14', '2027-02-16'] } }), DAYS, { askRoom: true });
-    expect(gap).toMatchObject({ reply: { arrive_on: '2027-02-14', leave_on: '2027-02-15' } }); // 16 Feb is not a coming day
+    expect(ask({ days: office }, ['2027-02-15'], ['2027-02-15'])).toMatchObject({ reply: { needs_room: true, arrive_on: '2027-02-15', leave_on: '2027-02-16' } });
   });
 
-  it('asks about sharing only when someone comes alone', () => {
-    const alone = { '2027-02-14': { answer: 'yes', people: 1 }, '2027-02-15': { answer: 'maybe', people: 1 } };
-    expect(ask({ days: alone, room: { need: 'yes', nights: ['2027-02-14'], share: true } })).toMatchObject({ reply: { room_share: true } });
-    expect(ask({ days: alone, room: { need: 'yes', nights: ['2027-02-14'] } })).toMatchObject({ reply: { room_share: false } });
-    expect(ask({ room: { need: 'yes', nights: ['2027-02-14'], share: true } })).toMatchObject({ reply: { room_share: null } });
+  it('no longer reads a share-a-room answer', () => {
+    const alone = { '2027-02-14': { answer: 'yes', people: 1 }, '2027-02-15': { answer: 'yes', people: 1 } };
+    expect(ask({ days: alone, room: { share: true } })).toMatchObject({ reply: { needs_room: true, room_share: null } });
   });
 
-  it('skips the question when they cannot come at all', () => {
+  it('records nothing when they cannot come at all', () => {
     const none = { '2027-02-14': { answer: 'no', people: 0 }, '2027-02-15': { answer: 'no', people: 0 } };
     expect(ask({ days: none })).toMatchObject({ reply: { needs_room: null, arrive_on: null, leave_on: null } });
   });
