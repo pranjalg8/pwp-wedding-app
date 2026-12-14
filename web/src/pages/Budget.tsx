@@ -19,6 +19,7 @@ import { PaymentEditor } from '../components/PaymentEditor';
 import { ItemEditor } from '../components/ItemEditor';
 import { Section } from '../components/Section';
 import { BudgetSummary } from '../components/BudgetSummary';
+import { ParidhiShare } from '../components/ParidhiShare';
 import { MonthPlan } from '../components/MonthPlan';
 import { AreaBudget } from '../components/AreaBudget';
 import { BudgetTree } from '../components/BudgetTree';
@@ -27,7 +28,7 @@ import { useBudgetPlan } from '../hooks/useBudgetPlan';
 import { usePlanFacts } from '../hooks/usePlanFacts';
 import { useEditMode } from '../hooks/useEditMode';
 import { SideBySide } from '../components/SideBySide';
-import { afterPartPayment, SCOPE_LABEL, SIDE_LABEL, buildAreas, buildPlan, filterScope, forSide, scheduleForSide, settingsForSide, sum, toCollect, withFullFunds, type Plan, type Scheduled, type Scope, type Side } from '../lib/budgetPlan';
+import { afterPartPayment, paridhiShareSummary, SCOPE_LABEL, SIDE_LABEL, buildAreas, buildPlan, filterScope, forSide, scheduleForSide, settingsForSide, sum, toCollect, withFullFunds, type Plan, type Scheduled, type Scope, type Side } from '../lib/budgetPlan';
 import { KIND_LABEL, STATUS_COLOR, STATUS_LABEL, formatAsOf, formatInr } from '../lib/topicMeta';
 import { Dot } from '../components/Dot';
 import { EmptyState } from '../components/EmptyState';
@@ -131,7 +132,7 @@ function AmountsTable() {
 export function Budget() {
   const { isUnlocked } = useEditMode();
   const { dates } = usePlanFacts();
-  const { schedule, outside, vendors, settings, areas, paid, items, topics, loadError, reload } = useBudgetPlan();
+  const { schedule, outside, vendors, settings, areas, paid, items, topics, settlements, loadError, reload } = useBudgetPlan();
   const planCounts = usePlanCounts();
   const { sites: staySites, nights: stayNights } = useStay();
   const { flags: storedFlags } = useBudgetFlags();
@@ -153,7 +154,10 @@ export function Budget() {
   const plans = useMemo(() => {
     const make = (sd: Side): Plan => {
       const st = settingsForSide(settings, sd);
-      const all = buildPlan({ pending: scheduleForSide(schedule, sd), paid: forSide(paid, sd), collect: toCollect(schedule, sd), cashPaid: sd === 'pranjal' ? paid : undefined, settings: st, today, throughMonth });
+      // Paridhi's repayments are money coming in to Pranjal. Together counts them too while her own funds are not set,
+      // since then her money is not in the pool any other way.
+      const cashIn = sd === 'pranjal' || (sd === 'both' && !settings?.paridhi_funds_available) ? settlements : undefined;
+      const all = buildPlan({ pending: scheduleForSide(schedule, sd), paid: forSide(paid, sd), collect: toCollect(schedule, sd), cashPaid: sd === 'pranjal' ? paid : undefined, cashIn, settings: st, today, throughMonth });
       if (scope === 'all') return all;
       const scoped = buildPlan({
         pending: scheduleForSide(filterScope(schedule, topics, scope), sd),
@@ -166,8 +170,13 @@ export function Budget() {
       return withFullFunds(scoped, all);
     };
     return { both: make('both'), pranjal: make('pranjal'), paridhi: make('paridhi') } as Record<Side, Plan>;
-  }, [schedule, paid, settings, topics, scope, today, throughMonth]);
+  }, [schedule, paid, settlements, settings, topics, scope, today, throughMonth]);
   const plan = plans[side];
+  // Paridhi's share for his cash gap. Always counted across everything, because the money is one pool.
+  const herShare = useMemo(
+    () => paridhiShareSummary({ schedule, paid, settlements, leftAfterAll: plans.pranjal.leftAfterAll }),
+    [schedule, paid, settlements, plans],
+  );
   // What the review reads: everything in the database, plus the totals this page shows for Everything.
   const reviewInput: ReviewInput = useMemo(() => {
     const st = settingsForSide(settings, 'pranjal');
@@ -289,6 +298,7 @@ export function Budget() {
           </Text>
         )}
         <BudgetSummary side={side} plan={plan} settings={viewSettings} notScheduled={notScheduled} outsideBudget={outsideBudget} today={today} onEditSettings={() => setSettingsOpen(true)} />
+        {side !== 'paridhi' && <ParidhiShare summary={herShare} settlements={settlements} fundsAsOf={settings?.funds_as_of ?? null} isUnlocked={isUnlocked} onSaved={reload} />}
         <BudgetReview input={reviewInput} stored={storedFlags} onFix={(f) => void fix(f)} />
         </Stack>
       </Section>
