@@ -1,5 +1,28 @@
 [
   {
+    "version": "1.42",
+    "date": "2026-12-15",
+    "title": "Reply-by date, Hinglish and printable invite cards",
+    "items": [
+      {
+        "kind": "new",
+        "text": "Invite and reminder texts ask for a reply by Sunday 31 Jan. After that date the line drops out on its own."
+      },
+      {
+        "kind": "new",
+        "text": "Hindi invite texts can be written in Roman letters (Hinglish): a switch appears in the send dialog when the household's language is Hindi. The wording is a draft until the family checks it."
+      },
+      {
+        "kind": "new",
+        "text": "Guests, Invites: Print cards with QR opens a page of cards, one per household with only their days and a QR code to their own link, four to an A4 page."
+      },
+      {
+        "kind": "new",
+        "text": "Each new RSVP reply queues an alert with the household, who replied and the counts per day. Nothing is emailed until notification sending is switched on."
+      }
+    ]
+  },
+  {
     "version": "1.41",
     "date": "2026-12-14",
     "title": "Payments made as a spreadsheet",
