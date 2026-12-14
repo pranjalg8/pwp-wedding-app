@@ -1,17 +1,62 @@
-// Transport board: who arrives on which day, how many need a lift, and a rough vehicle count. Pure.
+// Transport board: who arrives on which day, how they travel, who collects them, and a rough vehicle count. Pure.
+//
+// needs_lift on guests means "cannot manage stairs" (rooms with a lift). It is shown as a reminder for the driver, but
+// it no longer counts as needing a car: a pickup row with pickup = true does that.
 export type TransportGuest = { id: string; name: string; persons: number; needs_lift: boolean; arrive_on: string | null };
 export type TravelNote = { guest_id: string; travel: string | null };
+export type PickupMode = 'train' | 'flight' | 'bus' | 'car' | 'other';
+export type Pickup = {
+  guest_id: string;
+  pickup: boolean;
+  arrive_at: string | null; // "07:30" or "07:30:00"
+  mode: PickupMode | null;
+  ref: string | null;
+  place: string | null;
+  driver: string | null;
+  vehicle: string | null;
+  notes: string | null;
+  done: boolean;
+};
+
+export const MODE_LABEL: Record<PickupMode, string> = { train: 'Train', flight: 'Flight', bus: 'Bus', car: 'Own car', other: 'Other' };
+
+export type ArrivalHousehold = {
+  id: string;
+  name: string;
+  persons: number;
+  stairs: boolean; // cannot manage stairs
+  needsRide: boolean;
+  travel: string | null;
+  pickup: Pickup | null;
+};
 
 export type ArrivalDay = {
   date: string;
-  households: { id: string; name: string; persons: number; needsLift: boolean; travel: string | null }[];
+  households: ArrivalHousehold[];
   people: number;
-  liftPeople: number;
+  ridePeople: number;
   vehicles: number;
+  unassigned: number; // households needing a ride with no driver yet
 };
 
-export function arrivalsByDay(guests: TransportGuest[], notes: TravelNote[], seatsPerVehicle = 4): { days: ArrivalDay[]; undated: number } {
+// "07:30:00" -> "7:30 am"
+export function timeLabel(t: string | null | undefined) {
+  if (!t) return '';
+  const [h, m] = t.split(':').map(Number);
+  return `${h % 12 === 0 ? 12 : h % 12}:${String(m).padStart(2, '0')} ${h < 12 ? 'am' : 'pm'}`;
+}
+
+// "Train 12951 to Gurugram station", "Flight 6E 2134 to Jaipur airport", "Own car"
+export function howLabel(p: Pickup | null) {
+  if (!p) return '';
+  const head = [p.mode ? MODE_LABEL[p.mode] : null, p.ref?.trim() || null].filter(Boolean).join(' ');
+  const place = p.place?.trim();
+  return [head, place ? `to ${place}` : null].filter(Boolean).join(' ');
+}
+
+export function arrivalsByDay(guests: TransportGuest[], notes: TravelNote[], seatsPerVehicle = 4, pickups: Pickup[] = []): { days: ArrivalDay[]; undated: number } {
   const note = new Map(notes.filter((n) => n.travel && n.travel.trim()).map((n) => [n.guest_id, n.travel!.trim()]));
+  const pick = new Map(pickups.map((p) => [p.guest_id, p]));
   const seats = Math.max(1, Math.floor(seatsPerVehicle) || 1);
   const byDate = new Map<string, ArrivalDay>();
   let undated = 0;
@@ -20,16 +65,42 @@ export function arrivalsByDay(guests: TransportGuest[], notes: TravelNote[], sea
       undated += 1;
       continue;
     }
-    const day = byDate.get(g.arrive_on) ?? { date: g.arrive_on, households: [], people: 0, liftPeople: 0, vehicles: 0 };
-    day.households.push({ id: g.id, name: g.name, persons: g.persons, needsLift: g.needs_lift, travel: note.get(g.id) ?? null });
+    const p = pick.get(g.id) ?? null;
+    const needsRide = !!p?.pickup;
+    const day = byDate.get(g.arrive_on) ?? { date: g.arrive_on, households: [], people: 0, ridePeople: 0, vehicles: 0, unassigned: 0 };
+    day.households.push({ id: g.id, name: g.name, persons: g.persons, stairs: g.needs_lift, needsRide, travel: note.get(g.id) ?? null, pickup: p });
     day.people += g.persons;
-    if (g.needs_lift) day.liftPeople += g.persons;
+    if (needsRide) {
+      day.ridePeople += g.persons;
+      if (!p?.driver?.trim()) day.unassigned += 1;
+    }
     byDate.set(g.arrive_on, day);
   }
   const days = [...byDate.values()].sort((a, b) => a.date.localeCompare(b.date));
+  const t = (h: ArrivalHousehold) => h.pickup?.arrive_at?.slice(0, 5) ?? '99:99';
   for (const d of days) {
-    d.vehicles = Math.ceil(d.liftPeople / seats);
-    d.households.sort((a, b) => Number(b.needsLift) - Number(a.needsLift) || a.name.localeCompare(b.name));
+    d.vehicles = Math.ceil(d.ridePeople / seats);
+    // rides first, earliest arrival first, then by name
+    d.households.sort((a, b) => Number(b.needsRide) - Number(a.needsRide) || t(a).localeCompare(t(b)) || a.name.localeCompare(b.name));
   }
   return { days, undated };
+}
+
+// The list a driver or the person arranging cars needs for one day: only households that asked to be collected, in
+// time order. Names and numbers of people only, no phone numbers, since it is meant to be forwarded.
+export function driverList(day: ArrivalDay, dayText: string): string {
+  const rides = day.households.filter((h) => h.needsRide);
+  const lines = [`Pickups, ${dayText}`, `${rides.length} household${rides.length === 1 ? '' : 's'}, ${day.ridePeople} people`];
+  for (const h of rides) {
+    const p = h.pickup;
+    lines.push('');
+    lines.push(`${p?.arrive_at ? timeLabel(p.arrive_at) : 'Time not known'} · ${h.name} (${h.persons})`);
+    const how = howLabel(p);
+    if (how) lines.push(how);
+    const driver = [p?.driver?.trim(), p?.vehicle?.trim()].filter(Boolean).join(', ');
+    lines.push(`Driver: ${driver || 'not assigned yet'}`);
+    const extra = [h.stairs ? 'cannot manage stairs' : null, p?.notes?.trim() || null].filter(Boolean).join('; ');
+    if (extra) lines.push(`Note: ${extra}`);
+  }
+  return lines.join('\n');
 }

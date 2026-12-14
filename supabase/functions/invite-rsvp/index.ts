@@ -1,12 +1,13 @@
 // Public endpoint behind the invite site's reply form. A household sends the code from its personal link.
 //   GET  ?code=K7M2QX  -> { open, days: ["2027-02-14", ...], max, kind, room, nights, extra, greeting }
 //        kind: 'both' | 'day2' (15 Feb, whole day) | 'wedding' (15 Feb from the Baraat); room: whether to ask about a
-//        room; nights: the nights it may ask for; extra: the schedule of invited days that are not on the printed cards
+//        room; nights: the nights it may ask for; lang ('en'|'hi') and photos ('all'|'roka'): how the page looks; extra: the schedule of invited days that are not on the printed cards
 //        (13 Feb at Shri Kanth), in the shape invite-schedule uses. The public schedule never lists those days.
 //        greeting: the line the page greets the household with ("Namaste Mohan ji", "Dear Kabir"), or null.
 //   POST { code, name, days, arrive_on, leave_on, travel, note, room? }  -> { ok: true }
-// room is asked of Pranjal's own guests and of anyone invited to 15 Feb only: { need: 'yes' | 'no', nights: [days],
-// share }. For them the nights replace arrive_on / leave_on; everyone else answers with arrive_on / leave_on as before.
+// For Pranjal's own guests and anyone invited to 15 Feb only (room: true) the room nights are worked out from the days
+// they say yes to (rules.ts nightsFor) and stored as arrive_on / leave_on; anything a form sends for nights is ignored,
+// and room.share is no longer read (dropped 9 Dec 2026; room_share is stored as null). Everyone else answers with arrive_on / leave_on (travel plans).
 // Replies are only stored (append only) for the couple to review in the planner; nothing here changes the guest list.
 // While replies are closed (invite_settings.open = false) both calls answer { open: false } and nothing at all is
 // written. An unknown or revoked code looks the same as a closed form: no hint about which codes exist. The answer
@@ -15,7 +16,7 @@
 // counts against a per-IP limit and, for a real code, a per-code limit. If the limit cannot be checked the call is
 // refused rather than let through.
 import { createClient } from 'npm:@supabase/supabase-js@2';
-import { CODE, PER_CODE, PER_IP, asksRoom, greetingFor, checkReply, clientIp, guardedLookup, isObject, kindOf, roomNights, text } from './rules.ts';
+import { CODE, PER_CODE, PER_IP, asksRoom, greetingFor, checkReply, clientIp, guardedLookup, isObject, kindOf, pageFields, roomNights, text } from './rules.ts';
 import { CARD_DAYS, publicSchedule, type FunctionRow, type PublicDay, type SiteRow } from '../invite-schedule/rules.ts';
 
 // INVITE_ORIGIN is the invite site's address and must be set; there is no wildcard fallback.
@@ -102,8 +103,15 @@ Deno.serve(async (req) => {
   if (codeHits.error) return busy();
   if (Number(codeHits.data) > PER_CODE) return tooMany();
 
+  // invite_lang / invite_photos come with migration 0077. If this function is deployed first, the select without them
+  // keeps every link working (the page then shows English with all photos).
+  const loadGuest = async () => {
+    const r = await sb.from('guests').select('name, persons, handled_by, invite_lang, invite_photos').eq('id', link.guest_id).maybeSingle();
+    if (r.error?.code !== '42703') return r;
+    return await sb.from('guests').select('name, persons, handled_by').eq('id', link.guest_id).maybeSingle();
+  };
   const [{ data: guest }, { data: rsvps }] = await Promise.all([
-    sb.from('guests').select('name, persons, handled_by').eq('id', link.guest_id).maybeSingle(),
+    loadGuest(),
     sb.from('guest_rsvps').select('event_date, part').eq('guest_id', link.guest_id).order('event_date'),
   ]);
   if (!guest) return closed();
@@ -126,7 +134,7 @@ Deno.serve(async (req) => {
       ]);
       if (!fns.error && !sites.error) extra = publicSchedule(fns.data as FunctionRow[], sites.data as SiteRow[], offCard);
     }
-    return json({ open: true, days, max: Math.max(1, Number(guest.persons) || 1), kind, room: askRoom, nights, extra, greeting: greetingFor(guest.name, guest.handled_by) });
+    return json({ open: true, days, max: Math.max(1, Number(guest.persons) || 1), kind, room: askRoom, nights, extra, greeting: greetingFor(guest.name, guest.handled_by), ...pageFields(guest as { invite_lang?: string | null; invite_photos?: string | null }) });
   }
 
   if (typeof body.website === 'string' && body.website !== '') return json({ ok: true }); // honeypot: pretend it worked

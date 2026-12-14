@@ -2,6 +2,51 @@
 
 Every version of the planner, newest first. This file is generated from `web/src/data/releases.json`; edit that file and run `npm run changelog`. The same list shows in the app under Activity, What's new.
 
+## 1.41 - 2026-12-14: Payments made as a spreadsheet
+
+**New**
+
+- Budget, Month by month: two tabs, Still to pay and Paid. Paid lists the payments already made as a spreadsheet in the same style, newest month first, with a total row for each month and the total paid pinned at the bottom, plus how much of it is checked against a receipt.
+- In edit mode, on Together, double-click a cell of a payment made to change it: date, who it was paid to, area, amount, Paridhi's share, proof, method, reference or what it was for. Your share follows the amount less hers.
+
+**Improved**
+
+- The Paid tab follows the Together, Pranjal and Paridhi views and the Everything, Wedding, Gold and Post-wedding toggles, so its total matches Paid in the summary.
+
+## 1.40 - 2026-12-14: The budget as a spreadsheet
+
+**New**
+
+- In edit mode, on Together, double-click a cell to change it: due date, who it is paid to, area, quantity, rate, amount, Paridhi's share, estimate or note. An amount worked out as quantity × rate follows those cells, your share follows the amount less Paridhi's, and every total on the page adds up again straight away.
+
+**Improved**
+
+- Budget, Month by month: the payments still to make are now one spreadsheet, with a total row for each month showing what falls due and the funds left after it, and the totals pinned at the bottom. A switch shows quantity, unit, rate and the plus or minus behind each amount.
+- Budget, By area: areas and the tree are now one spreadsheet. Each header adds up its areas and the total adds up the headers, with the contingency buffer listed apart. In edit mode an area's budget (Together) or your budget for a header (Pranjal) can be changed in the grid.
+
+## 1.39 - 2026-12-11: Pickups, run sheets and food counts
+
+**New**
+
+- Wedding week, Transport: add how each household arrives (train, flight, bus or car, the number, the station and the time) and whether someone should collect them. Give each pickup a driver and a car, mark it picked up, and copy or print the day's driver list for WhatsApp. The list has names and numbers of people only, no phone numbers.
+- Functions: a run sheet for each function, with the time of each step, where it happens and who looks after it. Tick the steps the photographer should cover, then copy or print the whole sheet or just the photographer's shot list.
+- Guests: each household can now say what it eats (veg, Jain, no onion or garlic, non-veg or mixed) and how many of its people are kids. Day by day shows the confirmed people split by food, with kids, for the caterer, and the guest spreadsheet has both columns.
+
+**Fixed**
+
+- The transport board used to count a car for every household marked as unable to manage stairs. Cars now come only from households marked to be collected, and the stairs mark shows as a separate No stairs tag for the driver.
+
+## 1.38 - 2026-12-11: Send the right card to each household
+
+**New**
+
+- The Send dialog has a Share card and message button. It picks the household's WhatsApp card (14–15 Feb, 15 Feb full day, or wedding only) in its language and shares it with the message. On a computer the card downloads and WhatsApp opens with the message, so you can attach it there.
+- Each household now keeps its language (English or Hindi) and its photos (all, or the roka photo only). Their invite page follows both. Papa's households start in Hindi with the roka photo only.
+
+**Improved**
+
+- The language picked in the Send dialog is saved for that household instead of for the device.
+
 ## 1.37 - 2026-12-08: The invite greets each household
 
 **Improved**

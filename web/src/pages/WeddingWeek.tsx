@@ -10,7 +10,10 @@ import { useProfile } from '../hooks/useProfile';
 import { useRealtime } from '../hooks/useRealtime';
 import { fetchAll } from '../lib/fetchAll';
 import { firstError } from '../lib/loadState';
-import { arrivalsByDay, type TransportGuest } from '../lib/transport';
+import { arrivalsByDay, driverList, howLabel, timeLabel, type Pickup, type TransportGuest } from '../lib/transport';
+import { PickupEditor } from '../components/PickupEditor';
+import { TextShare } from '../components/TextShare';
+import { useEditMode } from '../hooks/useEditMode';
 import { enqueue, flush, loadQueue, saveQueue, type CheckinWrite } from '../lib/checkinQueue';
 
 type Tab = 'transport' | 'checkin' | 'photos';
@@ -28,20 +31,23 @@ export function WeddingWeek() {
   const [rsvps, setRsvps] = useState<Rsvp[]>([]);
   const [checkins, setCheckins] = useState<Checkin[]>([]);
   const [album, setAlbum] = useState<string | null>(null);
+  const [pickups, setPickups] = useState<Pickup[]>([]);
   const [loaded, setLoaded] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
 
   const load = useCallback(async (isActive: () => boolean) => {
-    const [g, t, f, r, c, s] = await Promise.all([
+    const [g, t, f, r, c, s, p] = await Promise.all([
       fetchAll((from, to) => supabase.from('guests').select('id, name, persons, needs_lift, arrive_on').order('id').range(from, to)),
       supabase.from('invite_responses').select('guest_id, travel, submitted_at').neq('status', 'dismissed').not('travel', 'is', null).order('submitted_at', { ascending: false }),
       supabase.from('wedding_functions').select('id, name, event_date, family_only, sort_order').order('sort_order'),
       fetchAll((from, to) => supabase.from('guest_rsvps').select('guest_id, event_date, coming').gt('coming', 0).order('id').range(from, to)),
       fetchAll((from, to) => supabase.from('guest_checkins').select('guest_id, event_date, people').order('id').range(from, to)),
       supabase.from('invite_settings').select('photo_album_url').maybeSingle(),
+      // couple-only table: family profiles get no rows back, which simply shows no pickup details
+      supabase.from('guest_pickups').select('guest_id, pickup, arrive_at, mode, ref, place, driver, vehicle, notes, done'),
     ]);
     if (!isActive()) return;
-    const failed = firstError(g, t, f, r, c, s);
+    const failed = firstError(g, t, f, r, c, s, p);
     setLoadError(failed);
     setLoaded(true);
     if (failed) return;
@@ -53,12 +59,13 @@ export function WeddingWeek() {
     setRsvps((r.data ?? []) as Rsvp[]);
     setCheckins((c.data ?? []) as Checkin[]);
     setAlbum((s.data as { photo_album_url: string | null } | null)?.photo_album_url ?? null);
+    setPickups((p.data ?? []) as Pickup[]);
   }, []);
-  useRealtime(['guests', 'invite_responses', 'guest_rsvps', 'guest_checkins', 'invite_settings'], load, { immediate: true });
+  useRealtime(['guests', 'invite_responses', 'guest_rsvps', 'guest_checkins', 'invite_settings', 'guest_pickups'], load, { immediate: true });
 
   return (
     <Stack gap="md">
-      <PageHeader title="Wedding week" subtitle="Arrivals, check-in at each function, and the photo album" />
+      <PageHeader title="Wedding week" subtitle="Arrivals and pickups, check-in at each function, and the photo album" />
       <SegmentedControl aria-label="Wedding week section"
         value={tab}
         onChange={(v) => setTab(v as Tab)}
@@ -72,7 +79,7 @@ export function WeddingWeek() {
       {!loaded ? (
         <PageSkeleton cards={3} />
       ) : tab === 'transport' ? (
-        <Transport guests={guests} travel={travel} />
+        <Transport guests={guests} travel={travel} pickups={pickups} onSaved={() => load(() => true)} />
       ) : tab === 'checkin' ? (
         <CheckIn guests={guests} fns={fns} rsvps={rsvps} checkins={checkins} setCheckins={setCheckins} />
       ) : (
@@ -82,15 +89,18 @@ export function WeddingWeek() {
   );
 }
 
-function Transport({ guests, travel }: { guests: TransportGuest[]; travel: { guest_id: string; travel: string | null }[] }) {
+function Transport({ guests, travel, pickups, onSaved }: { guests: TransportGuest[]; travel: { guest_id: string; travel: string | null }[]; pickups: Pickup[]; onSaved: () => void }) {
+  const { isUnlocked, requestUnlock } = useEditMode();
   const [seats, setSeats] = useState<number | string>(4);
-  const { days, undated } = arrivalsByDay(guests, travel, Number(seats) || 4);
+  const [editing, setEditing] = useState<string | null>(null);
+  const { days, undated } = arrivalsByDay(guests, travel, Number(seats) || 4, pickups);
+  const editGuest = editing ? guests.find((g) => g.id === editing) : undefined;
   return (
     <Stack gap="md">
       <Group align="flex-end">
         <NumberInput label="People per vehicle" value={seats} onChange={setSeats} min={1} max={60} w={160} />
         <Text size="sm" c="dimmed" maw={420}>
-          Vehicles are the people who asked for a lift on that day, divided by this number. It is an estimate, not a booking.
+          Vehicles are the people who need to be collected that day, divided by this number. It is an estimate, not a booking.
         </Text>
       </Group>
       {undated > 0 && (
@@ -103,26 +113,52 @@ function Transport({ guests, travel }: { guests: TransportGuest[]; travel: { gue
       ) : (
         days.map((d) => (
           <Paper key={d.date} withBorder p="md">
-            <Group justify="space-between" mb="xs">
+            <Group justify="space-between" mb="xs" wrap="wrap" gap="xs">
               <Title order={4}>{dayLabel(d.date)}</Title>
               <Group gap="xs">
                 <Badge variant="light">{d.households.length} households, {d.people} people</Badge>
-                {d.liftPeople > 0 && <Badge color="orange" variant="light">{d.liftPeople} need a lift, about {d.vehicles} vehicle{d.vehicles === 1 ? '' : 's'}</Badge>}
+                {d.ridePeople > 0 && <Badge color="orange" variant="light">{d.ridePeople} to collect, about {d.vehicles} vehicle{d.vehicles === 1 ? '' : 's'}</Badge>}
+                {d.unassigned > 0 && <Badge color="red" variant="light">{d.unassigned} without a driver</Badge>}
               </Group>
             </Group>
-            <Stack gap={6}>
-              {d.households.map((h) => (
-                <Group key={h.id} justify="space-between" wrap="nowrap" align="flex-start">
-                  <div style={{ minWidth: 0 }}>
-                    <Text size="sm" fw={600} style={{ overflowWrap: 'anywhere' }}>{h.name} ({h.persons})</Text>
-                    {h.travel && <Text size="xs" c="dimmed" style={{ overflowWrap: 'anywhere' }}>{h.travel}</Text>}
-                  </div>
-                  {h.needsLift && <Badge color="orange" variant="light" style={{ flexShrink: 0 }}>Lift</Badge>}
-                </Group>
-              ))}
+            {d.ridePeople > 0 && (
+              <Group mb="xs">
+                <TextShare title={`Pickups, ${dayLabel(d.date)}`} text={driverList(d, dayLabel(d.date))} label="driver list" />
+              </Group>
+            )}
+            <Stack gap={8}>
+              {d.households.map((h) => {
+                const p = h.pickup;
+                const how = howLabel(p);
+                const driver = [p?.driver, p?.vehicle].filter(Boolean).join(', ');
+                return (
+                  <Group key={h.id} justify="space-between" wrap="nowrap" align="flex-start">
+                    <div style={{ minWidth: 0 }}>
+                      <Text size="sm" fw={600} style={{ overflowWrap: 'anywhere' }}>
+                        {p?.arrive_at ? `${timeLabel(p.arrive_at)} · ` : ''}
+                        {h.name} ({h.persons})
+                      </Text>
+                      {how && <Text size="xs" style={{ overflowWrap: 'anywhere' }}>{how}</Text>}
+                      {h.needsRide && <Text size="xs" c={driver ? undefined : 'red'}>Driver: {driver || 'not assigned yet'}</Text>}
+                      {p?.notes && <Text size="xs" c="dimmed" style={{ overflowWrap: 'anywhere' }}>{p.notes}</Text>}
+                      {h.travel && <Text size="xs" c="dimmed" style={{ overflowWrap: 'anywhere' }}>From their reply: {h.travel}</Text>}
+                    </div>
+                    <Group gap={6} wrap="nowrap" style={{ flexShrink: 0 }}>
+                      {h.stairs && <Badge color="grape" variant="light" title="Cannot manage stairs">No stairs</Badge>}
+                      {h.needsRide && <Badge color={p?.done ? 'teal' : 'orange'} variant="light">{p?.done ? 'Picked up' : 'Collect'}</Badge>}
+                      <Button size="compact-xs" variant="subtle" onClick={() => requestUnlock(() => setEditing(h.id))} title={isUnlocked ? undefined : 'Enter the PIN to make changes'}>
+                        {p ? 'Edit' : 'Add arrival'}
+                      </Button>
+                    </Group>
+                  </Group>
+                );
+              })}
             </Stack>
           </Paper>
         ))
+      )}
+      {editGuest && isUnlocked && (
+        <PickupEditor guest={editGuest} pickup={pickups.find((p) => p.guest_id === editGuest.id) ?? null} onClose={() => setEditing(null)} onSaved={onSaved} />
       )}
     </Stack>
   );

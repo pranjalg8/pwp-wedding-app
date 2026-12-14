@@ -222,7 +222,8 @@ export type Plan = {
 // and the optional monthly addition is added at the start of each month after the as-of month.
 // `collect` (see toCollect) is paid out in the months but is not Pranjal's cost, so it is left out of pendingTotal.
 // `cashPaid` is the ledger as money left the funds, when that differs from the side's own share in `paid`.
-export function buildPlan(opts: { pending: Scheduled[]; paid: PaidRow[]; settings: BudgetSettings | null; today: string; throughMonth: string; collect?: number; cashPaid?: PaidRow[] }): Plan {
+// `cashIn` is money paid back to Pranjal (Paridhi's repayments).
+export function buildPlan(opts: { pending: Scheduled[]; paid: PaidRow[]; settings: BudgetSettings | null; today: string; throughMonth: string; collect?: number; cashPaid?: PaidRow[]; cashIn?: { paid_on: string; amount: number }[] }): Plan {
   const { paid, settings, today, throughMonth } = opts;
   const pending = opts.pending.filter((p) => p.status === 'pending').sort((a, b) => a.due_date.localeCompare(b.due_date) || a.payee.localeCompare(b.payee));
   const curKey = monthKey(today);
@@ -235,7 +236,10 @@ export function buildPlan(opts: { pending: Scheduled[]; paid: PaidRow[]; setting
 
   const fundsSet = settings?.funds_available ?? null;
   const asOf = settings?.funds_as_of ?? today;
-  const fundsNow = fundsSet === null ? null : fundsSet - sum((opts.cashPaid ?? paid).filter((p) => p.paid_on > asOf).map((p) => p.amount));
+  // Money that came in after the funds date (Paridhi paying Pranjal back) adds to the funds; earlier repayments are
+  // already in the funds figure.
+  const cameIn = sum((opts.cashIn ?? []).filter((c) => c.paid_on > asOf).map((c) => c.amount));
+  const fundsNow = fundsSet === null ? null : fundsSet - sum((opts.cashPaid ?? paid).filter((p) => p.paid_on > asOf).map((p) => p.amount)) + cameIn;
 
   const months: MonthRow[] = [];
   let cumulative = overdueTotal;
@@ -335,3 +339,40 @@ export function buildAreas(opts: { topics: TopicRef[]; items: ItemMoney[]; paid:
 }
 
 export const hasMoney = (a: AreaRow) => a.allocation !== null || a.paid > 0 || a.pending > 0 || a.notScheduled > 0 || a.openCount > 0;
+
+// One amount Paridhi paid Pranjal back (table paridhi_settlements).
+export type Settlement = { id: string; paid_on: string; amount: number; method: string | null; note: string | null };
+
+// Paridhi's share as Pranjal sees it when he pays every vendor and collects her share from her.
+export type ParidhiShareSummary = {
+  paidShare: number; // her share of payments already made
+  pendingShare: number; // her share of payments still to make
+  totalShare: number;
+  settled: number; // what she has paid him back so far
+  settledCount: number;
+  owedForPaid: number; // her share of payments made, less what she has paid back
+  gapNow: number | null; // his "left after paying everything", counting her repayments so far
+  gapIfPendingSettled: number | null; // ...once she pays him her share of everything still to pay
+  gapIfAllSettled: number | null; // ...and also clears what she owes for payments already made
+};
+
+export function paridhiShareSummary(opts: { schedule: Scheduled[]; paid: PaidRow[]; settlements: Pick<Settlement, 'amount'>[]; leftAfterAll: number | null }): ParidhiShareSummary {
+  const r2 = (v: number) => Math.round(v * 100) / 100;
+  const share = (p: { amount: number; paridhi_amount: number }) => shareOf(p.amount, p.paridhi_amount, 'paridhi');
+  const paidShare = r2(sum(opts.paid.map(share)));
+  const pendingShare = r2(sum(opts.schedule.filter((s) => s.status === 'pending').map(share)));
+  const settled = r2(sum(opts.settlements.map((s) => s.amount)));
+  const owedForPaid = r2(Math.max(0, paidShare - settled));
+  const g = opts.leftAfterAll;
+  return {
+    paidShare,
+    pendingShare,
+    totalShare: r2(paidShare + pendingShare),
+    settled,
+    settledCount: opts.settlements.length,
+    owedForPaid,
+    gapNow: g,
+    gapIfPendingSettled: g === null ? null : r2(g + pendingShare),
+    gapIfAllSettled: g === null ? null : r2(g + pendingShare + owedForPaid),
+  };
+}

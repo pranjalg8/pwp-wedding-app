@@ -6,6 +6,7 @@ import { useProfile } from '../hooks/useProfile';
 import { useDirty } from '../hooks/useDirty';
 import { FormModal } from './FormModal';
 import { KIND_LABEL, type GuestKind } from '../lib/guestKind';
+import { FOOD_LABEL, FOOD_ORDER, type Food } from '../lib/food';
 
 // The functions column is free text as written in the list ("All", "2", "Mehendi, Sangeet"). It is edited as tags
 // split on commas; if the tags are left as they were, the original text is saved back untouched.
@@ -29,6 +30,8 @@ export type Guest = {
   priority: 1 | 2 | null;
   functions: string | null;
   needs_lift?: boolean;
+  food?: Food | null;
+  kids?: number;
   arrive_on?: string | null;
   leave_on?: string | null;
   kind?: GuestKind;
@@ -71,17 +74,21 @@ export function GuestEditor({
   // Empty for a new household: the database picks the owner from the group (Friends-Anjul is Pranjal's, and so on).
   const [owner, setOwner] = useState<Owner | null>(guest?.handled_by ?? null);
   const [needsLift, setNeedsLift] = useState(!!guest?.needs_lift);
+  const [food, setFood] = useState<string | null>(guest?.food ?? null);
+  const [kids, setKids] = useState<number | string>(guest?.kids ?? 0);
   const [arriveOn, setArriveOn] = useState(guest?.arrive_on ?? '');
   const [leaveOn, setLeaveOn] = useState(guest?.leave_on ?? '');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const dirty = useDirty([name, members, group, relation, location, persons, roomsIn, roomsOut, priority, functionTags, kind, needsLift, arriveOn, leaveOn, owner]);
+  const dirty = useDirty([name, members, group, relation, location, persons, roomsIn, roomsOut, priority, functionTags, kind, needsLift, food, kids, arriveOn, leaveOn, owner]);
   const functionsUnchanged = functionTags.join('\u0000') === toTags(guest?.functions).join('\u0000');
   const functionOptions = [...new Set(['All', ...functionNames, ...functionTags])];
 
   const personsNum = Number(persons);
   const datesOk = (arriveOn === '' && leaveOn === '') || (arriveOn !== '' && leaveOn !== '' && leaveOn > arriveOn);
-  const valid = name.trim() !== '' && Number.isInteger(personsNum) && personsNum >= 0 && datesOk;
+  const kidsNum = Number(kids) || 0;
+  const kidsOk = Number.isInteger(kidsNum) && kidsNum >= 0 && kidsNum <= personsNum;
+  const valid = name.trim() !== '' && Number.isInteger(personsNum) && personsNum >= 0 && datesOk && kidsOk;
 
   async function save(): Promise<boolean> {
     setSaving(true);
@@ -99,6 +106,8 @@ export function GuestEditor({
       functions: functionsUnchanged ? (guest?.functions ?? null) : functionTags.join(', ') || null,
       kind,
       needs_lift: needsLift,
+      food: (food as Food | null) || null,
+      kids: kidsNum,
       arrive_on: arriveOn || null,
       leave_on: leaveOn || null,
       ...(owner ? { handled_by: owner } : {}),
@@ -163,6 +172,24 @@ export function GuestEditor({
         <NumberInput label="People" min={0} allowDecimal={false} value={persons} onChange={setPersons} required />
         <NumberInput label="Rooms at the main stay" min={0} step={0.5} decimalScale={1} value={roomsIn} onChange={setRoomsIn} />
         <NumberInput label="Rooms elsewhere" min={0} step={0.5} decimalScale={1} value={roomsOut} onChange={setRoomsOut} />
+      </Group>
+      <Group grow align="flex-start">
+        <Select
+          label="Food"
+          placeholder="Not said yet"
+          clearable
+          data={FOOD_ORDER.map((f) => ({ value: f, label: FOOD_LABEL[f] }))}
+          value={food}
+          onChange={setFood}
+        />
+        <NumberInput
+          label="Kids among them"
+          min={0}
+          allowDecimal={false}
+          value={kids}
+          onChange={setKids}
+          error={!kidsOk ? 'No more than the number of people' : undefined}
+        />
       </Group>
       <Group grow align="flex-start">
         <Select
