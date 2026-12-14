@@ -1,5 +1,24 @@
 [
   {
+    "version": "1.41",
+    "date": "2026-12-14",
+    "title": "Payments made as a spreadsheet",
+    "items": [
+      {
+        "kind": "new",
+        "text": "Budget, Month by month: two tabs, Still to pay and Paid. Paid lists the payments already made as a spreadsheet in the same style, newest month first, with a total row for each month and the total paid pinned at the bottom, plus how much of it is checked against a receipt."
+      },
+      {
+        "kind": "new",
+        "text": "In edit mode, on Together, double-click a cell of a payment made to change it: date, who it was paid to, area, amount, Paridhi's share, proof, method, reference or what it was for. Your share follows the amount less hers."
+      },
+      {
+        "kind": "improved",
+        "text": "The Paid tab follows the Together, Pranjal and Paridhi views and the Everything, Wedding, Gold and Post-wedding toggles, so its total matches Paid in the summary."
+      }
+    ]
+  },
+  {
     "version": "1.40",
     "date": "2026-12-14",
     "title": "The budget as a spreadsheet",

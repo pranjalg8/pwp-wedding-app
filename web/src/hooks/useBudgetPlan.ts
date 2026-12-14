@@ -88,12 +88,16 @@ export function useBudgetPlan() {
 
   // An edit made in a grid shows at once, so every total on the page recomputes before the save comes back; the
   // reload after the save (or the live update) then replaces it with what the database holds.
-  const patchLocal = useCallback((change: { line?: { id: string; patch: Partial<Scheduled> }; area?: { topic_id: string; allocation: number | null }; settings?: Partial<BudgetSettings> }) => {
+  const patchLocal = useCallback((change: { line?: { id: string; patch: Partial<Scheduled> }; payment?: { id: string; patch: Partial<PaidRow> }; area?: { topic_id: string; allocation: number | null }; settings?: Partial<BudgetSettings> }) => {
     setData((d) => {
       let next = d;
       if (change.line) {
         const { id, patch } = change.line;
         next = { ...next, schedule: next.schedule.map((r) => (r.id === id ? { ...r, ...patch } : r)) };
+      }
+      if (change.payment) {
+        const { id, patch } = change.payment;
+        next = { ...next, paid: next.paid.map((r) => (r.id === id ? { ...r, ...patch } : r)) };
       }
       if (change.area) {
         const { topic_id, allocation } = change.area;
