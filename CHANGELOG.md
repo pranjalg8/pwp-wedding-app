@@ -2,6 +2,17 @@
 
 Every version of the planner, newest first. This file is generated from `web/src/data/releases.json`; edit that file and run `npm run changelog`. The same list shows in the app under Activity, What's new.
 
+## 1.41 - 2026-12-14: Payments made as a spreadsheet
+
+**New**
+
+- Budget, Month by month: two tabs, Still to pay and Paid. Paid lists the payments already made as a spreadsheet in the same style, newest month first, with a total row for each month and the total paid pinned at the bottom, plus how much of it is checked against a receipt.
+- In edit mode, on Together, double-click a cell of a payment made to change it: date, who it was paid to, area, amount, Paridhi's share, proof, method, reference or what it was for. Your share follows the amount less hers.
+
+**Improved**
+
+- The Paid tab follows the Together, Pranjal and Paridhi views and the Everything, Wedding, Gold and Post-wedding toggles, so its total matches Paid in the summary.
+
 ## 1.40 - 2026-12-14: The budget as a spreadsheet
 
 **New**

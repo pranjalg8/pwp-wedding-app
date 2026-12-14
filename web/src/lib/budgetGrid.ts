@@ -2,7 +2,7 @@
 // page (buildPlan, buildTree, buildAreas), so the grids show the same totals; the grids only lay them out as rows,
 // add the subtotal rows (AG Grid Community has no row grouping), and turn a cell edit into a database change.
 import { formatInr, formatInrCompact } from './topicMeta';
-import { lineAmount, shareOf, sum, type AreaRow, type Plan, type Scheduled, type Side, type TopicRef } from './budgetPlan';
+import { lineAmount, monthLabel, shareOf, sum, type AreaRow, type PaidRow, type Plan, type Scheduled, type Side, type TopicRef } from './budgetPlan';
 import { GROUP_LABEL, type Tree, type TreeGroupKey, type TreeNode } from './budgetTree';
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -113,6 +113,130 @@ export function paymentTotals(opts: { rows: PayRow[]; plan: Plan; collect: numbe
   }
   out.push({ rowId: 'sub:left', kind: 'subtotal', group: 'left', payee: 'Left after paying everything', amount: NaN, balance: opts.plan.leftAfterAll, editable: false });
   return out;
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Payments already made, month by month (newest first)
+
+export type PaidGridRow = {
+  rowId: string;
+  kind: 'line' | 'subtotal';
+  group: string; // the month key, or a total
+  payee: string;
+  amount: number; // what this side paid (the whole payment in Together)
+  // Lines only
+  paymentId?: string; // the stored payments row
+  paid_on?: string;
+  topic_id?: string | null;
+  whole?: number; // the full payment, when only one side's share is in `amount`
+  paridhi?: number; // Together only: her share of the payment
+  mine?: number; // Together only: Pranjal's share
+  verification?: 'receipt_checked' | 'chat_only' | null;
+  method?: string | null;
+  reference?: string | null;
+  purpose?: string | null;
+  editable: boolean;
+  count?: number; // subtotals: how many payments
+};
+
+// Each month's payments, newest first, followed by a subtotal row. On Pranjal's or Paridhi's view a payment shows that
+// person's share, and payments with no share for them are left out, the same way the summary's "paid" is counted.
+export function paidRows(opts: { paid: PaidRow[]; side: Side }): PaidGridRow[] {
+  const { paid, side } = opts;
+  const both = side === 'both';
+  const lines: PaidGridRow[] = [];
+  for (const p of paid) {
+    const share = shareOf(p.amount, p.paridhi_amount, side);
+    if (!both && share <= 0.005) continue;
+    const paridhi = both ? Math.min(p.paridhi_amount, p.amount) : undefined;
+    lines.push({
+      rowId: p.id,
+      kind: 'line',
+      group: p.paid_on.slice(0, 7),
+      paymentId: p.id,
+      payee: p.payee ?? '',
+      amount: share,
+      paid_on: p.paid_on,
+      topic_id: p.topic_id,
+      whole: both ? undefined : p.amount,
+      paridhi,
+      mine: paridhi === undefined ? undefined : p.amount - paridhi,
+      verification: p.verification ?? null,
+      method: p.method ?? null,
+      reference: p.reference ?? null,
+      purpose: p.purpose ?? null,
+      // Only Together shows the stored payments one to one; the other views show a share, so they are read-only.
+      editable: both,
+    });
+  }
+  lines.sort((a, b) => (b.paid_on ?? '').localeCompare(a.paid_on ?? '') || a.payee.localeCompare(b.payee));
+  const out: PaidGridRow[] = [];
+  const months = [...new Set(lines.map((l) => l.group))];
+  for (const key of months) {
+    const inMonth = lines.filter((l) => l.group === key);
+    out.push(...inMonth, paidSubtotal(key, monthLabel(key), inMonth));
+  }
+  return out;
+}
+
+function paidSubtotal(group: string, payee: string, lines: PaidGridRow[]): PaidGridRow {
+  const both = lines.length > 0 && lines.every((l) => l.paridhi !== undefined);
+  return {
+    rowId: `sub:${group}`,
+    kind: 'subtotal',
+    group,
+    payee,
+    amount: sum(lines.map((l) => l.amount)),
+    paridhi: both ? sum(lines.map((l) => l.paridhi ?? 0)) : undefined,
+    mine: both ? sum(lines.map((l) => l.mine ?? 0)) : undefined,
+    count: lines.length,
+    editable: false,
+  };
+}
+
+// The pinned rows under the payments made: everything paid (the summary's "paid"), and how much of it is checked
+// against a receipt.
+export function paidTotals(rows: PaidGridRow[]): PaidGridRow[] {
+  const lines = rows.filter((r) => r.kind === 'line');
+  const checked = lines.filter((l) => l.verification === 'receipt_checked');
+  const out = [paidSubtotal('all', 'All paid', lines)];
+  if (checked.length < lines.length) out.push({ ...paidSubtotal('checked', 'Of which checked against a receipt', checked), paridhi: undefined, mine: undefined });
+  return out;
+}
+
+export type PaidField = 'paid_on' | 'payee' | 'topic_id' | 'amount' | 'paridhi_amount' | 'verification' | 'method' | 'reference' | 'purpose';
+export type PaidPatch = Partial<Pick<PaidRow, PaidField>>;
+
+// The change to save for one edited cell of a payment made: the amount must stay above 0, and Paridhi's share between
+// 0 and the amount.
+export function paidPatch(row: PaidRow, field: PaidField, value: unknown): { patch: PaidPatch } | { error: string } {
+  const text = () => String(value ?? '').trim();
+  switch (field) {
+    case 'payee':
+      return text() ? { patch: { payee: text() } } : { error: 'Paid to can’t be empty.' };
+    case 'paid_on':
+      return /^\d{4}-\d{2}-\d{2}$/.test(text()) ? { patch: { paid_on: text() } } : { error: 'Give the date paid as a date, for example 2026-12-14.' };
+    case 'topic_id':
+      return { patch: { topic_id: value ? String(value) : null } };
+    case 'verification':
+      return value === 'receipt_checked' || value === 'chat_only' ? { patch: { verification: value } } : { error: 'Pick Receipt checked or Not verified.' };
+    case 'method':
+    case 'reference':
+    case 'purpose':
+      return { patch: { [field]: text() || null } };
+    case 'amount': {
+      const n = toNumber(value);
+      if (n === null || Number.isNaN(n) || n <= 0) return { error: 'The amount must be a number above 0.' };
+      if (row.paridhi_amount > n + 0.005) return { error: `Paridhi’s share (${formatInr(row.paridhi_amount)}) would be more than the payment (${formatInr(n)}). Lower her share first.` };
+      return { patch: { amount: r2(n) } };
+    }
+    case 'paridhi_amount': {
+      const n = toNumber(value) ?? 0;
+      if (Number.isNaN(n) || n < 0) return { error: 'Paridhi’s share must be a number, 0 or more.' };
+      if (n > row.amount + 0.005) return { error: `Paridhi’s share (${formatInr(n)}) would be more than the payment (${formatInr(row.amount)}).` };
+      return { patch: { paridhi_amount: r2(n) } };
+    }
+  }
 }
 
 // ---------------------------------------------------------------------------------------------------------------

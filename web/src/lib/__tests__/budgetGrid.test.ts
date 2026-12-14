@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { buildAreas, buildPlan, scheduleForSide, sum, toCollect, type BudgetSettings, type PaidRow, type TopicRef } from '../budgetPlan';
+import { buildAreas, buildPlan, forSide, scheduleForSide, sum, toCollect, type BudgetSettings, type PaidRow, type TopicRef } from '../budgetPlan';
 import { buildTree } from '../budgetTree';
-import { areaGridRows, areaKeys, linePatch, parseBudget, paymentRows, paymentTotals } from '../budgetGrid';
+import { areaGridRows, areaKeys, linePatch, paidPatch, paidRows, paidTotals, parseBudget, paymentRows, paymentTotals } from '../budgetGrid';
 import { line } from './fixtures';
 
 const settings = (over: Partial<BudgetSettings> = {}): BudgetSettings => ({
@@ -118,5 +118,52 @@ describe('areas grid rows', () => {
     const gold = out.find((r) => r.rowId === 'gold')!;
     expect([gold.budget, gold.left, gold.budgetEditable]).toEqual([60_000, 10_000, 'header']);
     expect(out.find((r) => r.rowId === 'wedding/stay')).toBeUndefined(); // headers start closed
+  });
+});
+
+describe('paid grid', () => {
+  const paidList: PaidRow[] = [
+    { id: 'p1', paid_on: '2026-11-20', amount: 10000, paridhi_amount: 0, topic_id: 't1', payee: 'Venue', verification: 'receipt_checked' },
+    { id: 'p2', paid_on: '2026-12-02', amount: 4000, paridhi_amount: 2000, topic_id: 't2', payee: 'Jeweller', verification: 'chat_only' },
+    { id: 'p3', paid_on: '2026-12-10', amount: 3000, paridhi_amount: 3000, topic_id: null, payee: 'Her dress' },
+  ];
+
+  it('groups by month, newest first, and totals match the summary', () => {
+    for (const side of ['both', 'pranjal', 'paridhi'] as const) {
+      const rows = paidRows({ paid: paidList, side });
+      const total = paidTotals(rows)[0].amount;
+      const plan = buildPlan({ pending: [], paid: forSide(paidList, side), settings: null, today: '2026-12-14', throughMonth: '2027-04' });
+      expect(total).toBeCloseTo(plan.paidTotal, 2);
+    }
+    const rows = paidRows({ paid: paidList, side: 'both' });
+    expect(rows.map((r) => r.rowId)).toEqual(['p3', 'p2', 'sub:2026-12', 'p1', 'sub:2026-11']);
+    expect(rows[2].amount).toBe(7000);
+    expect(rows[2].paridhi).toBe(5000);
+    expect(rows[2].mine).toBe(2000);
+    const totals = paidTotals(rows);
+    expect(totals[1].payee).toMatch(/receipt/);
+    expect(totals[1].amount).toBe(10000);
+  });
+
+  it('shows shares on side views, read-only, and drops payments with no share', () => {
+    const mine = paidRows({ paid: paidList, side: 'pranjal' }).filter((r) => r.kind === 'line');
+    expect(mine.map((r) => r.paymentId)).toEqual(['p2', 'p1']);
+    expect(mine[0].amount).toBe(2000);
+    expect(mine[0].whole).toBe(4000);
+    expect(mine.every((r) => !r.editable)).toBe(true);
+    expect(paidRows({ paid: paidList, side: 'both' }).filter((r) => r.kind === 'line').every((r) => r.editable)).toBe(true);
+  });
+
+  it('validates edits to a payment made', () => {
+    const p2 = paidList[1];
+    expect(paidPatch(p2, 'amount', '1500')).toHaveProperty('error');
+    expect(paidPatch(p2, 'amount', '0')).toHaveProperty('error');
+    expect(paidPatch(p2, 'amount', '₹5,000')).toEqual({ patch: { amount: 5000 } });
+    expect(paidPatch(p2, 'paridhi_amount', '4500')).toHaveProperty('error');
+    expect(paidPatch(p2, 'paridhi_amount', '')).toEqual({ patch: { paridhi_amount: 0 } });
+    expect(paidPatch(p2, 'payee', '  ')).toHaveProperty('error');
+    expect(paidPatch(p2, 'paid_on', '14 Dec')).toHaveProperty('error');
+    expect(paidPatch(p2, 'verification', 'receipt_checked')).toEqual({ patch: { verification: 'receipt_checked' } });
+    expect(paidPatch(p2, 'purpose', ' ')).toEqual({ patch: { purpose: null } });
   });
 });

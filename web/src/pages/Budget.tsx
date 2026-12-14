@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useRealtime } from '../hooks/useRealtime';
 import { Link } from 'react-router-dom';
-import { Accordion, Alert, Button, Group, Paper, SegmentedControl, Stack, Table, Text } from '@mantine/core';
+import { Accordion, Alert, Button, Group, Paper, SegmentedControl, Stack, Table, Tabs, Text } from '@mantine/core';
 import { PageHeader } from '../components/PageHeader';
 import { notifications } from '@mantine/notifications';
 import { supabase, type PlanningItem, type Topic } from '../lib/supabase';
@@ -21,15 +21,16 @@ import { Section } from '../components/Section';
 import { BudgetSummary } from '../components/BudgetSummary';
 import { ParidhiShare } from '../components/ParidhiShare';
 import { PaymentsGrid } from '../components/PaymentsGrid';
+import { PaidGrid } from '../components/PaidGrid';
 import { AreasGrid } from '../components/AreasGrid';
 import { buildTree } from '../lib/budgetTree';
-import type { HEADER_FIELD, LinePatch } from '../lib/budgetGrid';
+import type { HEADER_FIELD, LinePatch, PaidPatch } from '../lib/budgetGrid';
 import { AreaBudgetEditor, ScheduleEditor, SettingsEditor } from '../components/BudgetEditors';
 import { useBudgetPlan } from '../hooks/useBudgetPlan';
 import { usePlanFacts } from '../hooks/usePlanFacts';
 import { useEditMode } from '../hooks/useEditMode';
 import { SideBySide } from '../components/SideBySide';
-import { afterPartPayment, paridhiShareSummary, SCOPE_LABEL, SIDE_LABEL, buildAreas, buildPlan, filterScope, forSide, scheduleForSide, settingsForSide, sum, toCollect, withFullFunds, type Plan, type Scheduled, type Scope, type Side } from '../lib/budgetPlan';
+import { type PaidRow, afterPartPayment, paridhiShareSummary, SCOPE_LABEL, SIDE_LABEL, buildAreas, buildPlan, filterScope, forSide, scheduleForSide, settingsForSide, sum, toCollect, withFullFunds, type Plan, type Scheduled, type Scope, type Side } from '../lib/budgetPlan';
 import { KIND_LABEL, STATUS_COLOR, STATUS_LABEL, formatAsOf, formatInr } from '../lib/topicMeta';
 import { Dot } from '../components/Dot';
 import { EmptyState } from '../components/EmptyState';
@@ -143,6 +144,8 @@ export function Budget() {
   const [today] = useState(() => new Date().toLocaleDateString('en-CA'));
   const [scheduleEditing, setScheduleEditing] = useState<Scheduled | 'new' | null>(null);
   const [markPaid, setMarkPaid] = useState<Scheduled | null>(null);
+  const [paidEditing, setPaidEditing] = useState<PaidRow | 'new' | null>(null);
+  const [monthTab, setMonthTab] = useState<string | null>('due');
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [areasOpen, setAreasOpen] = useState(false);
 
@@ -222,6 +225,7 @@ export function Budget() {
   }, [settings, side, scope]);
   const treeBudgets = useMemo(() => ({ gold: settings?.gold_budget ?? null, wedding: settings?.total_budget ?? null, post_wedding: settings?.post_wedding_budget ?? null }), [settings]);
   const scopedTopics = useMemo(() => (scope === 'all' ? topics : topics.filter((t) => (t.budget_group ?? 'wedding') === scope)), [topics, scope]);
+  const scopedPaid = useMemo(() => (scope === 'all' ? paid : filterScope(paid, topics, scope)), [paid, topics, scope]);
   const areaRows = useMemo(() => buildAreas({ topics: scopedTopics, items, paid, pending: schedule, areas, side }), [scopedTopics, items, paid, schedule, areas, side]);
   const notScheduled = sum(areaRows.map((r) => r.notScheduled));
   // The areas grid rolls payments up the same way the tree did: areas, then headers, with the buffer kept apart.
@@ -236,6 +240,12 @@ export function Budget() {
   async function saveLine(id: string, patch: LinePatch) {
     patchLocal({ line: { id, patch } });
     const { error } = await supabase.from('payment_schedule').update(patch).eq('id', id);
+    if (error) notifications.show({ color: 'red', title: 'Could not save', message: error.message });
+    await reload();
+  }
+  async function savePaid(id: string, patch: PaidPatch) {
+    patchLocal({ payment: { id, patch } });
+    const { error } = await supabase.from('payments').update(patch).eq('id', id);
     if (error) notifications.show({ color: 'red', title: 'Could not save', message: error.message });
     await reload();
   }
@@ -333,7 +343,13 @@ export function Budget() {
         </Stack>
       </Section>
 
-      <Section title="Month by month" hint="What falls due each month and the funds left after paying it. Overdue payments are counted from today.">
+      <Section title="Month by month" hint="Still to pay: what falls due each month and the funds left after paying it, with overdue payments counted from today. Paid: the payments already made, month by month.">
+        <Tabs value={monthTab} onChange={setMonthTab} keepMounted={false}>
+          <Tabs.List mb="sm">
+            <Tabs.Tab value="due">Still to pay, {formatInr(plan.pendingTotal)}</Tabs.Tab>
+            <Tabs.Tab value="paid">Paid, {formatInr(plan.paidTotal)}</Tabs.Tab>
+          </Tabs.List>
+          <Tabs.Panel value="due">
         <PlanCheck changes={lineChanges} isUnlocked={isUnlocked} onSaved={reload} />
         <PaymentsGrid
           plan={plan}
@@ -349,6 +365,19 @@ export function Budget() {
           onEdit={setScheduleEditing}
           onSave={saveLine}
         />
+          </Tabs.Panel>
+          <Tabs.Panel value="paid">
+            <PaidGrid
+              paid={scopedPaid}
+              side={side}
+              topics={topics}
+              isUnlocked={isUnlocked}
+              onAdd={() => setPaidEditing('new')}
+              onEdit={setPaidEditing}
+              onSave={savePaid}
+            />
+          </Tabs.Panel>
+        </Tabs>
       </Section>
 
       <Section title="Whose share" hint="Each person's part of the money side by side. Pick a column to see the page for that person.">
@@ -445,6 +474,17 @@ export function Budget() {
           opened
           onClose={() => setScheduleEditing(null)}
           onSaved={reload}
+        />
+      )}
+      {isUnlocked && paidEditing && (
+        <PaymentEditor
+          key={paidEditing === 'new' ? 'new' : paidEditing.id}
+          payment={paidEditing === 'new' ? null : { ...paidEditing, payee: paidEditing.payee ?? '', method: paidEditing.method ?? null, reference: paidEditing.reference ?? null, purpose: paidEditing.purpose ?? null, verification: paidEditing.verification ?? 'chat_only', verification_note: paidEditing.verification_note ?? null }}
+          topics={topics}
+          vendors={vendors}
+          opened
+          onClose={() => setPaidEditing(null)}
+          onSaved={() => void reload()}
         />
       )}
       {isUnlocked && markPaid && (
