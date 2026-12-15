@@ -24,7 +24,7 @@
     "@tabler/icons-react": "3.55.0",
     "ag-grid-community": "^37.0.0",
     "ag-grid-react": "^37.0.0",
-    "amazon-cognito-identity-js": "^6.3.22",
+    "amazon-cognito-identity-js": "^10.0.2",
     "dayjs": "^1.11.23",
     "qrcode": "^1.5.4",
     "react": "^19.3.1",
