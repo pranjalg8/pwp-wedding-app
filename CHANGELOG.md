@@ -2,6 +2,12 @@
 
 Every version of the planner, newest first. This file is generated from `web/src/data/releases.json`; edit that file and run `npm run changelog`. The same list shows in the app under Activity, What's new.
 
+## 1.44 - 2026-12-16: Tighter security on signed-in functions
+
+**Fixed**
+
+- Ask, document reading, the budget review and wishlist link-fill now answer only the app's own address. Fill from link also reads only https shop pages, refuses private or internal addresses at every redirect (at most three), and stops reading large or slow pages.
+
 ## 1.43 - 2026-12-15: Ask works with Gemini 3
 
 **Fixed**
