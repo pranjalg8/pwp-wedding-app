@@ -683,7 +683,7 @@ function SendModal({
                     size="xs"
                     w={130}
                     label="Name in the code"
-                    description="3 digits are added"
+                    description="8 random characters are added"
                     value={stem}
                     onChange={(e) => setStem(cleanStem(e.currentTarget.value))}
                   />

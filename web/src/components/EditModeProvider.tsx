@@ -43,8 +43,9 @@ export function EditModeProvider({ children }: { children: ReactNode }) {
     async (pin: string) => {
       const { data, error } = await supabase.rpc('verify_pin', { input_pin: pin });
       if (error) {
+        if (error.hint === 'pin_locked') return 'locked';
         console.error('verify_pin failed:', error.message);
-        return false;
+        return 'wrong';
       }
       if (data) {
         const next = Date.now() + IDLE_MS;
@@ -54,7 +55,7 @@ export function EditModeProvider({ children }: { children: ReactNode }) {
       } else {
         lock();
       }
-      return !!data;
+      return data ? 'ok' : 'wrong';
     },
     [lock]
   );

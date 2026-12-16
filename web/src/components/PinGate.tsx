@@ -33,15 +33,15 @@ export function PinModal({
     if (value.length < 4 || busyRef.current) return;
     busyRef.current = true;
     setBusy(true);
-    const ok = await unlock(value);
+    const result = await unlock(value);
     busyRef.current = false;
     setBusy(false);
-    if (ok) {
+    if (result === 'ok') {
       setPin('');
       setError(null);
       onUnlocked();
     } else {
-      setError('Incorrect PIN, try again');
+      setError(result === 'locked' ? 'Too many wrong PINs. Please wait 15 minutes and try again.' : 'Incorrect PIN, try again');
       setPin('');
       // Put the cursor back in the first box so the next try can start straight away.
       requestAnimationFrame(() => boxRef.current?.querySelector('input')?.focus());

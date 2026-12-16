@@ -7,11 +7,12 @@ as they are rather than renamed, so the files still match the live migration his
 
 New migrations: take the next free number, one file per change, and keep each one additive where you can. Never
 reuse a number, even one that looks free in the middle (`0051` is kept for the quote reader in PR #81; `0044` and `0018`
-to `0021` are older pairs), and never edit a migration that has been applied: write a new one. The next number is `0081`.
+to `0021` are older pairs), and never edit a migration that has been applied: write a new one. The next number is `0082`.
 `0075` drops `guest_invites` (replaced by `guest_rsvps` in `0030`) and `guest_stays` (replaced by the room board's
 `room_stays` in `0040`). `0076` widens the invite code pattern to 6-14 characters and adds `invite_rate_peek` for
 the reply form's miss limits. `0078` adds `guest_pickups`, `run_sheet_items` and the food and kids columns on `guests`. `0079` adds
-`paridhi_settlements`, Paridhi's repayments to Pranjal. `0080` queues an alert in `notification_outbox` for each new invite reply.
+`paridhi_settlements`, Paridhi's repayments to Pranjal. `0080` queues an alert in `notification_outbox` for each new invite reply. `0081` refuses new weak invite codes, adds
+`reissue_weak_invite_codes()` and `invite_codes_retired`, and limits `verify_pin` to 5 wrong PINs in 15 minutes (`pin_attempts`).
 
 The CI job `Database access tests` (`.github/workflows/rls-tests.yml`) starts a local Supabase, applies every migration and
 runs the pgTAP tests in `supabase/tests/database`. It also fails on a reused migration number, apart from the pairs listed

@@ -1,11 +1,11 @@
-name: Nightly database backup
+name: Database backup (disabled on a public repository)
 
-# Keeps an encrypted copy of the planner database for 30 days. See docs/backup-and-restore.md for the two secrets
-# this needs and how to restore. The dump is encrypted before it leaves the runner, because workflow artifacts can be
-# downloaded by anyone with read access to the repository.
+# Switched off for now (ATT-10). This repository is public, and anyone can download a public repository's workflow
+# artifacts, so even an encrypted dump of the public and auth schemas (guest names, phone numbers, payments, sign-in
+# records) must not be stored there: a leaked or weak passphrase would expose all of it. There is no nightly schedule
+# any more, and a manual run stops at the first step unless the repository has been made private.
+# docs/backup-and-restore.md describes the private backup that replaces this (a dump on the couple's own computer).
 on:
-  schedule:
-    - cron: '30 20 * * *' # 02:00 in India
   workflow_dispatch: {}
 
 permissions:
@@ -23,6 +23,14 @@ jobs:
       SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
       BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
     steps:
+      - name: Refuse to run on a public repository
+        env:
+          IS_PRIVATE: ${{ github.event.repository.private }}
+        run: |
+          if [ "$IS_PRIVATE" != "true" ]; then
+            echo "::error::This repository is public, so its artifacts are public. Backups are not uploaded here; see docs/backup-and-restore.md."
+            exit 1
+          fi
       - name: Check the secrets are set
         run: |
           if [ -z "$SUPABASE_DB_URL" ] || [ -z "$BACKUP_PASSPHRASE" ]; then

@@ -13,10 +13,11 @@
 // written. An unknown or revoked code looks the same as a closed form: no hint about which codes exist. The answer
 // never includes other households, or anything beyond the household's own days, size and the greeting built from its
 // own name (the first part only, never the planner's notes after it). While open, each call
-// counts against a per-IP limit and, for a real code, a per-code limit. If the limit cannot be checked the call is
+// counts against a per-IP limit (IPv6 per /64), a wrong code against a per-IP miss limit, and a real code against a
+// per-code limit. Old weak name codes (rules.ts isWeakCode) are refused like a wrong code. If the limit cannot be checked the call is
 // refused rather than let through.
 import { createClient } from 'npm:@supabase/supabase-js@2';
-import { CODE, PER_CODE, PER_IP, asksRoom, greetingFor, checkReply, clientIp, guardedLookup, isObject, kindOf, pageFields, roomNights, text } from './rules.ts';
+import { CODE, PER_CODE, PER_IP, asksRoom, greetingFor, checkReply, clientIp, guardedLookup, ipKey, isObject, kindOf, pageFields, roomNights, text } from './rules.ts';
 import { CARD_DAYS, publicSchedule, type FunctionRow, type PublicDay, type SiteRow } from '../invite-schedule/rules.ts';
 
 // INVITE_ORIGIN is the invite site's address and must be set; there is no wildcard fallback.
@@ -61,7 +62,7 @@ Deno.serve(async (req) => {
   const { data: settings } = await sb.from('invite_settings').select('open').maybeSingle();
   if (!settings?.open) return closed();
 
-  const ipBucket = 'ip:' + (await sha256Hex(clientIp(req.headers) + (Deno.env.get('INVITE_RATE_SALT') ?? '')));
+  const ipBucket = 'ip:' + (await sha256Hex(ipKey(clientIp(req.headers)) + (Deno.env.get('INVITE_RATE_SALT') ?? '')));
   const ipHits = await sb.rpc('invite_rate_hit', { p_bucket: ipBucket });
   if (ipHits.error) return busy();
   if (Number(ipHits.data) > PER_IP) return tooMany();

@@ -18,7 +18,7 @@ The order changed: safety and accuracy now come before new features, and the bac
 | --- | --- | --- |
 | 1 | Update the funds figure and decide how the budget gap closes | Pranjal |
 | 2 | Rotate the service-role key (`docs/rotate-service-role-key.md`) | Pranjal |
-| 3 | Add the two backup secrets, run the backup once and try one restore (`docs/backup-and-restore.md`) | Pranjal |
+| 3 | Set up the private backup on your computer, run it once and try one restore (`docs/backup-and-restore.md`) | Pranjal |
 | 4 | Update the quote reader (PR #81): resolve its conflicts and renumber its migration to `0051` | Quote reader session |
 
 ## Then: go live with replies

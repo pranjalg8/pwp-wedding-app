@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CODE, PER_IP_MISS, PER_PREFIX_MISS, asksRoom, checkReply, clientIp, codePrefix, greetingFor, guardedLookup, isDay, isObject, kindOf, roomNights, type LookupDeps } from '../../../../supabase/functions/invite-rsvp/rules';
+import { CODE, PER_IP_MISS, asksRoom, checkReply, clientIp, greetingFor, guardedLookup, ipKey, isDay, isWeakCode, isObject, kindOf, roomNights, type LookupDeps } from '../../../../supabase/functions/invite-rsvp/rules';
 
 const DAYS = ['2027-02-14', '2027-02-15'];
 const form = (over: Record<string, unknown> = {}) => ({
@@ -164,6 +164,16 @@ describe('request helpers', () => {
     expect(clientIp(headers({ 'x-forwarded-for': '9.9.9.9, 2.2.2.2' }))).toBe('2.2.2.2');
     expect(clientIp(headers({}))).toBe('unknown');
   });
+
+  it('counts IPv6 visitors per /64, so changing the last part of the address does not reset the limit', () => {
+    expect(ipKey('1.2.3.4')).toBe('1.2.3.4');
+    expect(ipKey('2001:db8:1:2:aaaa:bbbb:cccc:dddd')).toBe('2001:db8:1:2::/64');
+    expect(ipKey('2001:db8:1:2::1')).toBe('2001:db8:1:2::/64');
+    expect(ipKey('2001:0DB8:0001:0002::ffff')).toBe('2001:db8:1:2::/64');
+    expect(ipKey('2001:db8::1')).toBe('2001:db8:0:0::/64');
+    expect(ipKey('::1')).toBe('0:0:0:0::/64');
+    expect(ipKey('fe80::1%eth0')).toBe('fe80:0:0:0::/64');
+  });
 });
 
 describe('code guessing limits', () => {
@@ -181,36 +191,38 @@ describe('code guessing limits', () => {
     return { counts, deps };
   };
 
-  it('takes the name before the trailing digits as the prefix', () => {
-    expect(codePrefix('ASHA47283')).toBe('ASHA');
-    expect(codePrefix('ASHA472')).toBe('ASHA');
-    expect(codePrefix('K7M2QXAB')).toBe('K7M2QXAB');
-    expect(codePrefix('222222')).toBe('222222');
-  });
-
   it('accepts old and new code lengths', () => {
-    for (const c of ['ASHA472', 'K7M2QXAB', 'ASHA47283', 'ANANDMOHA23456']) expect(CODE.test(c)).toBe(true);
-    expect(CODE.test('ASHA47234567890'.replace(/0/g, '2'))).toBe(false);
+    for (const c of ['K7M2QXAB', 'ASHAK7M2QXAB', 'VENKATK7M2QXAB']) expect(CODE.test(c)).toBe(true);
+    expect(CODE.test('VENKATK7M2QXABC')).toBe(false);
   });
 
-  it('locks a name prefix after 30 wrong codes within the hour, even from different addresses', async () => {
-    const { deps } = world(['ASHA47283']);
-    let last = 'closed';
-    for (let i = 0; i < PER_PREFIX_MISS; i++) {
-      const guess = 'ASHA' + (i + 8 ** 5).toString(8).split('').map((d) => String(Number(d) + 2)).join('').slice(-5); // a new address every time, so no single address is near its own limit
-      const out = await guardedLookup(guess, 'ip' + i, deps);
-      last = typeof out === 'string' ? out : 'ok';
-    }
-    expect(last).toBe('too_many'); // the 30th miss already locks
-    // The lock covers the real code too, and any address.
-    expect(await guardedLookup('ASHA47283', 'fresh-address', deps)).toBe('too_many');
-    // Other names are not affected.
-    expect(await guardedLookup('MEERA23456', 'fresh-address', deps)).toBe('closed');
+  it('refuses the old weak name codes without looking them up, and counts them as a miss', async () => {
+    const { deps, counts } = world(['ASHA472', 'ASHA47283']);
+    let looked = 0;
+    const find = deps.find;
+    deps.find = async (c) => {
+      looked++;
+      return find(c);
+    };
+    expect(isWeakCode('ASHA472')).toBe(true);
+    expect(await guardedLookup('ASHA472', 'ip1', deps)).toBe('closed');
+    expect(await guardedLookup('ASHA47283', 'ip1', deps)).toBe('closed');
+    expect(looked).toBe(0);
+    expect(counts.get('ipmiss:ip1')).toBe(2);
+  });
+
+  it('has no shared per-name lock: wrong codes from many addresses never lock out the real guest', async () => {
+    const { deps, counts } = world(['ASHAK7M2QXAB']);
+    // 200 wrong codes for the same name, each from a new address (more than the old per-name lock of 30 allowed).
+    for (let i = 0; i < 200; i++) expect(await guardedLookup('ASHAK7M2QXBA', 'ip' + i, deps)).toBe('closed');
+    expect(await guardedLookup('ASHAK7M2QXAB', 'fresh-address', deps)).toEqual({ link: { guest_id: 'g1', revoked_at: null } });
+    // Only per-visitor miss counters were written.
+    expect([...counts.keys()].every((k) => k.startsWith('ipmiss:'))).toBe(true);
   });
 
   it('answers wrong codes below the limit like a closed form', async () => {
     const { deps } = world();
-    for (let i = 0; i < 5; i++) expect(await guardedLookup('ASHA2222' + (i + 2), 'ip1', deps)).toBe('closed');
+    for (let i = 0; i < 5; i++) expect(await guardedLookup('ASHAK7M2QXA' + (i + 2), 'ip1', deps)).toBe('closed');
   });
 
   it('stops one address after 10 misses, whatever the names', async () => {
@@ -218,35 +230,35 @@ describe('code guessing limits', () => {
     const names = ['ASHA', 'MEERA', 'RAVI', 'KIRAN', 'NEHA', 'ROHAN', 'PRIYA', 'ARUN', 'SITA', 'VIKRAM'];
     let last = '';
     for (const n of names) {
-      const out = await guardedLookup(n + '22222', 'one-ip', deps);
+      const out = await guardedLookup(n + 'K7M2QXAB', 'one-ip', deps);
       last = typeof out === 'string' ? out : 'ok';
     }
     expect(PER_IP_MISS).toBe(10);
     expect(last).toBe('too_many');
-    expect(await guardedLookup('TARA22222', 'one-ip', deps)).toBe('too_many');
-    expect(await guardedLookup('TARA22222', 'other-ip', deps)).toBe('closed');
+    expect(await guardedLookup('TARAK7M2QXAB', 'one-ip', deps)).toBe('too_many');
+    expect(await guardedLookup('TARAK7M2QXAB', 'other-ip', deps)).toBe('closed');
   });
 
   it('lets a guest with the right code in, and counts nothing for it', async () => {
-    const { deps, counts } = world(['ASHA47283']);
-    const out = await guardedLookup('ASHA47283', 'ip1', deps);
+    const { deps, counts } = world(['ASHAK7M2QXAB']);
+    const out = await guardedLookup('ASHAK7M2QXAB', 'ip1', deps);
     expect(out).toEqual({ link: { guest_id: 'g1', revoked_at: null } });
     expect(counts.size).toBe(0);
   });
 
   it('counts nothing when the lookup itself fails', async () => {
-    const { deps, counts } = world(['ASHA47283']);
+    const { deps, counts } = world(['ASHAK7M2QXAB']);
     deps.find = async () => {
       throw new Error('database unavailable');
     };
-    await expect(guardedLookup('ASHA47283', 'ip1', deps)).rejects.toThrow('database unavailable');
+    await expect(guardedLookup('ASHAK7M2QXAB', 'ip1', deps)).rejects.toThrow('database unavailable');
     expect(counts.size).toBe(0);
   });
 
   it('treats a revoked code as a miss', async () => {
     const { deps } = world();
     deps.find = async () => ({ guest_id: 'g1', revoked_at: '2026-12-01T00:00:00Z' });
-    expect(await guardedLookup('ASHA47283', 'ip1', deps)).toBe('closed');
+    expect(await guardedLookup('ASHAK7M2QXAB', 'ip1', deps)).toBe('closed');
   });
 });
 
