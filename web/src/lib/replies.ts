@@ -13,7 +13,7 @@ export function makeCode(length = 8, random: (n: number) => Uint8Array = (n) => 
 // Codes made from the guest's name, so a family member can tell at a glance whose link it is: up to 6 letters of the
 // name people call them, then 8 random letters and digits from CODE_ALPHABET. The random part is what keeps strangers
 // out: 32^8 (about a trillion) endings per name, so knowing a guest's name does not help a guesser.
-// Codes sent before 22 Dec 2026 ended in 3 or 5 digits (512 or 32768 endings per name), which a guesser could work
+// Codes made before migration 0081 (Dec 2026) ended in 3 or 5 digits (512 or 32768 endings per name), which a guesser could work
 // through; migration 0081 reissues them (isWeakCode) and the database refuses new ones of that shape.
 // "Asha Verma" -> ASHAK7M2QXAB, "Meera (Mini) - Pune" -> MEERAP4WZ9HJT, "Dr Ravi Rao" -> RAVI2NXQ8MVA.
 const TITLES = new Set(['DR', 'SRI', 'SHRI', 'SMT', 'MR', 'MRS', 'MS', 'GURU', 'JI', 'TEST']);
