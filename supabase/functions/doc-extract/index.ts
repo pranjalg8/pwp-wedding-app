@@ -14,18 +14,16 @@ import { encodeBase64 } from 'jsr:@std/encoding@1/base64';
 import { RESPONSE_SCHEMA, systemPrompt, toProposals, type ExistingPayment } from './extract.ts';
 import { generationConfig, pickModel } from '../_shared/gemini.ts';
 
-const CORS = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'content-type, authorization, apikey, x-client-info, x-device-name',
-  'Access-Control-Allow-Methods': 'POST, OPTIONS',
-};
-const json = (body: unknown, status = 200) =>
-  new Response(JSON.stringify(body), { status, headers: { ...CORS, 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
+import { corsFor } from '../_shared/cors.ts';
+const ALLOW_HEADERS = 'content-type, authorization, apikey, x-client-info, x-device-name';
 
 const MAX_BYTES = 10 * 1024 * 1024;
 const HOURLY_LIMIT = 15;
 
 Deno.serve(async (req) => {
+  const CORS = corsFor(req, ALLOW_HEADERS);
+  const json = (body: unknown, status = 200) =>
+    new Response(JSON.stringify(body), { status, headers: { ...CORS, 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
   if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS });
   if (req.method !== 'POST') return json({ error: 'method_not_allowed' }, 405);
 
