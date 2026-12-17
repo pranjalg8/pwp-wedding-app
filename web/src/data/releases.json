@@ -1,5 +1,16 @@
 [
   {
+    "version": "1.46",
+    "date": "2026-12-17",
+    "title": "Reply by 5 January",
+    "items": [
+      {
+        "kind": "improved",
+        "text": "Invite and reminder texts and the printed QR cards now ask for a reply by Tuesday 5 Jan (it was Sunday 31 Jan), the same date the invite page shows. Once that day is over they stop naming a date."
+      }
+    ]
+  },
+  {
     "version": "1.45",
     "date": "2026-12-16",
     "title": "Safer invite links and sign-in",

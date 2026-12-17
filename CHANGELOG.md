@@ -2,6 +2,12 @@
 
 Every version of the planner, newest first. This file is generated from `web/src/data/releases.json`; edit that file and run `npm run changelog`. The same list shows in the app under Activity, What's new.
 
+## 1.46 - 2026-12-17: Reply by 5 January
+
+**Improved**
+
+- Invite and reminder texts and the printed QR cards now ask for a reply by Tuesday 5 Jan (it was Sunday 31 Jan), the same date the invite page shows. Once that day is over they stop naming a date.
+
 ## 1.45 - 2026-12-16: Safer invite links and sign-in
 
 **Improved**
