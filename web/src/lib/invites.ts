@@ -83,9 +83,10 @@ export const SIGN_OFF: Record<Lang, Record<Owner, string>> = {
   hi: { pranjal: 'प्रांजल', papa: 'दिनेश चंद्र गुप्ता एवं परिवार', puru: 'पुरु' },
 };
 
-// The day we ask households to reply by: two weeks before 14 Feb. The invite site shows the same date under its RSVP
-// heading (config.js, replyBy); change both together. Once the day is over the texts stop naming it.
-export const REPLY_BY = '2027-01-31';
+// The day we ask households to reply by: Tuesday 5 January, Pranjal's pick on 17 Dec (it was 31 Jan). The invite site
+// shows the same date under its RSVP heading (config.js, replyBy); change both together. Once the day is over the texts
+// stop naming it.
+export const REPLY_BY = '2027-01-05';
 const replyByOpen = (now: Date) => now.getTime() <= new Date(`${REPLY_BY}T23:59:59+05:30`).getTime();
 
 // The message's wording: English, Hindi, or Hinglish (Hindi in Roman letters, the way most family groups type).

@@ -79,7 +79,7 @@ describe('inviteMessage', () => {
   it('words a reminder differently and still works without a link', () => {
     const r = inviteMessage({ ...base, lang: 'en', kind: 'reminder', days: [DAY1], link: null, now: NOW });
     expect(r).toContain('gentle reminder');
-    expect(r).toContain('Please let us know who is coming by Sunday 31 Jan.');
+    expect(r).toContain('Please let us know who is coming by Tuesday 5 Jan.');
     expect(r).not.toContain('http');
   });
 
@@ -96,15 +96,15 @@ describe('inviteMessage', () => {
   });
 
   it('asks for a reply by REPLY_BY until that day is over, in every wording', () => {
-    const before = new Date('2027-01-31T23:00:00+05:30');
-    const after = new Date('2027-02-01T09:00:00+05:30');
-    expect(REPLY_BY).toBe('2027-01-31');
-    expect(inviteMessage({ ...base, lang: 'en', kind: 'invite', days: [DAY2], now: before })).toContain('who is coming by Sunday 31 Jan, here:');
-    expect(inviteMessage({ ...base, lang: 'hi', kind: 'reminder', days: [DAY2], now: before })).toContain('कृपया रविवार 31 जनवरी तक बताएं');
-    expect(inviteMessage({ ...base, lang: 'hinglish', kind: 'invite', days: [DAY2], now: before })).toContain('Kripya Sunday 31 Jan tak');
+    const before = new Date('2027-01-05T23:00:00+05:30');
+    const after = new Date('2027-01-06T09:00:00+05:30');
+    expect(REPLY_BY).toBe('2027-01-05');
+    expect(inviteMessage({ ...base, lang: 'en', kind: 'invite', days: [DAY2], now: before })).toContain('who is coming by Tuesday 5 Jan, here:');
+    expect(inviteMessage({ ...base, lang: 'hi', kind: 'reminder', days: [DAY2], now: before })).toContain('कृपया मंगलवार 5 जनवरी तक बताएं');
+    expect(inviteMessage({ ...base, lang: 'hinglish', kind: 'invite', days: [DAY2], now: before })).toContain('Kripya Tuesday 5 Jan tak');
     for (const lang of ['en', 'hi', 'hinglish'] as const) {
       const late = inviteMessage({ ...base, lang, kind: 'reminder', days: [DAY2], now: after });
-      expect(late).not.toMatch(/31 (Jan|जनवरी)/);
+      expect(late).not.toMatch(/\b5 (Jan|जनवरी)/);
       expect(late).toContain(base.link);
     }
   });
