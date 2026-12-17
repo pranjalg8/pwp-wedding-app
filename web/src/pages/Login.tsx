@@ -2,6 +2,7 @@ import { Names } from '../components/Names';
 import { useState } from 'react';
 import { Box, Button, Paper, Text, TextInput, Title } from '@mantine/core';
 import { supabase } from '../lib/supabase';
+import { isNoAccount } from '../lib/signIn';
 
 export function Login() {
   const [email, setEmail] = useState('');
@@ -13,12 +14,18 @@ export function Login() {
     e.preventDefault();
     setError(null);
     setSending(true);
+    // shouldCreateUser: false — a sign-in link is only sent to an account that already exists, so a stranger cannot
+    // make an account by typing their address here. New family members are added by the couple in the Supabase
+    // dashboard (docs/security-fixes.md). An unknown address gets the same "check your email" reply as a known one,
+    // so the form does not tell anyone which addresses have accounts.
     const { error } = await supabase.auth.signInWithOtp({
       email,
-      options: { emailRedirectTo: window.location.origin + import.meta.env.BASE_URL },
+      options: { emailRedirectTo: window.location.origin + import.meta.env.BASE_URL, shouldCreateUser: false },
     });
     setSending(false);
-    if (error) {
+    if (error && isNoAccount(error)) {
+      setSent(true);
+    } else if (error) {
       setError(error.message);
     } else {
       setSent(true);

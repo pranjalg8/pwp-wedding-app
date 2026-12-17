@@ -1,7 +1,8 @@
 // send-notifications: drains notification_outbox into core-services pub/sub (AWS SNS email).
 //
 // Safe by default:
-//  * Only the service role may call it (the Supabase anon key is public, so it is rejected).
+//  * Only a caller holding the service-role key may call it (auth.ts). The anon key, a user's sign-in token, or a
+//    made-up token that claims role=service_role are all rejected.
 //  * With no core-services credentials configured it is a dry run: it reports what it WOULD send and
 //    changes nothing, so rows stay pending.
 //  * Once live, rows older than STALE_HOURS (queued while sending was off) are marked skipped, not sent, so
@@ -20,20 +21,10 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { AuthenticationDetails, CognitoUser, CognitoUserPool } from 'npm:amazon-cognito-identity-js@6.3.12';
 import { buildMessage, type OutboxRow } from './messages.ts';
+import { isServiceCaller } from './auth.ts';
 
 const MAX_ATTEMPTS = 5;
 const STALE_HOURS = 48;
-
-function callerRole(req: Request): string | null {
-  const token = req.headers.get('authorization')?.replace(/^Bearer\s+/i, '');
-  if (!token) return null;
-  try {
-    const payload = JSON.parse(atob(token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')));
-    return typeof payload.role === 'string' ? payload.role : null;
-  } catch {
-    return null;
-  }
-}
 
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
@@ -61,7 +52,8 @@ function getIdToken(): Promise<string | null> {
 }
 
 Deno.serve(async (req) => {
-  if (callerRole(req) !== 'service_role') return json({ error: 'service role only' }, 403);
+  // The token must be the service-role key itself; a token that only claims role=service_role is refused (auth.ts).
+  if (!isServiceCaller(req.headers.get('authorization'), Deno.env.get('SUPABASE_SERVICE_ROLE_KEY'))) return json({ error: 'service role only' }, 403);
 
   const supabase = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
   const appUrl = Deno.env.get('APP_URL') ?? 'https://pranjalg8.github.io/pwp-wedding-app/';

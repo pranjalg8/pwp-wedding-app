@@ -2,6 +2,20 @@
 
 Every version of the planner, newest first. This file is generated from `web/src/data/releases.json`; edit that file and run `npm run changelog`. The same list shows in the app under Activity, What's new.
 
+## 1.45 - 2026-12-16: Safer invite links and sign-in
+
+**Improved**
+
+- New personal invite links are much harder to guess: a few letters of the name and 8 random letters and digits. Older links that ended in 3 or 5 digits get a new code when the couple runs the reissue step, and the family resends those few links.
+- The reply form now limits wrong codes per visitor instead of per name, so a stranger can no longer lock a household out of its own link.
+- The edit PIN locks for 15 minutes after 5 wrong tries.
+
+**Fixed**
+
+- The sign-in page only sends links to people who already have an account, so nobody new can sign themselves up.
+- Backups are no longer uploaded to GitHub, where anyone could download them; they are made on the couple's own computer instead.
+- The notifications function only accepts the real service-role key, not a token that just claims to be it.
+
 ## 1.44 - 2026-12-16: Tighter security on signed-in functions
 
 **Fixed**

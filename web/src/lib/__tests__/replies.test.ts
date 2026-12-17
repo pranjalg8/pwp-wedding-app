@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CODE_PATTERN, cleanStem, inviteLink, latestNew, linksCsv, makeCode, nameCode, nameStem, replyPlan, roomTally, type InviteReply } from '../replies';
+import { CODE_PATTERN, cleanStem, inviteLink, isWeakCode, latestNew, linksCsv, makeCode, nameCode, nameStem, replyPlan, roomTally, type InviteReply } from '../replies';
 import { DAY1, DAY2 } from './fixtures';
 
 const reply = (over: Partial<InviteReply>): InviteReply => ({
@@ -98,36 +98,55 @@ describe('roomTally', () => {
 });
 
 describe('name codes', () => {
-  it('leaves at least 10^4 endings per name', () => {
+  it('puts 8 random characters (32^8 endings) after the name', () => {
+    const code = nameCode('ASHA', new Set());
+    expect(code).toMatch(/^ASHA[A-HJ-NP-Z2-9]{8}$/);
+    // Each random character can be any of the 32 letters and digits.
     const seen = new Set<string>();
-    // Walk every possible byte triple the digit picker can produce and count the distinct codes.
-    for (let a = 0; a < 8; a++) for (let b = 0; b < 8; b++) for (let c = 0; c < 8; c++) for (let d = 0; d < 8; d++) for (let e = 0; e < 8; e++) seen.add(nameCode('ASHA', new Set(), () => new Uint8Array([a, b, c, d, e])));
-    expect(seen.size).toBeGreaterThanOrEqual(10_000);
+    for (let b = 0; b < 32; b++) seen.add(nameCode('ASHA', new Set(), () => new Uint8Array(8).fill(b)).slice(4, 5));
+    expect(seen.size).toBe(32);
+    const many = new Set(Array.from({ length: 2000 }, () => nameCode('ASHA', new Set())));
+    expect(many.size).toBe(2000);
   });
 
-  it('takes the name people call them, skipping titles, places and brackets', () => {
+  it('takes the name people call them, skipping titles, places and brackets, up to 6 letters', () => {
     expect(nameStem('Asha Verma')).toBe('ASHA');
     expect(nameStem('Meera (Mini) - Pune')).toBe('MEERA');
     expect(nameStem('Dr Ravi (Bittu)')).toBe('RAVI');
-    expect(nameStem('Guru Ji - Anandmohan Ji')).toBe('ANANDMOHA');
+    expect(nameStem('Guru Ji - Anandmohan Ji')).toBe('ANANDM');
     expect(nameStem('-')).toBe('GUEST');
-    expect(nameStem('Venkataraman Iyer')).toBe('VENKATARA');
+    expect(nameStem('Venkataraman Iyer')).toBe('VENKAT');
     expect(nameStem('Jo Ann Mathew - Pune')).toBe('JOANN');
     expect(nameStem('Mohan / Sohan - Agra')).toBe('MOHAN');
   });
 
-  it('adds five digits from 2-9, avoids codes in use, and fits the database pattern', () => {
+  it('avoids codes in use and the old weak shape, and fits the database pattern', () => {
     const seq = (bytes: number[]) => () => new Uint8Array(bytes);
-    expect(nameCode('Asha', new Set(), seq([0, 7, 2, 1, 5]))).toBe('ASHA29437');
+    expect(nameCode('Asha', new Set(), seq([0, 8, 14, 24, 31, 32, 255, 100]))).toBe('ASHAAJQ29A9E');
     let n = 0;
-    const counting = () => new Uint8Array([n, n + 1, n + 2, n + 3, n++ + 4]);
-    expect(nameCode('ASHA', new Set(['ASHA23456']), counting)).toBe('ASHA34567');
-    for (const name of ['Asha Verma', 'Meera (Mini) - Pune', 'Jo Ann Mathew - Pune', 'Dr Ravi (Bittu)']) {
-      expect(nameCode(nameStem(name), new Set())).toMatch(CODE_PATTERN);
+    const counting = () => new Uint8Array(8).fill(n++);
+    expect(nameCode('ASHA', new Set(['ASHAAAAAAAAA']), counting)).toBe('ASHABBBBBBBB');
+    // Letters then only digits would look like an old weak code: skipped.
+    let m = 0;
+    const weakFirst = () => (m++ === 0 ? new Uint8Array([0, 0, 0, 0, 0, 24, 25, 26]) : new Uint8Array(8).fill(1));
+    expect(nameCode('ASHA', new Set(), weakFirst)).toBe('ASHABBBBBBBB');
+    expect(() => nameCode('ASHA', new Set(['ASHAAAAAAAAA']), () => new Uint8Array(8))).toThrow();
+    for (const name of ['Asha Verma', 'Meera (Mini) - Pune', 'Jo Ann Mathew - Pune', 'Dr Ravi (Bittu)', 'Venkataraman Iyer']) {
+      const code = nameCode(nameStem(name), new Set());
+      expect(code).toMatch(CODE_PATTERN);
+      expect(isWeakCode(code)).toBe(false);
     }
-    expect('K7M2QXAB').toMatch(CODE_PATTERN); // links already sent keep working
-    expect('ASHA472').toMatch(CODE_PATTERN);
-    expect('ANANDMOHA' + '23456').toMatch(CODE_PATTERN); // the longest new code
+    expect('K7M2QXAB').toMatch(CODE_PATTERN); // the older random codes are strong and keep working
+    expect('VENKAT' + 'K7M2QXAB').toMatch(CODE_PATTERN); // the longest new code
     expect(cleanStem(' ravi 2 ')).toBe('RAVI');
+  });
+
+  it('spots the old name codes that migration 0081 reissues', () => {
+    expect(isWeakCode('ASHA472')).toBe(true);
+    expect(isWeakCode('ASHA47283')).toBe(true);
+    expect(isWeakCode('ANANDMOHA23456')).toBe(true);
+    expect(isWeakCode('K7M2QXAB')).toBe(false);
+    expect(isWeakCode('ASHAK7M2QXAB')).toBe(false);
+    expect(isWeakCode('ASHA2345678')).toBe(false); // 7 digits: not a shape the planner ever made
   });
 });

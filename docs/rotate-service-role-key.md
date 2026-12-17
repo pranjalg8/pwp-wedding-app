@@ -12,6 +12,7 @@ Expect about 15 minutes. Both of you will be signed out and need a new magic lin
 | --- | --- | --- |
 | `sync/.env` on Pranjal's Mac | `SUPABASE_SERVICE_ROLE_KEY` | you, by hand |
 | Edge functions `share` and `send-notifications` | injected by Supabase as `SUPABASE_SERVICE_ROLE_KEY` | Supabase, automatically |
+| Supabase Vault secret `service_role_key` (the 15-minute job that calls `send-notifications`, migration 0061) | `service_role_key` | you, in the dashboard |
 | `web/.env.local` and the GitHub secret `VITE_SUPABASE_ANON_KEY` | the anon (public) key | you, only if the anon key changes too |
 
 ## Option A (simplest): roll the legacy JWT secret
@@ -25,9 +26,16 @@ This replaces both the anon and the service-role keys and ends every session, wh
 3. Copy the new `anon` key into `web/.env.local` and into the GitHub repo secret `VITE_SUPABASE_ANON_KEY`
    (Settings, Secrets and variables, Actions).
 4. Redeploy the site: re-run the latest "Deploy" workflow on `main` (Actions tab, Re-run all jobs).
-5. Edge functions pick up the new injected keys on their next start. To be sure, open a share link once and check it loads.
-6. Run `npm run sync` in `sync/` once to confirm the sync still writes.
-7. Both of you request a new magic link and sign in again.
+5. If the Vault has a secret called `service_role_key` (**Project Settings, Vault** or **Integrations, Vault**), edit it
+   and paste the new `service_role` key there. `send-notifications` now accepts only the current key, so the
+   15-minute job stops working until this is done. If there is no such secret, skip this step.
+6. Edge functions pick up the new injected keys on their next start. To be sure, open a share link once and check it loads.
+7. Run `npm run sync` in `sync/` once to confirm the sync still writes.
+8. End every old session, so the leaked 3 Oct one cannot be refreshed: in the **SQL Editor** run
+   `delete from auth.sessions;` (this signs everyone out, including you; their refresh tokens go with them).
+9. Both of you request a new magic link and sign in again.
+10. **Authentication, Users**: check the list. Every account should be one of you (or a family member you added).
+    Delete any account you do not recognise.
 
 ## Option B: move to the new API keys
 

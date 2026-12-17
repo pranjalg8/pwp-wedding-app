@@ -10,13 +10,15 @@ export function makeCode(length = 8, random: (n: number) => Uint8Array = (n) => 
   return [...bytes].map((b) => CODE_ALPHABET[b & 31]).join('');
 }
 
-// Codes made from the guest's name, easy to say and remember: the name people call them, up to 9 letters, then
-// 5 digits from 2-9 (no 0 or 1, so nothing is mistaken for O or I). The digits keep strangers who know the name from
-// guessing it: 8^5 = 32768 endings per name (codes sent before had 3 digits and keep working).
-// "Asha Verma" -> ASHA47283, "Meera (Mini) - Pune" -> MEERA38596, "Dr Ravi Rao" -> RAVI62947.
+// Codes made from the guest's name, so a family member can tell at a glance whose link it is: up to 6 letters of the
+// name people call them, then 8 random letters and digits from CODE_ALPHABET. The random part is what keeps strangers
+// out: 32^8 (about a trillion) endings per name, so knowing a guest's name does not help a guesser.
+// Codes made before migration 0081 (Dec 2026) ended in 3 or 5 digits (512 or 32768 endings per name), which a guesser could work
+// through; migration 0081 reissues them (isWeakCode) and the database refuses new ones of that shape.
+// "Asha Verma" -> ASHAK7M2QXAB, "Meera (Mini) - Pune" -> MEERAP4WZ9HJT, "Dr Ravi Rao" -> RAVI2NXQ8MVA.
 const TITLES = new Set(['DR', 'SRI', 'SHRI', 'SMT', 'MR', 'MRS', 'MS', 'GURU', 'JI', 'TEST']);
-const DIGITS = '23456789';
-export const CODE_DIGITS = 5;
+export const STEM_MAX = 6;
+export const CODE_RANDOM = 8;
 
 export function nameStem(name: string) {
   const wordsOf = (t: string) => t.toUpperCase().replace(/[^A-Z ]/g, ' ').split(/\s+/).filter((w) => w && !TITLES.has(w));
@@ -25,10 +27,15 @@ export function nameStem(name: string) {
   if (words.length === 0) words = wordsOf(name);
   let stem = words[0] ?? '';
   if (stem.length < 3 && words[1]) stem += words[1];
-  return (stem || 'GUEST').slice(0, 9).padEnd(3, 'X');
+  return (stem || 'GUEST').slice(0, STEM_MAX).padEnd(3, 'X');
 }
 
-export const cleanStem = (s: string) => s.toUpperCase().replace(/[^A-Z]/g, '').slice(0, 9);
+export const cleanStem = (s: string) => s.toUpperCase().replace(/[^A-Z]/g, '').slice(0, STEM_MAX);
+
+// The old name codes: 3 to 9 letters and then only 3 to 5 digits. Kept in step with is_weak_invite_code() in
+// migration 0081. A strong code's random part could by chance end in 3-5 digits after letters only; nameCode skips
+// those so every code it makes passes the database check.
+export const isWeakCode = (code: string) => /^[A-Z]{3,9}[2-9]{3,5}$/.test(code);
 
 export function nameCode(
   stem: string,
@@ -37,10 +44,10 @@ export function nameCode(
 ) {
   const base = cleanStem(stem).padEnd(3, 'X');
   for (let i = 0; i < 500; i++) {
-    const code = base + [...random(CODE_DIGITS)].map((b) => DIGITS[b & 7]).join('');
-    if (!taken.has(code)) return code;
+    const code = base + makeCode(CODE_RANDOM, random);
+    if (!taken.has(code) && !isWeakCode(code)) return code;
   }
-  return makeCode(); // every ending for this name is taken: fall back to a random code
+  throw new Error('Could not make a new code. Please try again.');
 }
 
 // The personal link: the invite site's address (invite_settings.site_url) with the code.
