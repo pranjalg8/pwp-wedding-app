@@ -3,37 +3,34 @@
 //
 //  * Only a signed-in, allowed planner user can call it: the caller's token must be able to read wishlist_settings,
 //    whose row-level security is is_allowed_user. Anyone else gets a 403.
-//  * It reads public web pages only: http or https, ordinary ports, never a private or internal address (checked
+//  * It reads public web pages only: https only, the default port, never a private or internal address (checked
 //    before each request and after each redirect, including what the host name resolves to). The page is cut off at
-//    1.5 MB and the whole call at 8 seconds. Nothing is stored; the answer goes back to the form.
+//    1.5 MB and the whole call at 8 seconds. At most 3 redirects, each checked like the first address. Nothing is stored; the answer goes back to the form.
 //  * It is best effort. Stores often block robots or hide the price, so the answer says what it found and the form
 //    keeps working by hand either way. Nothing here ever fails the form.
 import { createClient } from 'npm:@supabase/supabase-js@2';
-import { MAX_HOPS, MAX_HTML, checkFetchUrl, parseProduct, privateIp, storeName } from './parse.ts';
+import { FETCH_TIMEOUT_MS, MAX_HOPS, MAX_HTML, checkFetchUrl, nextHop, parseProduct, privateIp, storeName } from './parse.ts';
 
-const CORS = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'content-type, authorization, apikey, x-client-info, x-device-name',
-  'Access-Control-Allow-Methods': 'POST, OPTIONS',
-};
-const json = (body: unknown, status = 200) =>
-  new Response(JSON.stringify(body), { status, headers: { ...CORS, 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
+import { corsFor } from '../_shared/cors.ts';
+const ALLOW_HEADERS = 'content-type, authorization, apikey, x-client-info, x-device-name';
 
 const UA = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36';
 
-// Best effort: if the host name resolves to a private address, refuse. If this runtime cannot resolve names at
-// all, the other checks still apply.
+// Refuse when the host name resolves to any private address, or does not resolve at all. (Fetch looks the name up again
+// itself, so a name that changes its answer between the two lookups is a gap Deno gives no way to close.)
 async function resolvesPrivately(host: string): Promise<boolean> {
   if (/^(\d{1,3}\.){3}\d{1,3}$|:/.test(host)) return privateIp(host);
+  let found = 0;
   for (const type of ['A', 'AAAA'] as const) {
     try {
       const ips = await Deno.resolveDns(host, type);
+      found += ips.length;
       if (ips.some(privateIp)) return true;
     } catch {
-      // no record of this kind, or resolving is not available here
+      // no record of this kind
     }
   }
-  return false;
+  return found === 0;
 }
 
 async function readCapped(res: Response): Promise<string> {
@@ -60,6 +57,9 @@ async function readCapped(res: Response): Promise<string> {
 }
 
 Deno.serve(async (req) => {
+  const CORS = corsFor(req, ALLOW_HEADERS);
+  const json = (body: unknown, status = 200) =>
+    new Response(JSON.stringify(body), { status, headers: { ...CORS, 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
   if (req.method === 'OPTIONS') return new Response(null, { headers: CORS });
   if (req.method !== 'POST') return json({ error: 'not_allowed' }, 405);
 
@@ -77,7 +77,7 @@ Deno.serve(async (req) => {
   const first = checkFetchUrl(raw);
   if ('error' in first) return json({ ok: false, reason: first.error });
 
-  const deadline = AbortSignal.timeout(8000);
+  const deadline = AbortSignal.timeout(FETCH_TIMEOUT_MS);
   try {
     let url = first.url;
     for (let hop = 0; hop <= MAX_HOPS; hop++) {
@@ -88,7 +88,7 @@ Deno.serve(async (req) => {
         headers: { 'User-Agent': UA, Accept: 'text/html,application/xhtml+xml', 'Accept-Language': 'en-IN,en;q=0.9' },
       });
       if (res.status >= 300 && res.status < 400 && res.headers.get('location')) {
-        const next = checkFetchUrl(new URL(res.headers.get('location')!, url).toString());
+        const next = nextHop(res.headers.get('location')!, url);
         if ('error' in next) return json({ ok: false, reason: next.error });
         url = next.url;
         await res.body?.cancel().catch(() => {});
@@ -97,6 +97,7 @@ Deno.serve(async (req) => {
       if (!res.ok) return json({ ok: false, reason: `The shop answered with an error (${res.status}). Fill the details in by hand.` });
       const type = res.headers.get('content-type') ?? '';
       if (!/text\/html|application\/xhtml/i.test(type)) return json({ ok: false, reason: 'That link is not a web page.' });
+      if (Number(res.headers.get('content-length') ?? 0) > MAX_HTML * 4) return json({ ok: false, reason: 'That page is too large to read.' });
       const found = parseProduct(await readCapped(res), url.toString());
       const any = found.title || found.image || found.price_min != null;
       return json({ ok: true, store: storeName(url.toString()), ...found, partial: !(found.title && found.image && found.price_min != null), empty: !any });

@@ -2,7 +2,7 @@
 
 Every version of the planner, newest first. This file is generated from `web/src/data/releases.json`; edit that file and run `npm run changelog`. The same list shows in the app under Activity, What's new.
 
-## 1.44 - 2026-12-16: Safer invite links and sign-in
+## 1.45 - 2026-12-16: Safer invite links and sign-in
 
 **Improved**
 
@@ -15,6 +15,12 @@ Every version of the planner, newest first. This file is generated from `web/src
 - The sign-in page only sends links to people who already have an account, so nobody new can sign themselves up.
 - Backups are no longer uploaded to GitHub, where anyone could download them; they are made on the couple's own computer instead.
 - The notifications function only accepts the real service-role key, not a token that just claims to be it.
+
+## 1.44 - 2026-12-16: Tighter security on signed-in functions
+
+**Fixed**
+
+- Ask, document reading, the budget review and wishlist link-fill now answer only the app's own address. Fill from link also reads only https shop pages, refuses private or internal addresses at every redirect (at most three), and stops reading large or slow pages.
 
 ## 1.43 - 2026-12-15: Ask works with Gemini 3
 

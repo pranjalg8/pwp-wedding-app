@@ -17,13 +17,8 @@ import { fingerprint, reviewBudget, type Flag, type PaymentRow, type ScheduleRow
 import { buildPrompt, parseQuestions, type QuestionItem } from './llm.ts';
 import { generationConfig, pickModel } from '../_shared/gemini.ts';
 
-const CORS = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'content-type, authorization, apikey, x-client-info, x-device-name, x-review-token',
-  'Access-Control-Allow-Methods': 'POST, OPTIONS',
-};
-const json = (body: unknown, status = 200) =>
-  new Response(JSON.stringify(body), { status, headers: { ...CORS, 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
+import { corsFor } from '../_shared/cors.ts';
+const ALLOW_HEADERS = 'content-type, authorization, apikey, x-client-info, x-device-name, x-review-token';
 
 const MAX_QUESTIONS = 25; // per run; the rest are asked on the next one
 const num = (v: unknown) => Number(v) || 0;
@@ -36,6 +31,9 @@ function sameSecret(a: string, b: string) {
 }
 
 Deno.serve(async (req) => {
+  const CORS = corsFor(req, ALLOW_HEADERS);
+  const json = (body: unknown, status = 200) =>
+    new Response(JSON.stringify(body), { status, headers: { ...CORS, 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
   if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS });
   if (req.method !== 'POST') return json({ error: 'method_not_allowed' }, 405);
 

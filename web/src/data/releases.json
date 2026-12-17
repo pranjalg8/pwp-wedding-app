@@ -1,6 +1,6 @@
 [
   {
-    "version": "1.44",
+    "version": "1.45",
     "date": "2026-12-16",
     "title": "Safer invite links and sign-in",
     "items": [
@@ -27,6 +27,17 @@
       {
         "kind": "fix",
         "text": "The notifications function only accepts the real service-role key, not a token that just claims to be it."
+      }
+    ]
+  },
+  {
+    "version": "1.44",
+    "date": "2026-12-16",
+    "title": "Tighter security on signed-in functions",
+    "items": [
+      {
+        "kind": "fix",
+        "text": "Ask, document reading, the budget review and wishlist link-fill now answer only the app's own address. Fill from link also reads only https shop pages, refuses private or internal addresses at every redirect (at most three), and stops reading large or slow pages."
       }
     ]
   },
