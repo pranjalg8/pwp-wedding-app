@@ -1,6 +1,6 @@
 # Invite tracker (Guests, Invites)
 
-Built on Phase 2 of `plan-assistant-and-invites.md` (send links and the `invite_sends` log). Migration `0065_invite_tracker.sql`.
+Built on Phase 2 of `plan-assistant-and-invites.md` (send links and the `invite_sends` log). Migrations `0065_invite_tracker.sql` and `0082_invitation_notes.sql`.
 
 ## What it does
 
@@ -12,7 +12,8 @@ Built on Phase 2 of `plan-assistant-and-invites.md` (send links and the `invite_
   Reassign one from the badge on its card (edit mode) or in Edit household.
 - **The send log:** `invite_sends` has one row per invite, reminder or save-the-date: `guest_id`, `kind`, `channel` (`whatsapp|call|in_person|card|other`), `sent_by` (the person), `sent_by_uid` (the sign-in that recorded it, stamped by the database from `auth.uid()` when the send is recorded (migration 0067: insert only), never taken from the client), `sent_at` and an optional `note`. RLS is `is_allowed_user()` and every change is in the audit log. The 18 save-the-dates already in `guests.extra.save_the_date` were copied in as Pranjal's sends (the `extra` field was left as it was).
 - **Message wording is not approved yet.** The English and Hindi invite and reminder texts in `web/src/lib/invites.ts` are our own wording, not Papa's. The send screen shows a warning until `MESSAGE_APPROVED` is set to `true` after Papa approves them (or the text is changed to his).
-- **Sending:** "Send on WhatsApp" shows the message (English or Hindi, editable), then opens `wa.me` with it filled in. **Nothing is sent automatically:** the person presses send in WhatsApp. Opening WhatsApp records the send, with Undo straight after in case it was not sent. With no saved number, WhatsApp asks whom to send it to. If the household has no personal link yet, "Make link" creates its `invite_codes` row.
+- **Table and exports:** switch between the task-oriented list and an AG Grid table. Search, owner and stage filters apply to both; CSV and Excel exports include the currently shown rows in their table order. In edit mode, double-click the owner or invitation note to change it. Notes are stored in `guests.invite_note`, protected and audited like other guest changes. The migration must be applied before enabling note editing in production.
+- **Sending:** the message uses one of the three reusable invitation links and the household's side for name order. No personal code is required. Shared-link responses are reviewed separately in Guests > Replies and must be matched to a household manually. Invitations with extra days outside the three links need a separate arrangement. WhatsApp opens with editable text; the tracker records a send only after the user confirms it was sent. Uploaded PDFs come from planner storage and should be checked for freshness.
 - **Mark sent:** for calls, visits, printed cards and anything else, with a date (defaults to today) and a note.
 - **Status:** not sent, sent (date, by whom, how), replied (everyone has an answer in the guest list, or a reply came in from the invite site, even one still waiting for review), and reminder due (7 days after the last invite or reminder without a reply).
 - **Counters per person:** households, sent, replied, reminders due, and people per day (yes and maybe of those invited).

@@ -413,13 +413,11 @@ export function Guests() {
               days={days}
               sends={inviteSends.sends}
               replies={inviteReplies.replies}
-              codes={inviteReplies.codes}
               siteUrl={inviteReplies.settings.site_url}
               contacts={contacts}
               isUnlocked={isUnlocked}
               onAnswer={(id) => setRsvpFor(guests.find((g) => g.id === id) ?? null)}
               reloadSends={inviteSends.reload}
-              reloadCodes={inviteReplies.reload}
               reloadGuests={() => load()}
             />
           )}

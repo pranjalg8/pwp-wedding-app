@@ -7,6 +7,7 @@ import {
   CellStyleModule,
   CheckboxEditorModule,
   ClientSideRowModelModule,
+  ClientSideRowModelApiModule,
   DateEditorModule,
   NumberEditorModule,
   PinnedRowModule,
@@ -23,6 +24,7 @@ import {
 
 const MODULES: Module[] = [
   ClientSideRowModelModule,
+  ClientSideRowModelApiModule,
   PinnedRowModule,
   TextEditorModule,
   NumberEditorModule,
