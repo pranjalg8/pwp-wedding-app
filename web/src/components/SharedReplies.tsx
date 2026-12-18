@@ -1,27 +1,47 @@
 // Shared replies are read and reviewed with a Cognito ID token; no AWS credentials enter the browser.
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { CognitoAuth } from 'amazon-cognito-identity-js';
 import { Alert, Button, CopyButton, Group, Paper, PasswordInput, Stack, Text, TextInput, Title } from '@mantine/core';
 
 const cards = { both: '14–15 Feb', '15feb': '15 Feb', baraat: 'Baraat onwards' } as const;
 const answers = { both: 'Both days', '14': '14 Feb', '15': '15 Feb', no: 'Declined' } as const;
 type Item = { id: string; createdAt: string; data: { name: string; card: keyof typeof cards; order: string; answer: keyof typeof answers; headcount: number; status: string } };
-const auth = new CognitoAuth({ userPoolId: 'us-west-2_WMOgHf6cc', clientId: '1kb3vbjtm4ppcme9g0hgt37fhk' });
+// The same Cognito client is used by other apps on this origin. Keep wedding tokens separate.
+const storage = {
+ async getItem(key: string) { return localStorage.getItem('wedding-rsvp.' + key); },
+ async setItem(key: string, value: string) { localStorage.setItem('wedding-rsvp.' + key, value); },
+ async removeItem(key: string) { localStorage.removeItem('wedding-rsvp.' + key); },
+};
+const auth = new CognitoAuth({ userPoolId: 'us-west-2_WMOgHf6cc', clientId: '1kb3vbjtm4ppcme9g0hgt37fhk', tokenStorage: storage }, undefined, false);
 const endpoint = import.meta.env.VITE_CORE_DB_URL as string | undefined;
 const token = async () => {
  const session=await auth.fetchAuthSession();
  if(!session.tokens?.idToken)throw Error('Sign in to review replies');
+ if(session.tokens.idToken.payload['custom:tenantId'] !== 'wedding')throw Error('This account is not configured for wedding replies');
  return session.tokens.idToken.toString();
 };
 export function SharedReplies({ site, unlocked }: { site: string | null; unlocked: boolean }) {
  const [rows,setRows]=useState<Item[]>([]),[error,setError]=useState(''),[username,setUsername]=useState(''),[password,setPassword]=useState(''),[signed,setSigned]=useState(false),[history,setHistory]=useState(false),[challenge,setChallenge]=useState(false),[newPassword,setNewPassword]=useState('');
  async function request(path:string,init:RequestInit={}) {if(!endpoint)throw Error('Core services URL is not configured');const r=await fetch(endpoint.replace(/\/$/,'')+path,{...init,headers:{Authorization:await token(),'Content-Type':'application/json'}});if(!r.ok)throw Error('Could not access replies');return r.status===204?null:r.json()}
  async function load(){try {let all:Item[]=[],cursor='';do{const data=await request('/collections/wedding-rsvp/items?limit=100'+(cursor?'&cursor='+encodeURIComponent(cursor):''));all=all.concat(data.items);cursor=data.nextCursor||''}while(cursor);setRows(all.sort((a,b)=>b.createdAt.localeCompare(a.createdAt)));setError('')}catch(e){setError((e as Error).message)}}
+ useEffect(() => {
+  let active = true;
+  void (async () => {
+   try {
+    const session = await auth.fetchAuthSession();
+    if (active && session.tokens?.idToken?.payload['custom:tenantId'] === 'wedding') {
+     setSigned(true);
+     await load();
+    }
+   } catch { /* No usable saved session: show the sign-in form. */ }
+  })();
+  return () => { active = false; };
+ }, []);
  async function signIn(){try{const result=await auth.signIn({username,password});if(!result.isSignedIn){
  if(result.nextStep.signInStep==='CONFIRM_SIGN_IN_WITH_NEW_PASSWORD_REQUIRED' && !result.nextStep.missingAttributes?.length){setPassword('');setChallenge(true);setError('');return}
  throw Error('Additional account setup is required: '+result.nextStep.signInStep);
- }setPassword('');setSigned(true);await load()}catch(e){setPassword('');const err=e as {name?:string;message?:string};const known=['NotAuthorizedException','UserNotFoundException','PasswordResetRequiredException','TooManyRequestsException','NetworkError','UserAlreadyAuthenticatedException','InvalidParameterException','SignInException','EmptySignInPassword','TypeError','Error'];setError(err.message?.startsWith('Additional account setup') ? err.message : known.includes(err.name||'') ? 'Sign-in failed: '+err.name : 'Sign-in failed. Please check the username, password and connection.')}}
- async function completeFirstLogin(){try{const result=await auth.confirmSignIn({challengeResponse:newPassword});setNewPassword('');if(!result.isSignedIn)throw Error();setChallenge(false);setSigned(true);await load()}catch{setNewPassword('');setError('Password change failed or more account setup is required.')}}
+ }await token();setPassword('');setSigned(true);await load()}catch(e){setPassword('');const err=e as {name?:string;message?:string};const known=['NotAuthorizedException','UserNotFoundException','PasswordResetRequiredException','TooManyRequestsException','NetworkError','UserAlreadyAuthenticatedException','InvalidParameterException','SignInException','EmptySignInPassword','TypeError','Error'];setError(err.message?.startsWith('Additional account setup') ? err.message : known.includes(err.name||'') ? 'Sign-in failed: '+err.name : 'Sign-in failed. Please check the username, password and connection.')}}
+ async function completeFirstLogin(){try{const result=await auth.confirmSignIn({challengeResponse:newPassword});setNewPassword('');if(!result.isSignedIn)throw Error();await token();setChallenge(false);setSigned(true);await load()}catch{setNewPassword('');setError('Password change failed or more account setup is required.')}}
  async function review(row:Item){try{await request('/collections/wedding-rsvp/items/'+encodeURIComponent(row.id),{method:'PUT',body:JSON.stringify({...row.data,status:row.data.status==='reviewed'?'new':'reviewed'})});await load()}catch(e){setError((e as Error).message)}}
  const base=site?.split(/[?#]/)[0].replace(/\/(seal-v3|jharokha|next)\/?$/,'').replace(/\/$/,'');
  return <Paper withBorder p="md"><Stack gap="sm"><Title order={4}>Shared invitations</Title><Text size="sm">Anyone with a link can reply. Check for duplicates and update the guest list manually.</Text>
