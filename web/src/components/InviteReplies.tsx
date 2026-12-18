@@ -1,3 +1,4 @@
+import { SharedReplies } from './SharedReplies';
 import { useMemo, useState } from 'react';
 import { Alert, Badge, Button, Group, Paper, Stack, Switch, Table, Text, TextInput, Title } from '@mantine/core';
 import { notifications } from '@mantine/notifications';
@@ -205,6 +206,7 @@ export function InviteReplies({
 
   return (
     <Stack gap="lg">
+      <SharedReplies site={settings.site_url} unlocked={isUnlocked} />
       <Paper withBorder p="md" radius="md">
         <Stack gap="sm">
           <Group justify="space-between" wrap="wrap" gap="sm">

@@ -1,0 +1,31 @@
+// Shared replies are read and reviewed with a Cognito ID token; no AWS credentials enter the browser.
+import { useState } from 'react';
+import { CognitoAuth } from 'amazon-cognito-identity-js';
+import { Alert, Button, CopyButton, Group, Paper, PasswordInput, Stack, Text, TextInput, Title } from '@mantine/core';
+
+const cards = { both: '14–15 Feb', '15feb': '15 Feb', baraat: 'Baraat onwards' } as const;
+const answers = { both: 'Both days', '14': '14 Feb', '15': '15 Feb', no: 'Declined' } as const;
+type Item = { id: string; createdAt: string; data: { name: string; card: keyof typeof cards; order: string; answer: keyof typeof answers; headcount: number; status: string } };
+const auth = new CognitoAuth({ userPoolId: 'us-west-2_WMOgHf6cc', clientId: '1kb3vbjtm4ppcme9g0hgt37fhk' });
+const endpoint = import.meta.env.VITE_CORE_DB_URL as string | undefined;
+const token = async () => {
+ const session=await auth.fetchAuthSession();
+ if(!session.tokens?.idToken)throw Error('Sign in to review replies');
+ return session.tokens.idToken.toString();
+};
+export function SharedReplies({ site, unlocked }: { site: string | null; unlocked: boolean }) {
+ const [rows,setRows]=useState<Item[]>([]),[error,setError]=useState(''),[username,setUsername]=useState(''),[password,setPassword]=useState(''),[signed,setSigned]=useState(false),[history,setHistory]=useState(false),[challenge,setChallenge]=useState(false),[newPassword,setNewPassword]=useState('');
+ async function request(path:string,init:RequestInit={}) {if(!endpoint)throw Error('Core services URL is not configured');const r=await fetch(endpoint.replace(/\/$/,'')+path,{...init,headers:{Authorization:await token(),'Content-Type':'application/json'}});if(!r.ok)throw Error('Could not access replies');return r.status===204?null:r.json()}
+ async function load(){try {let all:Item[]=[],cursor='';do{const data=await request('/collections/wedding-rsvp/items?limit=100'+(cursor?'&cursor='+encodeURIComponent(cursor):''));all=all.concat(data.items);cursor=data.nextCursor||''}while(cursor);setRows(all.sort((a,b)=>b.createdAt.localeCompare(a.createdAt)));setError('')}catch(e){setError((e as Error).message)}}
+ async function signIn(){try{const result=await auth.signIn({username,password});if(!result.isSignedIn){
+ if(result.nextStep.signInStep==='CONFIRM_SIGN_IN_WITH_NEW_PASSWORD_REQUIRED' && !result.nextStep.missingAttributes?.length){setPassword('');setChallenge(true);setError('');return}
+ throw Error('Additional account setup required');
+ }setPassword('');setSigned(true);await load()}catch{setPassword('');setError('Could not sign in. Check your credentials and account setup.')}}
+ async function completeFirstLogin(){try{const result=await auth.confirmSignIn({challengeResponse:newPassword});setNewPassword('');if(!result.isSignedIn)throw Error();setChallenge(false);setSigned(true);await load()}catch{setNewPassword('');setError('Password change failed or more account setup is required.')}}
+ async function review(row:Item){try{await request('/collections/wedding-rsvp/items/'+encodeURIComponent(row.id),{method:'PUT',body:JSON.stringify({...row.data,status:row.data.status==='reviewed'?'new':'reviewed'})});await load()}catch(e){setError((e as Error).message)}}
+ const base=site?.split(/[?#]/)[0].replace(/\/(seal-v3|jharokha|next)\/?$/,'').replace(/\/$/,'');
+ return <Paper withBorder p="md"><Stack gap="sm"><Title order={4}>Shared invitations</Title><Text size="sm">Anyone with a link can reply. Check for duplicates and update the guest list manually.</Text>
+ {base?.startsWith('https://')&&['Paridhi','Pranjal'].map(first=><Group key={first}><Text size="sm">{first} first</Text>{Object.entries(cards).map(([card,title])=><CopyButton key={card} value={base+'/next/'+({both:'invite-pwp-tilak','15feb':'invite-pwp-haldi',baraat:'invite-pwp-wedding'} as const)[card as keyof typeof cards]+'/?order='+first.toLowerCase()}>{({copied,copy})=><Button size="xs" variant="light" onClick={copy}>{copied?'Copied':title}</Button>}</CopyButton>)}</Group>)}
+ {!signed?(challenge?<><Text size="sm">Choose a new password to finish your first sign-in.</Text><PasswordInput label="New password" value={newPassword} onChange={e=>setNewPassword(e.currentTarget.value)} autoComplete="new-password"/><Button onClick={()=>void completeFirstLogin()}>Set password and sign in</Button></>:<><TextInput label="Core services username" value={username} onChange={e=>setUsername(e.currentTarget.value)} autoComplete="username"/><PasswordInput label="Core services password" value={password} onChange={e=>setPassword(e.currentTarget.value)} autoComplete="current-password"/><Button onClick={()=>void signIn()}>Sign in to review</Button></>):<><Group><Text>{rows.filter(r=>r.data.status!=='reviewed').length} awaiting review</Text><Button variant="subtle" onClick={()=>setHistory(!history)}>{history?'Hide reviewed':'Show reviewed'}</Button><Button variant="subtle" onClick={()=>void load()}>Refresh</Button><Button variant="subtle" onClick={()=>{void auth.signOut();setRows([]);setSigned(false)}}>Sign out</Button></Group>{rows.filter(r=>history||r.data.status!=='reviewed').map(r=><Paper key={r.id} withBorder p="xs"><Text fw={600}>{r.data.name} · {answers[r.data.answer]} · {r.data.headcount} attending</Text><Text size="sm">{cards[r.data.card]} · {r.data.order} first · {new Date(r.createdAt).toLocaleString()}</Text>{unlocked&&<Button size="xs" variant="light" onClick={()=>void review(r)}>{r.data.status==='reviewed'?'Reopen':'Mark reviewed'}</Button>}</Paper>)}</>}
+ {error&&<Alert color="red">{error}</Alert>}</Stack></Paper>
+}
