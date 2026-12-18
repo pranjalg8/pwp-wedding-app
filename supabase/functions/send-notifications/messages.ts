@@ -25,7 +25,9 @@ export function buildMessage(row: OutboxRow, appUrl: string): { subject: string;
     const coming = days.reduce((n, d) => n + (d.answer === 'yes' ? Number(d.people ?? 0) : 0), 0);
     const line = (d: { date?: string; answer?: string; people?: number }) =>
       `${day(String(d.date ?? ''))}: ${d.answer === 'yes' ? `coming, ${Number(d.people ?? 0)}` : d.answer === 'maybe' ? 'not sure yet' : d.answer === 'no' ? 'not coming' : 'no answer'}`;
-    const subject = ascii(`RSVP from ${household}: ${coming ? `${coming} coming` : 'not coming'}`).slice(0, 100) || 'New RSVP';
+    const unsure = days.some((d) => d.answer === 'maybe');
+    const summary = coming ? `${coming} coming` : unsure ? 'not sure yet' : 'not coming';
+    const subject = ascii(`RSVP from ${household}: ${summary}`).slice(0, 100) || 'New RSVP';
     const room = p.needs_room === true ? ' They asked for a room.' : '';
     const message = `${household} replied${p.responder ? ` (sent by ${String(p.responder)})` : ''}. ${days.map(line).join('; ')}.${room} Review it in Guests, Replies: ${appUrl.replace(/\/$/, '')}/#/guests`;
     return { subject, message: message.slice(0, 2000) };

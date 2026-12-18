@@ -1,5 +1,16 @@
 [
   {
+    "version": "1.47",
+    "date": "2026-12-18",
+    "title": "Clearer reply alerts",
+    "items": [
+      {
+        "kind": "fix",
+        "text": "A reply alert now says \"not sure yet\" when a household answers maybe, instead of \"not coming\"."
+      }
+    ]
+  },
+  {
     "version": "1.46",
     "date": "2026-12-17",
     "title": "Reply by 5 January",
