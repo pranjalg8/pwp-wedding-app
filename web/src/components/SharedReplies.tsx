@@ -19,8 +19,8 @@ export function SharedReplies({ site, unlocked }: { site: string | null; unlocke
  async function load(){try {let all:Item[]=[],cursor='';do{const data=await request('/collections/wedding-rsvp/items?limit=100'+(cursor?'&cursor='+encodeURIComponent(cursor):''));all=all.concat(data.items);cursor=data.nextCursor||''}while(cursor);setRows(all.sort((a,b)=>b.createdAt.localeCompare(a.createdAt)));setError('')}catch(e){setError((e as Error).message)}}
  async function signIn(){try{const result=await auth.signIn({username,password});if(!result.isSignedIn){
  if(result.nextStep.signInStep==='CONFIRM_SIGN_IN_WITH_NEW_PASSWORD_REQUIRED' && !result.nextStep.missingAttributes?.length){setPassword('');setChallenge(true);setError('');return}
- throw Error('Additional account setup required');
- }setPassword('');setSigned(true);await load()}catch{setPassword('');setError('Could not sign in. Check your credentials and account setup.')}}
+ throw Error('Additional account setup is required: '+result.nextStep.signInStep);
+ }setPassword('');setSigned(true);await load()}catch(e){setPassword('');const err=e as {name?:string;message?:string};const known=['NotAuthorizedException','UserNotFoundException','PasswordResetRequiredException','TooManyRequestsException','NetworkError'];setError(known.includes(err.name||'') ? 'Sign-in failed: '+err.name : err.message?.startsWith('Additional account setup') ? err.message : 'Sign-in failed. Please check the username, password and connection.')}}
  async function completeFirstLogin(){try{const result=await auth.confirmSignIn({challengeResponse:newPassword});setNewPassword('');if(!result.isSignedIn)throw Error();setChallenge(false);setSigned(true);await load()}catch{setNewPassword('');setError('Password change failed or more account setup is required.')}}
  async function review(row:Item){try{await request('/collections/wedding-rsvp/items/'+encodeURIComponent(row.id),{method:'PUT',body:JSON.stringify({...row.data,status:row.data.status==='reviewed'?'new':'reviewed'})});await load()}catch(e){setError((e as Error).message)}}
  const base=site?.split(/[?#]/)[0].replace(/\/(seal-v3|jharokha|next)\/?$/,'').replace(/\/$/,'');
