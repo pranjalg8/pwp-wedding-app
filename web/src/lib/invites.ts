@@ -124,7 +124,7 @@ export function inviteMessage({
     const ask = link ? `${please}, इस लिंक पर:\n${link}` : `${please}।`;
     const lines =
       kind === 'invite'
-        ? [`नमस्ते ${greet} जी 🙏`, `प्रांजल संग परिधि के शुभ विवाह में आप सपरिवार सादर आमंत्रित हैं।`, `${when}, रॉयल पेपर होटल्स एवं रिसॉर्ट्स, काठूवास (जयपुर–दिल्ली एक्सप्रेसवे)।`, ask]
+        ? [`नमस्ते ${greet} जी 🙏`, `प्रांजल संग परिधि के शुभ विवाह में आप सपरिवार सादर आमंत्रित हैं।`, `${when}, रॉयल पेपर होटल्स एवं रिसॉर्ट्स, दिल्ली–जयपुर एक्सप्रेसवे।`, ask]
         : [`नमस्ते ${greet} जी 🙏`, `प्रांजल संग परिधि के विवाह (${when}) के निमंत्रण का उत्तर अभी नहीं मिला है।`, ask];
     return [...lines, `— ${SIGN_OFF.hi[sender]}`, '#TwoPsInaPod'].join('\n\n');
   }
@@ -135,7 +135,7 @@ export function inviteMessage({
     const ask = link ? `${please}, is link par:\n${link}` : `${please}.`;
     const lines =
       kind === 'invite'
-        ? [`Namaste ${greet} ji 🙏`, `Pranjal aur Paridhi ki shaadi mein aap sapariwar saadar aamantrit hain.`, `${whenH}, Royal Pepper Hotels & Resorts, Kathuwas (Jaipur–Delhi Expressway).`, ask]
+        ? [`Namaste ${greet} ji 🙏`, `Pranjal aur Paridhi ki shaadi mein aap sapariwar saadar aamantrit hain.`, `${whenH}, Royal Pepper Hotels & Resorts, Delhi–Jaipur Expressway.`, ask]
         : [`Namaste ${greet} ji 🙏`, `Pranjal aur Paridhi ki shaadi (${whenH}) ke nimantran ka jawab abhi tak nahi mila hai.`, ask];
     return [...lines, `— ${SIGN_OFF.en[sender]}`, '#TwoPsInaPod'].join('\n\n');
   }
@@ -143,9 +143,21 @@ export function inviteMessage({
   const ask = link ? `${please}, here:\n${link}` : `${please}.`;
   const lines =
     kind === 'invite'
-      ? [`Namaste ${greet} ji 🙏`, `With great joy we invite you and your family to Pranjal & Paridhi's wedding.`, `${when}, Royal Pepper Hotels & Resorts, Kathuwas (Jaipur–Delhi Expressway).`, ask]
+      ? [`Namaste ${greet} ji 🙏`, `With great joy we invite you and your family to Pranjal & Paridhi's wedding.`, `${when}, Royal Pepper Hotels & Resorts, Delhi–Jaipur Expressway.`, ask]
       : [`Namaste ${greet} ji 🙏`, `A gentle reminder about Pranjal & Paridhi's wedding on ${when}. We haven't had your reply yet.`, ask];
   return [...lines, `— ${SIGN_OFF.en[sender]}`, '#TwoPsInaPod'].join('\n\n');
+}
+
+// Reusable invitation links are shared by guests; replies need manual matching in the planner.
+export function sharedInviteLink(site: string | null, kind: InviteKind, side: string | undefined): string | null {
+  if (!site || !['both', 'day2', 'wedding'].includes(kind)) return null;
+  try {
+    const u = new URL(site);
+    if (u.protocol !== 'https:') return null;
+    const base = u.pathname.replace(/\/(seal-v3|jharokha|next)\/?$/, '').replace(/\/$/, '');
+    const route = { both: 'invite-pwp-tilak', day2: 'invite-pwp-haldi', wedding: 'invite-pwp-wedding' }[kind as 'both' | 'day2' | 'wedding'];
+    return `${u.origin}${base}/next/${route}/?order=${side === 'bride' ? 'paridhi' : 'pranjal'}`;
+  } catch { return null; }
 }
 
 // wa.me with the text filled in. With no usable number WhatsApp opens its own "send to" picker.

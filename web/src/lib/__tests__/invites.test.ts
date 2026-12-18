@@ -60,7 +60,7 @@ describe('inviteMessage', () => {
     const both = inviteMessage({ ...base, lang: 'en', kind: 'invite', days: [DAY2, DAY1] });
     expect(both).toContain('Namaste Nikhil Malu ji');
     expect(both).toContain('Sunday 14 Feb and Monday 15 Feb 2027');
-    expect(both).toContain('Royal Pepper Hotels & Resorts, Kathuwas');
+    expect(both).toContain('Royal Pepper Hotels & Resorts, Delhi–Jaipur Expressway');
     expect(both).toContain(base.link);
     expect(both).toContain('— Pranjal');
     const one = inviteMessage({ ...base, lang: 'en', kind: 'invite', days: [DAY2] });
@@ -71,7 +71,7 @@ describe('inviteMessage', () => {
   it('writes Hindi with the Hindi weekdays and Papa signing for the family', () => {
     const hi = inviteMessage({ ...base, lang: 'hi', kind: 'invite', days: [DAY1, DAY2], sender: 'papa' });
     expect(hi).toContain('रविवार 14 फ़रवरी और सोमवार 15 फ़रवरी 2027');
-    expect(hi).toContain('काठूवास');
+    expect(hi).toContain('दिल्ली–जयपुर एक्सप्रेसवे');
     expect(hi).toContain('दिनेश चंद्र गुप्ता एवं परिवार');
     expect(hi).toContain(base.link);
   });
