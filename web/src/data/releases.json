@@ -1,12 +1,23 @@
 [
   {
-    "version": "1.46",
-    "date": "2026-12-17",
+    "version": "1.47",
+    "date": "2026-12-18",
     "title": "Clearer reply alerts",
     "items": [
       {
         "kind": "fix",
         "text": "A reply alert now says \"not sure yet\" when a household answers maybe, instead of \"not coming\"."
+      }
+    ]
+  },
+  {
+    "version": "1.46",
+    "date": "2026-12-17",
+    "title": "Reply by 5 January",
+    "items": [
+      {
+        "kind": "improved",
+        "text": "Invite and reminder texts and the printed QR cards now ask for a reply by Tuesday 5 Jan (it was Sunday 31 Jan), the same date the invite page shows. Once that day is over they stop naming a date."
       }
     ]
   },
