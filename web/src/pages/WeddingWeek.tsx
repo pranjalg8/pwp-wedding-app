@@ -10,7 +10,7 @@ import { useProfile } from '../hooks/useProfile';
 import { useRealtime } from '../hooks/useRealtime';
 import { fetchAll } from '../lib/fetchAll';
 import { firstError } from '../lib/loadState';
-import { arrivalsByDay, driverList, howLabel, timeLabel, type Pickup, type TransportGuest } from '../lib/transport';
+import { arrivalsByDay, departuresByDay, departureList, driverList, howLabel, timeLabel, type Pickup, type TransportGuest } from '../lib/transport';
 import { PickupEditor } from '../components/PickupEditor';
 import { TextShare } from '../components/TextShare';
 import { useEditMode } from '../hooks/useEditMode';
@@ -37,14 +37,14 @@ export function WeddingWeek() {
 
   const load = useCallback(async (isActive: () => boolean) => {
     const [g, t, f, r, c, s, p] = await Promise.all([
-      fetchAll((from, to) => supabase.from('guests').select('id, name, persons, needs_lift, arrive_on').order('id').range(from, to)),
+      fetchAll((from, to) => supabase.from('guests').select('id, name, persons, needs_lift, arrive_on, leave_on').order('id').range(from, to)),
       supabase.from('invite_responses').select('guest_id, travel, submitted_at').neq('status', 'dismissed').not('travel', 'is', null).order('submitted_at', { ascending: false }),
       supabase.from('wedding_functions').select('id, name, event_date, family_only, sort_order').order('sort_order'),
       fetchAll((from, to) => supabase.from('guest_rsvps').select('guest_id, event_date, coming').gt('coming', 0).order('id').range(from, to)),
       fetchAll((from, to) => supabase.from('guest_checkins').select('guest_id, event_date, people').order('id').range(from, to)),
       supabase.from('invite_settings').select('photo_album_url').maybeSingle(),
       // couple-only table: family profiles get no rows back, which simply shows no pickup details
-      supabase.from('guest_pickups').select('guest_id, pickup, arrive_at, mode, ref, place, driver, vehicle, notes, done'),
+      supabase.from('guest_pickups').select('guest_id, pickup, arrive_at, mode, ref, place, driver, vehicle, notes, done, venue_checkin_at, venue_checkout_at, departure_at, dropoff, dropoff_place, dropoff_driver, dropoff_vehicle'),
     ]);
     if (!isActive()) return;
     const failed = firstError(g, t, f, r, c, s, p);
@@ -94,6 +94,7 @@ function Transport({ guests, travel, pickups, onSaved }: { guests: TransportGues
   const [seats, setSeats] = useState<number | string>(4);
   const [editing, setEditing] = useState<string | null>(null);
   const { days, undated } = arrivalsByDay(guests, travel, Number(seats) || 4, pickups);
+  const departures=departuresByDay(guests,pickups);
   const editGuest = editing ? guests.find((g) => g.id === editing) : undefined;
   return (
     <Stack gap="md">
@@ -138,6 +139,7 @@ function Transport({ guests, travel, pickups, onSaved }: { guests: TransportGues
                         {p?.arrive_at ? `${timeLabel(p.arrive_at)} · ` : ''}
                         {h.name} ({h.persons})
                       </Text>
+                      {p?.venue_checkin_at && <Text size="xs">Expected check-in: {timeLabel(p.venue_checkin_at)}</Text>}
                       {how && <Text size="xs" style={{ overflowWrap: 'anywhere' }}>{how}</Text>}
                       {h.needsRide && <Text size="xs" c={driver ? undefined : 'red'}>Driver: {driver || 'not assigned yet'}</Text>}
                       {p?.notes && <Text size="xs" c="dimmed" style={{ overflowWrap: 'anywhere' }}>{p.notes}</Text>}
@@ -157,6 +159,10 @@ function Transport({ guests, travel, pickups, onSaved }: { guests: TransportGues
           </Paper>
         ))
       )}
+      <Title order={3}>Departures and checkout</Title>
+      <Text size="sm" c="dimmed">Dates come from the household’s stay. Add checkout and drop-off details in the transport editor.</Text>
+      {departures.length===0&&<Text size="sm">No departure dates yet.</Text>}
+      {departures.map(d=><Paper key={d.date} withBorder p="md"><Group justify="space-between"><Title order={4}>{dayLabel(d.date)}</Title>{d.rows.some(r=>r.pickup?.dropoff)&&<TextShare title={`Departures, ${dayLabel(d.date)}`} text={departureList(d,dayLabel(d.date))} label="drop-off list" />}</Group><Stack gap="xs" mt="sm">{d.rows.map(({guest,pickup:p})=><Group key={guest.id} justify="space-between"><div><Text size="sm" fw={600}>{guest.name} ({guest.persons})</Text><Text size="xs">Checkout: {p?.venue_checkout_at?timeLabel(p.venue_checkout_at):'time not set'} · Leaves: {p?.departure_at?timeLabel(p.departure_at):'time not set'}</Text>{p?.dropoff&&<Text size="xs">Drop-off: {p.dropoff_place||'destination not set'} · {[p.dropoff_driver,p.dropoff_vehicle].filter(Boolean).join(', ')||'driver not assigned'}</Text>}</div><Button size="compact-xs" variant="subtle" onClick={()=>requestUnlock(()=>setEditing(guest.id))}>Edit transport</Button></Group>)}</Stack></Paper>)}
       {editGuest && isUnlocked && (
         <PickupEditor guest={editGuest} pickup={pickups.find((p) => p.guest_id === editGuest.id) ?? null} onClose={() => setEditing(null)} onSaved={onSaved} />
       )}

@@ -206,7 +206,7 @@ export function InviteReplies({
 
   return (
     <Stack gap="lg">
-      <SharedReplies site={settings.site_url} unlocked={isUnlocked} />
+      <SharedReplies site={settings.site_url} unlocked={isUnlocked} guests={guests} invites={invites} onApplied={onApplied} />
       <Paper withBorder p="md" radius="md">
         <Stack gap="sm">
           <Group justify="space-between" wrap="wrap" gap="sm">

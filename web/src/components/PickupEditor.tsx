@@ -17,6 +17,13 @@ export function PickupEditor({ guest, pickup, onClose, onSaved }: { guest: { id:
   const [vehicle, setVehicle] = useState(pickup?.vehicle ?? '');
   const [notes, setNotes] = useState(pickup?.notes ?? '');
   const [done, setDone] = useState(pickup?.done ?? false);
+  const [checkin,setCheckin]=useState(toTime(pickup?.venue_checkin_at));
+  const [checkout,setCheckout]=useState(toTime(pickup?.venue_checkout_at));
+  const [departure,setDeparture]=useState(toTime(pickup?.departure_at));
+  const [dropoff,setDropoff]=useState(pickup?.dropoff??false);
+  const [destination,setDestination]=useState(pickup?.dropoff_place??'');
+  const [returnDriver,setReturnDriver]=useState(pickup?.dropoff_driver??'');
+  const [returnCar,setReturnCar]=useState(pickup?.dropoff_vehicle??'');
   const [saving, setSaving] = useState(false);
 
   async function save() {
@@ -33,6 +40,10 @@ export function PickupEditor({ guest, pickup, onClose, onSaved }: { guest: { id:
         vehicle: needs ? vehicle.trim() || null : null,
         notes: notes.trim() || null,
         done: needs && done,
+        venue_checkin_at:checkin||null, venue_checkout_at:checkout||null,
+        departure_at:departure||null, dropoff,
+        dropoff_place:destination.trim()||null, dropoff_driver:dropoff?returnDriver.trim()||null:null,
+        dropoff_vehicle:dropoff?returnCar.trim()||null:null,
         updated_at: new Date().toISOString(),
       },
       { onConflict: 'guest_id' },
@@ -71,6 +82,11 @@ export function PickupEditor({ guest, pickup, onClose, onSaved }: { guest: { id:
             <TextInput label="Car" placeholder="Innova 1" value={vehicle} onChange={(e) => setVehicle(e.currentTarget.value)} maxLength={60} />
           </Group>
         )}
+        <Text fw={600} size="sm">Venue and departure</Text>
+        <Group grow><TextInput type="time" label="Expected check-in" value={checkin} onChange={e=>setCheckin(e.currentTarget.value)}/><TextInput type="time" label="Expected checkout" value={checkout} onChange={e=>setCheckout(e.currentTarget.value)}/></Group>
+        <Checkbox label="Needs a drop-off" checked={dropoff} onChange={e=>setDropoff(e.currentTarget.checked)}/>
+        <Group grow><TextInput type="time" label="Leaves venue at" value={departure} onChange={e=>setDeparture(e.currentTarget.value)}/><TextInput label="Destination" value={destination} onChange={e=>setDestination(e.currentTarget.value)} maxLength={80}/></Group>
+        {dropoff&&<Group grow><TextInput label="Drop-off driver" value={returnDriver} onChange={e=>setReturnDriver(e.currentTarget.value)} maxLength={60}/><TextInput label="Drop-off car" value={returnCar} onChange={e=>setReturnCar(e.currentTarget.value)} maxLength={60}/></Group>}
         <Textarea label="Note for the driver" placeholder="Wheelchair, lots of luggage" value={notes} onChange={(e) => setNotes(e.currentTarget.value)} maxLength={300} autosize minRows={2} />
         {needs && <Checkbox label="Picked up" checked={done} onChange={(e) => setDone(e.currentTarget.checked)} />}
         <Button onClick={() => void save()} loading={saving}>

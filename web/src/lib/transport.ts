@@ -2,7 +2,7 @@
 //
 // needs_lift on guests means "cannot manage stairs" (rooms with a lift). It is shown as a reminder for the driver, but
 // it no longer counts as needing a car: a pickup row with pickup = true does that.
-export type TransportGuest = { id: string; name: string; persons: number; needs_lift: boolean; arrive_on: string | null };
+export type TransportGuest = { id: string; name: string; persons: number; needs_lift: boolean; arrive_on: string | null; leave_on?: string | null };
 export type TravelNote = { guest_id: string; travel: string | null };
 export type PickupMode = 'train' | 'flight' | 'bus' | 'car' | 'other';
 export type Pickup = {
@@ -16,6 +16,13 @@ export type Pickup = {
   vehicle: string | null;
   notes: string | null;
   done: boolean;
+  venue_checkin_at?: string | null;
+  venue_checkout_at?: string | null;
+  departure_at?: string | null;
+  dropoff?: boolean;
+  dropoff_place?: string | null;
+  dropoff_driver?: string | null;
+  dropoff_vehicle?: string | null;
 };
 
 export const MODE_LABEL: Record<PickupMode, string> = { train: 'Train', flight: 'Flight', bus: 'Bus', car: 'Own car', other: 'Other' };
@@ -95,6 +102,7 @@ export function driverList(day: ArrivalDay, dayText: string): string {
     const p = h.pickup;
     lines.push('');
     lines.push(`${p?.arrive_at ? timeLabel(p.arrive_at) : 'Time not known'} · ${h.name} (${h.persons})`);
+    if (p?.venue_checkin_at) lines.push(`Expected check-in: ${timeLabel(p.venue_checkin_at)}`);
     const how = howLabel(p);
     if (how) lines.push(how);
     const driver = [p?.driver?.trim(), p?.vehicle?.trim()].filter(Boolean).join(', ');
@@ -103,4 +111,23 @@ export function driverList(day: ArrivalDay, dayText: string): string {
     if (extra) lines.push(`Note: ${extra}`);
   }
   return lines.join('\n');
+}
+
+export function departuresByDay(guests: TransportGuest[], pickups: Pickup[]) {
+ const byGuest = new Map(pickups.map(p => [p.guest_id, p]));
+ const days = new Map<string, { guest: TransportGuest; pickup: Pickup | null }[]>();
+ for (const guest of guests) {
+  if (!guest.leave_on) continue;
+  const list = days.get(guest.leave_on) ?? [];
+  list.push({ guest, pickup: byGuest.get(guest.id) ?? null });
+  days.set(guest.leave_on, list);
+ }
+ return [...days].sort(([a],[b])=>a.localeCompare(b)).map(([date, rows])=>({
+  date, rows: rows.sort((a,b)=>(a.pickup?.departure_at ?? '99:99').localeCompare(b.pickup?.departure_at ?? '99:99') || a.guest.name.localeCompare(b.guest.name)),
+ }));
+}
+export function departureList(day: ReturnType<typeof departuresByDay>[number], label: string) {
+ const rows=day.rows.filter(r=>r.pickup?.dropoff);
+ return [`Departures, ${label}`, `${rows.length} households, ${rows.reduce((n,r)=>n+r.guest.persons,0)} people`,
+ ...rows.map(({guest,pickup:p})=>`\n${p?.departure_at ? timeLabel(p.departure_at) : 'Time not known'} · ${guest.name} (${guest.persons})\n${p?.venue_checkout_at ? 'Checkout: '+timeLabel(p.venue_checkout_at)+'\n' : ''}${p?.dropoff_place || 'Destination not set'}\nDriver: ${[p?.dropoff_driver,p?.dropoff_vehicle].filter(Boolean).join(', ') || 'not assigned'}`)].join('\n');
 }

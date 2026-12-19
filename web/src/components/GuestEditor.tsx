@@ -171,7 +171,7 @@ export function GuestEditor({
       </Group>
       <Group grow align="flex-start">
         <NumberInput label="People" min={0} allowDecimal={false} value={persons} onChange={setPersons} required />
-        <NumberInput label="Rooms at the main stay" min={0} step={0.5} decimalScale={1} value={roomsIn} onChange={setRoomsIn} />
+        <NumberInput label="Rooms at the main stay" description="Use 0.5 when a household is willing to share a room." min={0} step={0.5} decimalScale={1} value={roomsIn} onChange={setRoomsIn} />
         <NumberInput label="Rooms elsewhere" min={0} step={0.5} decimalScale={1} value={roomsOut} onChange={setRoomsOut} />
       </Group>
       <Group grow align="flex-start">
