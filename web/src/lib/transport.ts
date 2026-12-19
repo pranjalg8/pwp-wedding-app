@@ -102,6 +102,7 @@ export function driverList(day: ArrivalDay, dayText: string): string {
     const p = h.pickup;
     lines.push('');
     lines.push(`${p?.arrive_at ? timeLabel(p.arrive_at) : 'Time not known'} · ${h.name} (${h.persons})`);
+    if (p?.venue_checkin_at) lines.push(`Expected check-in: ${timeLabel(p.venue_checkin_at)}`);
     const how = howLabel(p);
     if (how) lines.push(how);
     const driver = [p?.driver?.trim(), p?.vehicle?.trim()].filter(Boolean).join(', ');
@@ -128,5 +129,5 @@ export function departuresByDay(guests: TransportGuest[], pickups: Pickup[]) {
 export function departureList(day: ReturnType<typeof departuresByDay>[number], label: string) {
  const rows=day.rows.filter(r=>r.pickup?.dropoff);
  return [`Departures, ${label}`, `${rows.length} households, ${rows.reduce((n,r)=>n+r.guest.persons,0)} people`,
- ...rows.map(({guest,pickup:p})=>`\n${p?.departure_at ? timeLabel(p.departure_at) : 'Time not known'} · ${guest.name} (${guest.persons})\n${p?.dropoff_place || 'Destination not set'}\nDriver: ${[p?.dropoff_driver,p?.dropoff_vehicle].filter(Boolean).join(', ') || 'not assigned'}`)].join('\n');
+ ...rows.map(({guest,pickup:p})=>`\n${p?.departure_at ? timeLabel(p.departure_at) : 'Time not known'} · ${guest.name} (${guest.persons})\n${p?.venue_checkout_at ? 'Checkout: '+timeLabel(p.venue_checkout_at)+'\n' : ''}${p?.dropoff_place || 'Destination not set'}\nDriver: ${[p?.dropoff_driver,p?.dropoff_vehicle].filter(Boolean).join(', ') || 'not assigned'}`)].join('\n');
 }
