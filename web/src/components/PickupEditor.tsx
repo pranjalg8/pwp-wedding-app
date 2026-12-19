@@ -7,8 +7,8 @@ import { MODE_LABEL, type Pickup, type PickupMode } from '../lib/transport';
 const toTime = (t: string | null | undefined) => (t ? t.slice(0, 5) : '');
 
 // How one household arrives and who collects them. Saved as one guest_pickups row per household.
-export function PickupEditor({ guest, pickup, onClose, onSaved }: { guest: { id: string; name: string; persons: number }; pickup: Pickup | null; onClose: () => void; onSaved: () => void }) {
-  const [needs, setNeeds] = useState(pickup?.pickup ?? true);
+export function PickupEditor({ guest, pickup, onClose, onSaved }: { guest: { id: string; name: string; persons: number; arrive_on?: string | null; leave_on?: string | null }; pickup: Pickup | null; onClose: () => void; onSaved: () => void }) {
+  const [needs, setNeeds] = useState(pickup?.pickup ?? false);
   const [at, setAt] = useState(toTime(pickup?.arrive_at));
   const [mode, setMode] = useState<string | null>(pickup?.mode ?? null);
   const [ref, setRef] = useState(pickup?.ref ?? '');
@@ -17,6 +17,8 @@ export function PickupEditor({ guest, pickup, onClose, onSaved }: { guest: { id:
   const [vehicle, setVehicle] = useState(pickup?.vehicle ?? '');
   const [notes, setNotes] = useState(pickup?.notes ?? '');
   const [done, setDone] = useState(pickup?.done ?? false);
+  const [arrivalDay,setArrivalDay]=useState(guest.arrive_on??'');
+  const [departureDay,setDepartureDay]=useState(guest.leave_on??'');
   const [checkin,setCheckin]=useState(toTime(pickup?.venue_checkin_at));
   const [checkout,setCheckout]=useState(toTime(pickup?.venue_checkout_at));
   const [departure,setDeparture]=useState(toTime(pickup?.departure_at));
@@ -27,7 +29,15 @@ export function PickupEditor({ guest, pickup, onClose, onSaved }: { guest: { id:
   const [saving, setSaving] = useState(false);
 
   async function save() {
+    if ((!!arrivalDay !== !!departureDay) || (arrivalDay && departureDay <= arrivalDay)) {
+      notifications.show({color:'red',title:'Check stay dates',message:'Enter both dates with checkout after check-in, or leave both blank.'});
+      return;
+    }
     setSaving(true);
+    if (arrivalDay !== (guest.arrive_on??'') || departureDay !== (guest.leave_on??'')) {
+      const { error: dateError }=await supabase.from('guests').update({arrive_on:arrivalDay||null,leave_on:departureDay||null}).eq('id',guest.id);
+      if(dateError){setSaving(false);notifications.show({color:'red',title:'Could not save stay dates',message:dateError.message});return}
+    }
     const { error } = await supabase.from('guest_pickups').upsert(
       {
         guest_id: guest.id,
@@ -50,7 +60,7 @@ export function PickupEditor({ guest, pickup, onClose, onSaved }: { guest: { id:
     );
     setSaving(false);
     if (error) {
-      notifications.show({ color: 'red', title: 'Could not save', message: error.message });
+      notifications.show({ color: 'red', title: 'Could not save', message: 'Stay dates may have been saved. Transport details were not saved: '+error.message });
       return;
     }
     onSaved();
@@ -60,6 +70,7 @@ export function PickupEditor({ guest, pickup, onClose, onSaved }: { guest: { id:
   return (
     <Modal opened onClose={onClose} title={<Text fw={600}>Arrival: {guest.name} ({guest.persons})</Text>} centered>
       <Stack>
+        <Group grow><TextInput type="date" label="Arrival / check-in date" value={arrivalDay} onChange={e=>setArrivalDay(e.currentTarget.value)}/><TextInput type="date" label="Departure / checkout date" value={departureDay} onChange={e=>setDepartureDay(e.currentTarget.value)}/></Group>
         <Checkbox label="Needs to be collected" checked={needs} onChange={(e) => setNeeds(e.currentTarget.checked)} />
         <Group grow align="flex-start">
           <Select

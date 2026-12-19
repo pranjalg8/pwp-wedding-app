@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Alert, Badge, Button, Checkbox, Group, NumberInput, Paper, SegmentedControl, Stack, Text, TextInput, Title } from '@mantine/core';
+import { Alert, Badge, Button, Checkbox, Group, NumberInput, Paper, SegmentedControl, Select, Stack, Text, TextInput, Title } from '@mantine/core';
 import { notifications } from '@mantine/notifications';
 import { supabase } from '../lib/supabase';
 import { PageHeader } from '../components/PageHeader';
@@ -93,11 +93,16 @@ function Transport({ guests, travel, pickups, onSaved }: { guests: TransportGues
   const { isUnlocked, requestUnlock } = useEditMode();
   const [seats, setSeats] = useState<number | string>(4);
   const [editing, setEditing] = useState<string | null>(null);
+  const [chosenGuest,setChosenGuest]=useState<string | null>(null);
   const { days, undated } = arrivalsByDay(guests, travel, Number(seats) || 4, pickups);
   const departures=departuresByDay(guests,pickups);
   const editGuest = editing ? guests.find((g) => g.id === editing) : undefined;
   return (
     <Stack gap="md">
+      <Group align="flex-end">
+        <Select searchable clearable label="Find a household" placeholder="Search for a guest" value={chosenGuest} onChange={setChosenGuest} data={guests.map(g=>({value:g.id,label:`${g.name} · ${g.persons} people`}))} style={{flex:'1 1 240px'}} />
+        <Button disabled={!chosenGuest} onClick={()=>chosenGuest&&requestUnlock(()=>setEditing(chosenGuest))}>Plan travel and stay</Button>
+      </Group>
       <Group align="flex-end">
         <NumberInput label="People per vehicle" value={seats} onChange={setSeats} min={1} max={60} w={160} />
         <Text size="sm" c="dimmed" maw={420}>
@@ -106,7 +111,7 @@ function Transport({ guests, travel, pickups, onSaved }: { guests: TransportGues
       </Group>
       {undated > 0 && (
         <Alert color="blue" variant="light">
-          {undated} household{undated === 1 ? ' has' : 's have'} no arrival day yet. Arrival days come from invite replies once you apply them.
+          {undated} household{undated === 1 ? ' has' : 's have'} no arrival day yet. Select a household above to add its stay dates and transport.
         </Alert>
       )}
       {days.length === 0 ? (

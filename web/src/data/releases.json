@@ -1,5 +1,16 @@
 [
   {
+    "version": "1.48",
+    "date": "2026-12-19",
+    "title": "Start transport planning for any household",
+    "items": [
+      {
+        "kind": "improved",
+        "text": "Find any household on the transport board and enter its arrival and departure dates, check-in and checkout times, pickup and drop-off details in one place."
+      }
+    ]
+  },
+  {
     "version": "1.47",
     "date": "2026-12-19",
     "title": "Replies, rooms and transport",
