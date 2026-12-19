@@ -2,6 +2,13 @@
 
 Every version of the planner, newest first. This file is generated from `web/src/data/releases.json`; edit that file and run `npm run changelog`. The same list shows in the app under Activity, What's new.
 
+## 1.47 - 2026-12-19: Replies, rooms and transport
+
+**Improved**
+
+- Find and sort shared invitation replies, add planning notes, export them, and match a reply to a household to update its day-by-day attendance.
+- Plan pickups and drop-offs with check-in and checkout times, drivers and shareable departure lists. The room board explains how to share a room between households.
+
 ## 1.46 - 2026-12-17: Reply by 5 January
 
 **Improved**

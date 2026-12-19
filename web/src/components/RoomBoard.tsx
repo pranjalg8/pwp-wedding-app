@@ -220,6 +220,7 @@ export function RoomBoard({
 
   return (
     <Stack gap="md">
+      <Text size="sm" c="dimmed">To share a room, add multiple households to the same room. For automatic suggestions, set each willing household to 0.5 room in its details. Check that dates and capacity suit everyone.</Text>
       <Group justify="space-between" align="flex-end" gap="sm" wrap="wrap">
         <Stack gap={2}>
           <Text size="sm">
