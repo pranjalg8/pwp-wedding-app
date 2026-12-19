@@ -2,6 +2,12 @@
 
 Every version of the planner, newest first. This file is generated from `web/src/data/releases.json`; edit that file and run `npm run changelog`. The same list shows in the app under Activity, What's new.
 
+## 1.48 - 2026-12-19: Start transport planning for any household
+
+**Improved**
+
+- Find any household on the transport board and enter its arrival and departure dates, check-in and checkout times, pickup and drop-off details in one place.
+
 ## 1.47 - 2026-12-19: Replies, rooms and transport
 
 **Improved**
