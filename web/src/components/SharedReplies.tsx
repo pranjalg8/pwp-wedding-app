@@ -1,6 +1,6 @@
-import { useLanguage } from '../hooks/useLanguage';
+import { useHinglish, useLanguage } from '../hooks/useLanguage';
 // Shared replies are read and reviewed with a Cognito ID token; no AWS credentials enter the browser.
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useEffectEvent, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
 import { confirmDanger } from '../lib/confirm';
@@ -8,7 +8,23 @@ import { planSharedReply } from '../lib/sharedReplyPlan';
 import type { Invite } from '../lib/rsvp';
 import { CognitoAuth } from 'amazon-cognito-identity-js';
 import { useProfile } from '../hooks/useProfile';
-import { Checkbox, Alert, Button, Group, Paper, PasswordInput, Select, Stack, Text, TextInput, Title } from '@mantine/core';
+import { collectionFor, filterReplies } from './replyFilters';
+import { fetchAll } from '../lib/fetchAll';
+import {
+  NativeSelect,
+  SimpleGrid,
+  Checkbox,
+  Alert,
+  Button,
+  Group,
+  Paper,
+  PasswordInput,
+  Select,
+  Stack,
+  Text,
+  TextInput,
+  Title,
+} from '@mantine/core';
 
 import { cards, answers, type Item, ReplyDetails, repliesCsv } from './ReplyDetails';
 import { UtsavLinks } from './UtsavLinks';
@@ -49,10 +65,16 @@ export function SharedReplies({
   onApplied: () => void;
 }) {
   const { t } = useLanguage();
+  const say = useHinglish();
   const couple = useProfile().profile?.role === 'couple';
   const [travel, setTravel] = useState<Record<string, boolean>>({});
   const [receipts, setReceipts] = useState<Record<string, string>>({});
   const [sort, setSort] = useState<string | null>('newest');
+  const [side, setSide] = useState('all');
+  const [day, setDay] = useState('all');
+  const [state, setState] = useState('all');
+  const [card, setCard] = useState('all');
+  const [loading, setLoading] = useState(false);
   const [search, setSearch] = useState('');
   const [matches, setMatches] = useState<Record<string, string | null>>({});
   const [notes, setNotes] = useState<Record<string, string>>({});
@@ -63,7 +85,6 @@ export function SharedReplies({
     [username, setUsername] = useState(''),
     [password, setPassword] = useState(''),
     [signed, setSigned] = useState(false),
-    [history, setHistory] = useState(false),
     [challenge, setChallenge] = useState(false),
     [newPassword, setNewPassword] = useState('');
   async function request(path: string, init: RequestInit = {}) {
@@ -76,6 +97,7 @@ export function SharedReplies({
     return r.status === 204 ? null : r.json();
   }
   async function load() {
+    setLoading(true);
     try {
       async function list<T>(collection: string): Promise<T[]> {
         let all: T[] = [],
@@ -89,16 +111,48 @@ export function SharedReplies({
         } while (cursor);
         return all;
       }
-      const replies = await list<Item>('wedding-rsvp');
-      const result = await supabase.from('reply_receipts').select('reply_id,guest_id');
-      if (result.error) throw Error(result.error.message);
-      setReceipts(Object.fromEntries(result.data.map((x) => [x.reply_id, x.guest_id])));
-      setRows(replies.sort((a, b) => b.createdAt.localeCompare(a.createdAt)));
-      setError('');
+      const [wedding, reception] = await Promise.allSettled([list<Item>('wedding-rsvp'), list<Item>('reception-rsvp')]);
+      const errors: string[] = [];
+      const replies: Item[] = [];
+      if (wedding.status === 'fulfilled') {
+        const result = await fetchAll((from, to) =>
+          supabase.from('reply_receipts').select('reply_id,guest_id').order('reply_id').range(from, to),
+        );
+        if (result.error)
+          errors.push(
+            say(
+              'Could not verify applied replies. Refresh to see wedding replies.',
+              'Lagaaye hue jawaab check nahi hue. Shaadi ke jawaab ke liye refresh karein.',
+            ),
+          );
+        else {
+          setReceipts(Object.fromEntries((result.data ?? []).map((x) => [x.reply_id, x.guest_id])));
+          replies.push(...wedding.value);
+        }
+      } else
+        errors.push(
+          say(
+            'Wedding replies unavailable. Refresh or sign in again.',
+            'Shaadi ke jawaab nahi mile. Refresh karein ya phir sign in karein.',
+          ),
+        );
+      if (reception.status === 'fulfilled') replies.push(...reception.value);
+      else
+        errors.push(
+          say(
+            'Kolkata replies unavailable. Refresh or sign in again.',
+            'Kolkata ke jawaab nahi mile. Refresh karein ya phir sign in karein.',
+          ),
+        );
+      setRows(replies);
+      setError(errors.join(' '));
     } catch (e) {
       setError((e as Error).message);
+    } finally {
+      setLoading(false);
     }
   }
+  const loadSavedSession = useEffectEvent(load);
   useEffect(() => {
     let active = true;
     void (async () => {
@@ -106,7 +160,7 @@ export function SharedReplies({
         const session = await auth.fetchAuthSession();
         if (active && session.tokens?.idToken?.payload['custom:tenantId'] === 'wedding') {
           setSigned(true);
-          await load();
+          await loadSavedSession();
         }
       } catch {
         /* No usable saved session: show the sign-in form. */
@@ -156,7 +210,10 @@ export function SharedReplies({
           ? err.message
           : known.includes(err.name || '')
             ? 'Sign-in failed: ' + err.name
-            : 'Sign-in failed. Please check the username, password and connection.',
+            : say(
+                'Sign-in failed. Please check the username, password and connection.',
+                'Sign in nahi hua. Naam, password aur internet check karein.',
+              ),
       );
     }
   }
@@ -171,27 +228,27 @@ export function SharedReplies({
       await load();
     } catch {
       setNewPassword('');
-      setError('Password change failed or more account setup is required.');
+      setError(say('Password change failed or more account setup is required.', 'Password nahi badla. Account ki settings dekhein.'));
     }
   }
   const visible = useMemo(
     () =>
-      rows
-        .filter((r) => (history || r.data.status !== 'reviewed') && r.data.name.toLowerCase().includes(search.trim().toLowerCase()))
-        .sort((a, b) =>
-          sort === 'name'
-            ? a.data.name.localeCompare(b.data.name)
-            : sort === 'count'
-              ? b.data.headcount - a.data.headcount
-              : sort === 'version'
-                ? a.data.card.localeCompare(b.data.card)
-                : b.createdAt.localeCompare(a.createdAt),
-        ),
-    [rows, history, search, sort],
+      filterReplies(rows, side, day, state, card, search).sort((a, b) =>
+        sort === 'name'
+          ? a.data.name.localeCompare(b.data.name)
+          : sort === 'count'
+            ? b.data.headcount - a.data.headcount
+            : sort === 'version'
+              ? a.data.card.localeCompare(b.data.card)
+              : b.createdAt.localeCompare(a.createdAt),
+      ),
+    [rows, side, day, state, card, search, sort],
   );
-  const activeRows = rows.filter((r) => !receipts[r.id] && r.data.status !== 'reviewed');
-  const count14 = activeRows.reduce((n, r) => n + (['both', '14'].includes(r.data.answer) ? r.data.headcount : 0), 0);
-  const count15 = activeRows.reduce((n, r) => n + (['both', '15'].includes(r.data.answer) ? r.data.headcount : 0), 0);
+  const people = visible.reduce((n, r) => n + (r.data.answer === 'no' ? 0 : r.data.headcount), 0);
+  const waiting = visible.filter((r) => r.data.status !== 'reviewed').length;
+  function noteKey(row: Item) {
+    return collectionFor(row) + ':' + row.id;
+  }
   function exportReplies() {
     const url = URL.createObjectURL(new Blob([repliesCsv(visible, guests)], { type: 'text/csv;charset=utf-8' }));
     const a = document.createElement('a');
@@ -203,9 +260,9 @@ export function SharedReplies({
   async function saveNote(row: Item) {
     setBusy(row.id);
     try {
-      await request('/collections/wedding-rsvp/items/' + encodeURIComponent(row.id), {
+      await request('/collections/' + collectionFor(row) + '/items/' + encodeURIComponent(row.id), {
         method: 'PUT',
-        body: JSON.stringify({ ...row.data, note: notes[row.id] ?? row.data.note ?? '' }),
+        body: JSON.stringify({ ...row.data, note: notes[noteKey(row)] ?? row.data.note ?? '' }),
       });
       await load();
     } catch (e) {
@@ -215,15 +272,17 @@ export function SharedReplies({
     }
   }
   async function applyShared(row: Item) {
+    const { card, answer } = row.data;
+    if (card === 'reception' || answer === 'yes') return;
     const household = guests.find((g) => g.id === (receipts[row.id] ?? (row.id in matches ? matches[row.id] : row.data.householdId)));
     if (!household) {
-      setError('Choose a household first.');
+      setError(say('Choose a household first.', 'Pehle parivaar chunein.'));
       return;
     }
     const current = invites.filter((i) => i.guest_id === household.id);
     let plan: ReturnType<typeof planSharedReply>;
     try {
-      plan = receipts[row.id] ? [] : planSharedReply(row.data, household.persons, current);
+      plan = receipts[row.id] ? [] : planSharedReply({ card, answer, headcount: row.data.headcount }, household.persons, current);
     } catch (e) {
       setError((e as Error).message);
       return;
@@ -240,28 +299,34 @@ export function SharedReplies({
           r.event_date +
           ': ' +
           r.beforeComing +
-          ' coming, ' +
+          say(' coming, ', ' haan, ') +
           r.beforeMaybe +
-          ' maybe, ' +
+          say(' maybe, ', ' shaayad, ') +
           r.beforeDeclined +
-          ' declined → ' +
+          say(' declined → ', ' nahi → ') +
           r.coming +
-          ' coming, 0 maybe, ' +
+          say(' coming, 0 maybe, ', ' haan, 0 shaayad, ') +
           r.declined +
-          ' declined',
+          say(' declined', ' nahi'),
       )
       .join('; ');
     const ok = await confirmDanger({
-      title: done ? 'Finish review for ' + household.name + '?' : 'Apply reply to ' + household.name + '?',
+      title: done
+        ? say('Finish review for ', 'Inka review poora karein · ') + household.name + '?'
+        : say('Apply reply to ', 'Inka jawaab lagaayein · ') + household.name + '?',
       message: done
-        ? 'Already applied. Only the review status will be retried.'
+        ? say('Already applied. Only the review status will be retried.', 'Ginti badal chuki hai. Ab sirf review poora hoga.')
         : changes +
           '. ' +
           (includeTravel
-            ? 'Add transport arrival ' + includeTravel + ' ' + (row.data.arrivalTime || '') + '. Hotel dates stay unchanged.'
-            : 'Attendance only.') +
-          ' Check for duplicates before applying.',
-      confirmLabel: done ? 'Finish review' : 'Apply reply',
+            ? say('Add transport arrival ', 'Gaadi mein aane ka samay jodein · ') +
+              includeTravel +
+              ' ' +
+              (row.data.arrivalTime || '') +
+              say('. Hotel dates stay unchanged.', '. Hotel ki tareekhein nahi badlengi.')
+            : say('Attendance only.', 'Sirf ginti badlegi.')) +
+          say(' Check for duplicates before applying.', ' Pehle dekh lein ki jawaab do baar nahi aaya.'),
+      confirmLabel: done ? say('Finish review', 'Review poora karein') : say('Apply reply', 'Jawaab lagaayein'),
       confirmColor: 'teal',
     });
     if (!ok) return;
@@ -281,18 +346,21 @@ export function SharedReplies({
       }
       onApplied();
       try {
-        await request('/collections/wedding-rsvp/items/' + encodeURIComponent(row.id), {
+        await request('/collections/' + collectionFor(row) + '/items/' + encodeURIComponent(row.id), {
           method: 'PUT',
           body: JSON.stringify({
             ...row.data,
             householdId: household.id,
-            note: notes[row.id] ?? row.data.note ?? '',
+            note: notes[noteKey(row)] ?? row.data.note ?? '',
             status: 'reviewed',
           }),
         });
       } catch {
         throw new Error(
-          'Attendance was saved, but the reply could not be marked reviewed. Finish review to retry without changing attendance.',
+          say(
+            'Attendance was saved, but the reply could not be marked reviewed. Finish review to retry without changing attendance.',
+            'Ginti save ho gayi. Review poora nahi hua. Ginti badle bina phir se review poora karein.',
+          ),
         );
       }
       await load();
@@ -303,20 +371,32 @@ export function SharedReplies({
     }
   }
   async function review(row: Item) {
+    setBusy(row.id);
     try {
-      await request('/collections/wedding-rsvp/items/' + encodeURIComponent(row.id), {
+      await request('/collections/' + collectionFor(row) + '/items/' + encodeURIComponent(row.id), {
         method: 'PUT',
-        body: JSON.stringify({ ...row.data, status: row.data.status === 'reviewed' ? 'new' : 'reviewed' }),
+        body: JSON.stringify({
+          ...row.data,
+          note: notes[noteKey(row)] ?? row.data.note ?? '',
+          status: row.data.status === 'reviewed' ? 'new' : 'reviewed',
+        }),
       });
       await load();
     } catch (e) {
       setError((e as Error).message);
+    } finally {
+      setBusy(null);
     }
   }
 
   return (
     <Paper withBorder p="md">
       <Stack gap="sm">
+        {error && (
+          <Alert color="red" role="alert">
+            {error}
+          </Alert>
+        )}
         <Title order={4}>{t('Shared invitations', 'Shared nyote', 'साझा न्योते')}</Title>
         <Text size="sm">
           {t(
@@ -368,80 +448,171 @@ export function SharedReplies({
         ) : (
           <>
             <Group>
-              <Text>{rows.filter((r) => r.data.status !== 'reviewed').length} awaiting review</Text>
-              <Button variant="subtle" onClick={() => setHistory(!history)}>
-                {history
-                  ? t('Hide reviewed', 'Dekhe hue chhupaayein', 'देखे हुए छिपाएँ')
-                  : t('Show reviewed', 'Dekhe hue dikhaayein', 'देखे हुए दिखाएँ')}
-              </Button>
-              <Button variant="subtle" onClick={() => void load()}>
+              <Text>
+                {waiting} {say('awaiting review', 'jawaab dekhne baaki hain')}
+              </Text>
+              <Button variant="subtle" loading={loading} disabled={!!busy} onClick={() => void load()}>
                 {t('Refresh', 'Phir load karein', 'फिर लोड करें')}
               </Button>
               <Button
                 variant="subtle"
+                disabled={loading || !!busy}
                 onClick={() => {
                   void auth.signOut();
                   setRows([]);
+                  setNotes({});
+                  setMatches({});
+                  setSearch('');
+                  setTravel({});
+                  setPassword('');
+                  setError('');
+                  setReceipts({});
                   setSigned(false);
                 }}
               >
                 {t('Sign out', 'Sign out karein', 'साइन आउट करें')}
               </Button>
             </Group>
-            {
-              <>
-                <Group>
-                  <Text size="sm">
-                    14 Feb: {count14} people · 15 Feb: {count15} people in unreviewed submissions
+            <SimpleGrid cols={{ base: 1, xs: 2 }}>
+              <NativeSelect
+                label={say('Family', 'Kiski taraf')}
+                value={side}
+                onChange={(e) => {
+                  const v = e.currentTarget.value;
+                  setSide(v);
+                  if (day === '26' && v !== 'paridhi') setDay('all');
+                }}
+                data={[
+                  { value: 'all', label: say('Both sides', 'Dono taraf') },
+                  { value: 'paridhi', label: 'Paridhi' },
+                  { value: 'pranjal', label: 'Pranjal' },
+                ]}
+              />
+              <NativeSelect
+                label={say('Event', 'Din aur jagah')}
+                value={day}
+                onChange={(e) => {
+                  const v = e.currentTarget.value;
+                  setDay(v);
+                  setCard('all');
+                  if (v === '26') setSide('paridhi');
+                }}
+                data={[
+                  { value: 'all', label: say('All dates', 'Sabhi din') },
+                  { value: '14', label: '14 Feb · Tilak, Mehndi, Sangeet' },
+                  { value: '15', label: say('15 Feb · Holi and wedding', '15 Feb · Holi aur shaadi') },
+                  { value: '26', label: '26 Feb · Kolkata' },
+                ]}
+              />
+              <NativeSelect
+                label={say('Status', 'Jawaab')}
+                value={state}
+                onChange={(e) => setState(e.currentTarget.value)}
+                data={[
+                  { value: 'all', label: say('All replies', 'Sabhi jawaab') },
+                  { value: 'coming', label: say('Coming', 'Aayenge') },
+                  { value: 'declined', label: say('Declined', 'Nahi aayenge') },
+                  { value: 'new', label: say('To review', 'Dekhna hai') },
+                  { value: 'reviewed', label: say('Reviewed', 'Dekh liya') },
+                ]}
+              />
+              {day !== '26' && (
+                <NativeSelect
+                  label={say('Invitation', 'Nyota')}
+                  value={card}
+                  onChange={(e) => setCard(e.currentTarget.value)}
+                  data={[
+                    { value: 'all', label: say('All invites', 'Sabhi nyote') },
+                    { value: 'both', label: say('Both days', 'Dono din') },
+                    { value: '15feb', label: say('Holi onwards', 'Holi se') },
+                    { value: 'baraat', label: say('Evening', 'Shaam') },
+                  ]}
+                />
+              )}
+            </SimpleGrid>
+            <Text aria-live="polite">
+              {visible.length} {say('replies', 'jawaab')} · {people} {say('attending', 'log aayenge')}
+            </Text>
+            <Text size="sm" c="dimmed">
+              {say(
+                'Totals include duplicate submissions. Declines appear on invited dates. Reviewing alone does not change attendance. Kolkata replies are for review only.',
+                'Ek hi jawaab do baar bhi gina ja sakta hai. Mana karne waale nyote ke din dikhenge. Sirf dekhne se ginti nahi badlegi. Kolkata ke jawaab sirf dekhne ke liye hain.',
+              )}
+            </Text>
+            <SimpleGrid cols={{ base: 1, xs: 2 }}>
+              <TextInput
+                placeholder={say('Name, phone or note', 'Naam, phone ya note')}
+                label={t('Search replies', 'Jawaab dhoondhein', 'जवाब खोजें')}
+                value={search}
+                onChange={(e) => setSearch(e.currentTarget.value)}
+              />
+              <Select
+                label={t('Sort by', 'Kram chunein', 'क्रम चुनें')}
+                value={sort}
+                onChange={setSort}
+                data={[
+                  { value: 'newest', label: say('Newest', 'Sabse naye pehle') },
+                  { value: 'name', label: say('Name', 'Naam') },
+                  { value: 'count', label: say('People', 'Log') },
+                  { value: 'version', label: say('Invitation', 'Nyota') },
+                ]}
+              />
+            </SimpleGrid>
+            <Group>
+              <Button size="xs" variant="light" onClick={exportReplies}>
+                {t('Export CSV', 'CSV download karein', 'CSV डाउनलोड करें')}
+              </Button>
+              <Button component={Link} to="/rooms" size="xs" variant="light">
+                {t('Plan rooms', 'Kamre dekhein', 'कमरे देखें')}
+              </Button>
+              <Button component={Link} to="/transport" size="xs" variant="light">
+                {t('Plan transport', 'Gaadi dekhein', 'गाड़ी देखें')}
+              </Button>
+            </Group>
+            {!visible.length && (
+              <Text role="status">
+                {loading ? say('Loading replies…', 'Jawaab aa rahe hain…') : say('No matching replies', 'Koi jawaab nahi mila')}
+              </Text>
+            )}
+            {visible.map((r) => (
+              <Paper key={noteKey(r)} withBorder p="sm" style={{ overflowWrap: 'anywhere' }}>
+                <Stack gap="xs">
+                  <Group justify="space-between">
+                    <Text tt="capitalize">
+                      {r.data.order} · {r.data.card === 'reception' ? 'Kolkata' : 'Rewari'}
+                    </Text>
+                    <Text fw={600}>
+                      {r.data.status === 'reviewed' ? say('Reviewed', 'Dekh liya') : say('To review', 'Dekhna hai')}
+                    </Text>
+                  </Group>
+                  <Text fw={600}>
+                    {r.data.name} ·{' '}
+                    {say(
+                      answers[r.data.answer],
+                      { yes: '26 Feb', both: 'Dono din', '14': '14 Feb', '15': '15 Feb', no: 'Nahi aayenge' }[r.data.answer],
+                    )}{' '}
+                    {r.data.answer !== 'no' && ' · ' + r.data.headcount + ' ' + say('attending', 'log aayenge')}
                   </Text>
-                </Group>
-                <Text size="xs" c="dimmed">
-                  These are submission totals, not guest counts. Duplicate replies can be included. Apply a matched reply to update the
-                  guest and room planning totals.
-                </Text>
-                <Group grow>
-                  <TextInput
-                    label={t('Search replies', 'Jawaab dhoondhein', 'जवाब खोजें')}
-                    value={search}
-                    onChange={(e) => setSearch(e.currentTarget.value)}
-                  />
-                  <Select
-                    label={t('Sort by', 'Kram chunein', 'क्रम चुनें')}
-                    value={sort}
-                    onChange={setSort}
-                    data={[
-                      { value: 'newest', label: 'Newest' },
-                      { value: 'name', label: 'Name' },
-                      { value: 'count', label: 'People' },
-                      { value: 'version', label: 'Invitation' },
-                    ]}
-                  />
-                </Group>
-                <Group>
-                  <Button size="xs" variant="light" onClick={exportReplies}>
-                    {t('Export CSV', 'CSV download karein', 'CSV डाउनलोड करें')}
-                  </Button>
-                  <Button component={Link} to="/rooms" size="xs" variant="light">
-                    {t('Plan rooms', 'Kamre dekhein', 'कमरे देखें')}
-                  </Button>
-                  <Button component={Link} to="/transport" size="xs" variant="light">
-                    {t('Plan transport', 'Gaadi dekhein', 'गाड़ी देखें')}
-                  </Button>
-                </Group>
-                {visible.map((r) => (
-                  <Paper key={r.id} withBorder p="sm">
-                    <Stack gap="xs">
-                      <Text fw={600}>
-                        {r.data.name} · {answers[r.data.answer]} · {r.data.headcount} attending
-                      </Text>
-                      <Text size="sm">
-                        {r.data.card === 'baraat' && r.data.order === 'paridhi' ? 'Varmala onwards' : cards[r.data.card]} ·{' '}
-                        {r.data.order} first · {new Date(r.createdAt).toLocaleString()}
-                      </Text>
-                      <Text size="sm">
-                        <ReplyDetails data={r.data} />
-                      </Text>
-                      {unlocked && (
+                  <Text size="sm">
+                    {r.data.card === 'baraat'
+                      ? r.data.order === 'paridhi'
+                        ? say('Varmala onwards', 'Varmala se')
+                        : say('Baraat onwards', 'Baraat se')
+                      : cards[r.data.card]}{' '}
+                    · {new Date(r.createdAt).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })} IST
+                  </Text>
+                  <Text size="sm">
+                    <ReplyDetails data={r.data} />
+                  </Text>
+                  {r.data.phone && (
+                    <Button component="a" variant="light" mih={44} href={'tel:' + r.data.phone.replace(/[^+0-9]/g, '')}>
+                      {say('Call', 'Phone karein')} {r.data.phone}
+                    </Button>
+                  )}
+                  {r.data.note && <Text>{r.data.note}</Text>}
+                  {unlocked && (
+                    <>
+                      {r.data.card !== 'reception' && r.data.answer !== 'yes' && (
                         <>
                           <Select
                             searchable
@@ -451,7 +622,7 @@ export function SharedReplies({
                             disabled={!!receipts[r.id]}
                             value={receipts[r.id] ?? (r.id in matches ? matches[r.id] : (r.data.householdId ?? null))}
                             onChange={(v) => setMatches({ ...matches, [r.id]: v })}
-                            data={guests.map((g) => ({ value: g.id, label: `${g.name} · ${g.persons} people` }))}
+                            data={guests.map((g) => ({ value: g.id, label: `${g.name} · ${g.persons} ${say('people', 'log')}` }))}
                           />
                           {receipts[r.id] ? (
                             <Text size="sm" c="teal">
@@ -470,6 +641,7 @@ export function SharedReplies({
                           ) : null}
                           {rows.some(
                             (other) =>
+                              collectionFor(other) === collectionFor(r) &&
                               other.id !== r.id &&
                               ((r.data.phone && other.data.phone === r.data.phone) ||
                                 other.data.name.trim().toLowerCase() === r.data.name.trim().toLowerCase()),
@@ -482,39 +654,43 @@ export function SharedReplies({
                               )}
                             </Text>
                           )}
-                          <TextInput
-                            label={t('Planning note', 'Note likhein', 'नोट लिखें')}
-                            value={notes[r.id] ?? r.data.note ?? ''}
-                            onChange={(e) => setNotes({ ...notes, [r.id]: e.currentTarget.value })}
-                          />
-                          <Group>
-                            <Button size="xs" variant="light" disabled={!!busy} onClick={() => void saveNote(r)}>
-                              {t('Save note', 'Note save karein', 'नोट सहेजें')}
-                            </Button>
-                            <Button size="xs" disabled={!!busy || r.data.status === 'reviewed'} onClick={() => void applyShared(r)}>
-                              {r.data.status === 'reviewed'
-                                ? 'Reviewed'
-                                : receipts[r.id]
-                                  ? t('Finish review', 'Review poora karein', 'समीक्षा पूरी करें')
-                                  : t('Apply to household', 'Ginti update karein', 'गिनती अपडेट करें')}
-                            </Button>
-                            <Button size="xs" variant="subtle" disabled={!!busy} onClick={() => void review(r)}>
-                              {r.data.status === 'reviewed'
-                                ? t('Reopen', 'Phir kholein', 'फिर खोलें')
-                                : t('Mark reviewed', 'Dekh liya', 'देख लिया')}
-                            </Button>
-                          </Group>
                         </>
                       )}
-                    </Stack>
-                  </Paper>
-                ))}
-              </>
-            }
+                      <TextInput
+                        label={t('Planning note', 'Note likhein', 'नोट लिखें')}
+                        value={notes[noteKey(r)] ?? r.data.note ?? ''}
+                        onChange={(e) => setNotes({ ...notes, [noteKey(r)]: e.currentTarget.value })}
+                      />
+                      <Group>
+                        <Button size="md" variant="light" disabled={loading || !!busy} onClick={() => void saveNote(r)}>
+                          {t('Save note', 'Note save karein', 'नोट सहेजें')}
+                        </Button>
+                        {r.data.card !== 'reception' && r.data.answer !== 'yes' && (
+                          <Button
+                            size="md"
+                            disabled={loading || !!busy || r.data.status === 'reviewed'}
+                            onClick={() => void applyShared(r)}
+                          >
+                            {r.data.status === 'reviewed'
+                              ? say('Reviewed', 'Dekh liya')
+                              : receipts[r.id]
+                                ? t('Finish review', 'Review poora karein', 'समीक्षा पूरी करें')
+                                : t('Apply to household', 'Ginti update karein', 'गिनती अपडेट करें')}
+                          </Button>
+                        )}
+                        <Button size="md" variant="subtle" disabled={loading || !!busy} onClick={() => void review(r)}>
+                          {r.data.status === 'reviewed'
+                            ? t('Reopen', 'Phir kholein', 'फिर खोलें')
+                            : t('Mark reviewed', 'Dekh liya', 'देख लिया')}
+                        </Button>
+                      </Group>
+                    </>
+                  )}
+                </Stack>
+              </Paper>
+            ))}
           </>
         )}
-
-        {error && <Alert color="red">{error}</Alert>}
       </Stack>
     </Paper>
   );

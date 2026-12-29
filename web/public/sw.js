@@ -1,7 +1,7 @@
 // The build replaces __BUILD_ID__ (see swVersion in vite.config.ts), so every deploy gets a fresh cache.
 const VERSION = '__BUILD_ID__';
-const CACHE = `pwp-shell-${VERSION}`;
-const PREFIX = 'pwp-shell-';
+const CACHE = `pwp-v2-shell-${VERSION}`;
+const PREFIX = 'pwp-v2-shell-';
 const SHELL = ['./', 'manifest.webmanifest', 'icons/icon-192.png'];
 
 // Resolved against the service worker's own folder (the app's base path).
@@ -30,7 +30,7 @@ self.addEventListener('fetch', (e) => {
   const req = e.request;
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
-  if (url.origin !== self.location.origin) return;
+  if (url.origin !== self.location.origin || !url.pathname.startsWith(scopePath)) return;
 
   // Pages: network first, fall back to the cached shell when offline.
   if (req.mode === 'navigate') {

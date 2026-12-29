@@ -575,3 +575,10 @@ html { scroll-padding-top: 72px; scroll-padding-bottom: calc(var(--bottom-nav-he
 .sheet-grid .sheet-estimate { color: var(--mantine-color-orange-text); }
 .sheet-grid .sheet-muted, .sheet-grid .sheet-note { color: var(--mantine-color-dimmed); }
 .sheet-grid .sheet-formula { font-style: italic; }
+
+/* Let long labels wrap when the reader increases text size. */
+.honeymoon-day-chip { overflow-wrap: anywhere; flex-shrink: 0; }
+@media (max-width: 480px) {
+  .mantine-SegmentedControl-label { white-space: normal; overflow-wrap: anywhere; }
+  .mantine-SegmentedControl-control { min-width: 0; }
+}

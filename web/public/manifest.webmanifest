@@ -1,6 +1,6 @@
 {
-  "name": "PwP Wedding Planner",
-  "short_name": "PwP Planner",
+  "name": "PwP Wedding Planner v2",
+  "short_name": "PwP v2",
   "description": "Pranjal and Paridhi's wedding planner",
   "start_url": "./#/",
   "scope": "./",

@@ -1,3 +1,4 @@
+import { useHinglish } from '../hooks/useLanguage';
 import { Icon } from './Icon';
 import { useEffect, useRef, useState } from 'react';
 import { ActionIcon, Badge, Group, Text } from '@mantine/core';
@@ -27,6 +28,7 @@ function photoStyle(card: SwipeCard): React.CSSProperties {
 }
 
 function CardFace({ card }: { card: SwipeCard }) {
+  const h = useHinglish();
   const hasPhoto = Boolean(card.image_url);
   return (
     <>
@@ -57,7 +59,7 @@ function CardFace({ card }: { card: SwipeCard }) {
         </Text>
       )}
       <Text size="xs" mt={8} style={{ opacity: 0.8 }}>
-        Tap for details, photos and links
+        {h('Tap for details, photos and links', 'Jaankari, photo aur link ke liye dabaayein')}
       </Text>
     </>
   );
@@ -74,6 +76,7 @@ function TopCard({
   onCommit: (choice: SwipeChoice) => void;
   onTap: () => void;
 }) {
+  const h = useHinglish();
   const [dx, setDx] = useState(0);
   const [dragging, setDragging] = useState(false);
   const startX = useRef(0);
@@ -125,10 +128,10 @@ function TopCard({
       onPointerCancel={onPointerUp}
     >
       <div className="swipe-stamp yes" style={{ opacity: yesOpacity }}>
-        YES
+        {h('YES', 'HAAN')}
       </div>
       <div className="swipe-stamp no" style={{ opacity: noOpacity }}>
-        NOPE
+        {h('NOPE', 'NAHI')}
       </div>
       <CardFace card={card} />
     </div>
@@ -148,6 +151,7 @@ export function SwipeDeck({
   onUndo: () => void;
   onDetails: (card: SwipeCard) => void;
 }) {
+  const h = useHinglish();
   const [exit, setExit] = useState<SwipeChoice | null>(null);
   const top = cards[0];
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -211,7 +215,7 @@ export function SwipeDeck({
           radius="xl"
           variant="light"
           color="red"
-          aria-label="No"
+          aria-label={h('No', 'Nahi')}
           onClick={() => commit('no')}
           disabled={!top}
         >
@@ -222,7 +226,7 @@ export function SwipeDeck({
           radius="xl"
           variant="subtle"
           color="gray"
-          aria-label="Undo last swipe"
+          aria-label={h('Undo last swipe', 'Pichhla swipe hataayein')}
           onClick={onUndo}
           disabled={!canUndo}
         >
@@ -233,7 +237,7 @@ export function SwipeDeck({
           radius="xl"
           variant="subtle"
           color="gray"
-          aria-label="Card details"
+          aria-label={h('Card details', 'Card ki jaankari')}
           onClick={() => top && onDetails(top)}
           disabled={!top}
         >
@@ -244,7 +248,7 @@ export function SwipeDeck({
           radius="xl"
           variant="light"
           color="teal"
-          aria-label="Yes"
+          aria-label={h('Yes', 'Haan')}
           onClick={() => commit('yes')}
           disabled={!top}
         >
@@ -252,7 +256,10 @@ export function SwipeDeck({
         </ActionIcon>
       </Group>
       <Text ta="center" size="xs" c="dimmed" mt="sm">
-        Drag or tap the card for details. Arrow keys swipe, Backspace undoes.
+        {h(
+          'Drag or tap the card for details. Arrow keys swipe, Backspace undoes.',
+          'Jaankari ke liye card dabaayein ya kheenchein. Arrow keys se swipe karein, Backspace se waapas.',
+        )}
       </Text>
     </div>
   );

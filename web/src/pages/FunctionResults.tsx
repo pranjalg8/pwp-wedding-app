@@ -1,3 +1,5 @@
+import { plannerTerm } from '../lib/plannerTerms';
+import { useHinglish } from '../hooks/useLanguage';
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Accordion, Badge, Button, Card, Group, Loader, Progress, Stack, Text } from '@mantine/core';
@@ -36,6 +38,7 @@ function Chips({ cards, color, onOpen }: { cards: SwipeCard[]; color: string; on
 }
 
 export function FunctionResults() {
+  const h = useHinglish();
   const { profile } = useProfile();
   const [decks, setDecks] = useState<SwipeDeck[]>([]);
   const [cards, setCards] = useState<SwipeCard[]>([]);
@@ -74,7 +77,10 @@ export function FunctionResults() {
         const swipeResult = await supabase
           .from('swipes')
           .select('id, card_id, profile_id, choice')
-          .in('card_id', cardList.map((c) => c.id));
+          .in(
+            'card_id',
+            cardList.map((c) => c.id),
+          );
         if (!active) return;
         if (swipeResult.error) return fail(swipeResult.error.message);
         swipeList = (swipeResult.data ?? []) as Swipe[];
@@ -124,35 +130,72 @@ export function FunctionResults() {
     );
   }
 
-  const partnerName = partner?.display_name ?? 'Partner';
-  const totals = view.reduce((a, v) => ({ yes: a.yes + v.b.yes.length, mixed: a.mixed + v.b.mixed.length, mine: a.mine + v.mine, theirs: a.theirs + v.theirs, all: a.all + v.total }), { yes: 0, mixed: 0, mine: 0, theirs: 0, all: 0 });
+  const partnerName = partner?.display_name ?? h('Partner', 'Saathi');
+  const totals = view.reduce(
+    (a, v) => ({
+      yes: a.yes + v.b.yes.length,
+      mixed: a.mixed + v.b.mixed.length,
+      mine: a.mine + v.mine,
+      theirs: a.theirs + v.theirs,
+      all: a.all + v.total,
+    }),
+    { yes: 0, mixed: 0, mine: 0, theirs: 0, all: 0 },
+  );
 
   return (
     <Stack gap="md" maw={820} mx="auto">
       {loadError && <LoadError message={loadError} onRetry={() => setAttempt((n) => n + 1)} />}
       <PageHeader
-        title="Results"
-        subtitle="Where you both said yes, where you disagree, and what is still waiting, for every function."
-        action={<Button component={Link} to="/functions/swipe" color="rose" size="sm">Keep swiping</Button>}
+        title={h('Results', 'Nateeje')}
+        subtitle={h(
+          'Where you both said yes, where you disagree, and what is still waiting, for every function.',
+          'Har function ke liye dekhein ki dono ki haan kahaan hai, baat kahaan karni hai aur kya baaki hai.',
+        )}
+        action={
+          <Button component={Link} to="/functions/swipe" color="rose" size="sm">
+            {h('Keep swiping', 'Aur dekhein')}
+          </Button>
+        }
       />
 
       <Card withBorder p="md">
         <Group justify="space-between" wrap="wrap" gap="md">
           <div>
-            <Text fz={28} fw={600} lh={1}>{totals.yes}</Text>
-            <Text size="xs" c="dimmed">matches</Text>
+            <Text fz={28} fw={600} lh={1}>
+              {totals.yes}
+            </Text>
+            <Text size="xs" c="dimmed">
+              {h('matches', 'pasand mili')}
+            </Text>
           </div>
           <div>
-            <Text fz={28} fw={600} lh={1}>{totals.mixed}</Text>
-            <Text size="xs" c="dimmed">worth a chat</Text>
+            <Text fz={28} fw={600} lh={1}>
+              {totals.mixed}
+            </Text>
+            <Text size="xs" c="dimmed">
+              {h('worth a chat', 'baat karein')}
+            </Text>
           </div>
           <div style={{ minWidth: 160 }}>
-            <Text size="xs" c="dimmed">You answered {totals.mine} of {totals.all}</Text>
-            <Progress aria-label="Your answers" value={totals.all ? (totals.mine / totals.all) * 100 : 0} mt={4} />
+            <Text size="xs" c="dimmed">
+              {h('You answered', 'Aapke jawaab')} {totals.mine} {h('of', 'mein se')} {totals.all}
+            </Text>
+            <Progress
+              aria-label={h('Your answers', 'Aapke jawaab')}
+              value={totals.all ? (totals.mine / totals.all) * 100 : 0}
+              mt={4}
+            />
           </div>
           <div style={{ minWidth: 160 }}>
-            <Text size="xs" c="dimmed">{partnerName} answered {totals.theirs} of {totals.all}</Text>
-            <Progress aria-label={`${partnerName}'s answers`} value={totals.all ? (totals.theirs / totals.all) * 100 : 0} color="teal" mt={4} />
+            <Text size="xs" c="dimmed">
+              {partnerName} {h('answered', 'jawaab diye')} {totals.theirs} {h('of', 'mein se')} {totals.all}
+            </Text>
+            <Progress
+              aria-label={h(`${partnerName}'s answers`, `${partnerName} ke jawaab`)}
+              value={totals.all ? (totals.theirs / totals.all) * 100 : 0}
+              color="teal"
+              mt={4}
+            />
           </div>
         </Group>
       </Card>
@@ -168,11 +211,21 @@ export function FunctionResults() {
             <Accordion.Item key={fn.key} value={fn.key}>
               <Accordion.Control>
                 <Group justify="space-between" wrap="nowrap" pr="sm">
-                  <Text fw={600}>{fn.label}</Text>
+                  <Text fw={600}>{plannerTerm(h, fn.label)}</Text>
                   <Group gap={6}>
-                    <Badge color="teal" variant="light">{yes} matches</Badge>
-                    {mixed > 0 && <Badge color="orange" variant="light">{mixed} to talk about</Badge>}
-                    {waiting > 0 && <Badge color="gray" variant="light">{waiting} waiting</Badge>}
+                    <Badge color="teal" variant="light">
+                      {yes} {h('matches', 'pasand mili')}
+                    </Badge>
+                    {mixed > 0 && (
+                      <Badge color="orange" variant="light">
+                        {mixed} {h('to talk about', 'par baat karein')}
+                      </Badge>
+                    )}
+                    {waiting > 0 && (
+                      <Badge color="gray" variant="light">
+                        {waiting} {h('waiting', 'baaki')}
+                      </Badge>
+                    )}
                   </Group>
                 </Group>
               </Accordion.Control>
@@ -183,36 +236,53 @@ export function FunctionResults() {
                       <Group justify="space-between" wrap="nowrap">
                         <Text fw={600}>{deck.label}</Text>
                         <Text size="xs" c="dimmed">
-                          You {mine}/{total}, {partnerName} {theirs}/{total}
+                          {h('You', 'Aap')} {mine}/{total}, {partnerName} {theirs}/{total}
                         </Text>
                       </Group>
                       {b.yes.length > 0 && (
                         <div>
-                          <Text size="xs" fw={600} c="teal" mb={4}>BOTH SAID YES</Text>
+                          <Text size="xs" fw={600} c="teal" mb={4}>
+                            {h('BOTH SAID YES', 'DONO KI HAAN')}
+                          </Text>
                           <Chips cards={b.yes} color="teal" onOpen={setDetail} />
                         </div>
                       )}
                       {b.mixed.length > 0 && (
                         <div>
-                          <Text size="xs" fw={600} c="orange" mb={4}>WORTH A CHAT (ONE YES, ONE NO)</Text>
+                          <Text size="xs" fw={600} c="orange" mb={4}>
+                            {h('WORTH A CHAT (ONE YES, ONE NO)', 'BAAT KAREIN (EK HAAN, EK NAA)')}
+                          </Text>
                           <Chips cards={b.mixed} color="orange" onOpen={setDetail} />
                         </div>
                       )}
                       {b.no.length > 0 && (
                         <div>
-                          <Text size="xs" fw={600} c="red" mb={4}>BOTH SAID NO</Text>
+                          <Text size="xs" fw={600} c="red" mb={4}>
+                            {h('BOTH SAID NO', 'DONO KI NAA')}
+                          </Text>
                           <Chips cards={b.no} color="red" onOpen={setDetail} />
                         </div>
                       )}
                       {b.yes.length === 0 && b.mixed.length === 0 && b.no.length === 0 && (
                         <Text size="sm" c="dimmed">
-                          Nothing to compare yet. {total - mine > 0 ? `You have ${total - mine} cards left. ` : ''}
-                          {total - theirs > 0 ? `${partnerName} has ${total - theirs} left.` : ''}
+                          {h('Nothing to compare yet.', 'Abhi tulna ke liye kuch nahi hai.')}{' '}
+                          {total - mine > 0
+                            ? h(`You have ${total - mine} cards left. `, `Aapke ${total - mine} cards baaki hain. `)
+                            : ''}
+                          {total - theirs > 0
+                            ? h(`${partnerName} has ${total - theirs} left.`, `${partnerName} ke ${total - theirs} baaki hain.`)
+                            : ''}
                         </Text>
                       )}
                       {(mine < total || theirs < total) && (
-                        <Button component={Link} to={`/functions/swipe?deck=${deck.key}`} variant="subtle" size="xs" style={{ alignSelf: 'flex-start' }}>
-                          Swipe this deck
+                        <Button
+                          component={Link}
+                          to={`/functions/swipe?deck=${deck.key}`}
+                          variant="subtle"
+                          size="xs"
+                          style={{ alignSelf: 'flex-start' }}
+                        >
+                          {h('Swipe this deck', 'Yeh cards dekhein')}
                         </Button>
                       )}
                     </Stack>

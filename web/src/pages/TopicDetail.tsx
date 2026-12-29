@@ -1,4 +1,6 @@
-import { useEffect, useState } from 'react';
+import { plannerTerm } from '../lib/plannerTerms';
+import { useHinglish } from '../hooks/useLanguage';
+import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { Accordion, ActionIcon, Anchor, Badge, Group, Paper, Stack, Text, UnstyledButton } from '@mantine/core';
 import { PageHeader } from '../components/PageHeader';
@@ -19,6 +21,12 @@ const STATUS_ORDER: Record<string, number> = { open: 0, in_progress: 1, decided:
 
 export function TopicDetail() {
   const { topicKey } = useParams();
+  return <TopicContent key={topicKey} topicKey={topicKey} />;
+}
+
+// Reset the editor when switching areas so a draft cannot be saved against another area.
+function TopicContent({ topicKey }: { topicKey: string | undefined }) {
+  const h = useHinglish();
   const { isUnlocked } = useEditMode();
   const [topic, setTopic] = useState<Topic | null>(null);
   const [items, setItems] = useState<PlanningItem[]>([]);
@@ -53,7 +61,12 @@ export function TopicDetail() {
     const [itemsRes, msgRes] = await Promise.all([
       supabase.from('planning_items').select('*').eq('topic_id', topicData.id).order('created_at', { ascending: false }),
       topicData.chat_match
-        ? supabase.from('messages').select('*').ilike('chat_name', `%${topicData.chat_match}%`).order('timestamp', { ascending: true }).limit(200)
+        ? supabase
+            .from('messages')
+            .select('*')
+            .ilike('chat_name', `%${topicData.chat_match}%`)
+            .order('timestamp', { ascending: true })
+            .limit(200)
         : Promise.resolve({ data: [] as ChatMessage[], error: null }),
     ]);
     if (!isActive()) return;
@@ -79,41 +92,39 @@ export function TopicDetail() {
     }
   }
 
-  useEffect(() => {
-    let active = true;
-    load(() => active);
-    return () => {
-      active = false;
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [topicKey]);
+  useRealtime([], load, { immediate: true });
 
-  useRealtime(topic ? [{ table: 'planning_items', filter: `topic_id=eq.${topic.id}` }] : [], () => load(), { enabled: !!topic });
+  useRealtime(topic ? [{ table: 'planning_items', filter: `topic_id=eq.${topic.id}` }] : [], load, { enabled: !!topic });
 
   async function handleDelete(item: PlanningItem) {
     const ok = await confirmDanger({
-      title: 'Delete this item?',
-      message: `"${item.title}" will be removed from this area. This is recorded in the activity log.`,
-      confirmLabel: 'Delete item',
+      title: h('Delete this item?', 'Yeh entry hataayein?'),
+      message: h(
+        `"${item.title}" will be removed from this area. This is recorded in the activity log.`,
+        `"${item.title}" is hisse se hat jaayega. Iska record rahega.`,
+      ),
+      cancelLabel: h('Cancel', 'Rehne dein'),
+      confirmLabel: h('Delete item', 'Entry hataayein'),
     });
     if (!ok) return;
     const { error } = await supabase.from('planning_items').delete().eq('id', item.id);
     if (error) {
-      notifications.show({ color: 'red', title: 'Could not delete', message: error.message });
+      notifications.show({ color: 'red', title: h('Could not delete', 'Hata nahi paaye'), message: error.message });
       return;
     }
     load();
   }
 
-  if (status === 'error' && !topic) return <LoadError message={loadError ?? 'Something went wrong.'} onRetry={() => load()} />;
+  if (status === 'error' && !topic)
+    return <LoadError message={loadError ?? h('Something went wrong.', 'Kuch gadbad hui.')} onRetry={() => load()} />;
   if (status === 'missing')
     return (
       <EmptyState
         icon="search"
-        title={`No area called "${topicKey}"`}
+        title={h(`No area called "${topicKey}"`, `"${topicKey}" naam ka hissa nahi mila`)}
         action={
           <Anchor component={Link} to="/areas">
-            Back to all areas
+            {h('Back to all areas', 'Saare hisse dekhein')}
           </Anchor>
         }
       />
@@ -125,12 +136,12 @@ export function TopicDetail() {
   return (
     <Stack gap="md">
       <Anchor component={Link} to="/areas" size="sm" c="dimmed">
-        ← All areas
+        {h('← All areas', '← Saare hisse')}
       </Anchor>
       <PageHeader
         icon={topicIcon(topic.key)}
         title={topic.label}
-        action={<EditButton onClick={() => setEditingItem('new')}>Add item</EditButton>}
+        action={<EditButton onClick={() => setEditingItem('new')}>{h('Add item', 'Entry jodein')}</EditButton>}
       />
 
       {/* A reload that failed after the area was shown: keep the old view, but say it may be out of date. */}
@@ -139,11 +150,14 @@ export function TopicDetail() {
       {sorted.length === 0 && !loadError && (
         <EmptyState
           icon={topicIcon(topic.key)}
-          title="Nothing here yet"
-          hint="Add the first item for this area, like a quote, a booking or a note."
+          title={h('Nothing here yet', 'Abhi kuch nahi hai')}
+          hint={h(
+            'Add the first item for this area, like a quote, a booking or a note.',
+            'Is hisse mein pehli entry jodein, jaise daam, booking ya note.',
+          )}
           action={
             <EditButton variant="light" onClick={() => setEditingItem('new')}>
-              Add item
+              {h('Add item', 'Entry jodein')}
             </EditButton>
           }
         />
@@ -165,13 +179,24 @@ export function TopicDetail() {
               <Stack gap={4} style={{ minWidth: 0 }}>
                 <Group gap={6} wrap="nowrap">
                   {isUnlocked ? (
-                    <UnstyledButton fw={600} aria-label={`Edit ${item.title}`} onClick={(e) => { e.stopPropagation(); setEditingItem(item); }}>
+                    <UnstyledButton
+                      fw={600}
+                      aria-label={h(`Edit ${item.title}`, `${item.title} badlein`)}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setEditingItem(item);
+                      }}
+                    >
                       {item.title}
                     </UnstyledButton>
                   ) : (
                     <Text fw={600}>{item.title}</Text>
                   )}
-                  {item.slug && <Badge size="xs" variant="light" color="rose">Shared setting</Badge>}
+                  {item.slug && (
+                    <Badge size="xs" variant="light" color="rose">
+                      {h('Shared setting', 'Sabki setting')}
+                    </Badge>
+                  )}
                 </Group>
                 {item.detail && (
                   <Text size="sm" c="dimmed" style={{ overflowWrap: 'anywhere' }}>
@@ -185,16 +210,17 @@ export function TopicDetail() {
                 )}
                 <Group gap={6} mt={4}>
                   <Badge color={STATUS_COLOR[item.status]} variant="light">
-                    {STATUS_LABEL[item.status]}
+                    {plannerTerm(h, STATUS_LABEL[item.status])}
                   </Badge>
                   {item.owner && (
                     <Badge variant="outline" color="gray">
-                      {{ both: 'Both of us', pranjal: 'Pranjal', paridhi: 'Paridhi' }[item.owner]}
+                      {{ both: h('Both of us', 'Hum dono'), pranjal: 'Pranjal', paridhi: 'Paridhi' }[item.owner]}
                     </Badge>
                   )}
                   {item.due_date && (
                     <Badge variant="outline" color="gray">
-                      Due {new Date(`${item.due_date}T00:00:00`).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}
+                      {h('Due', 'Aakhri tareekh')}{' '}
+                      {new Date(`${item.due_date}T00:00:00`).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}
                     </Badge>
                   )}
                   <Badge color="gray" variant="outline">
@@ -202,7 +228,7 @@ export function TopicDetail() {
                   </Badge>
                   {item.as_of && (
                     <Badge color="gray" variant="transparent" tt="none">
-                      as of {formatAsOf(item.as_of)}
+                      {h('as of', 'tak')} {formatAsOf(item.as_of)}
                     </Badge>
                   )}
                 </Group>
@@ -217,7 +243,8 @@ export function TopicDetail() {
                       toggleSources(item.id);
                     }}
                   >
-                    {openSources.has(item.id) ? 'Hide' : 'Show'} sources ({item.source_msg_ids.length})
+                    {openSources.has(item.id) ? h('Hide', 'Chhupaayein') : h('Show', 'Dikhaayein')} {h('sources (', 'Srot (')}
+                    {item.source_msg_ids.length})
                   </Anchor>
                 )}
                 {openSources.has(item.id) && (
@@ -229,7 +256,7 @@ export function TopicDetail() {
                       .map((m) => (
                         <Paper key={m.id} p="xs" bg="var(--mantine-color-default-hover)" radius="md">
                           <Text size="xs" c="dimmed">
-                            {m.from_me ? 'Pranjal' : (m.sender_name ?? 'Someone')},{' '}
+                            {m.from_me ? 'Pranjal' : (m.sender_name ?? h('Someone', 'Kisi ne'))},{' '}
                             {new Date(m.timestamp).toLocaleString('en-IN', {
                               day: 'numeric',
                               month: 'short',
@@ -250,8 +277,12 @@ export function TopicDetail() {
               <Stack gap={4} align="flex-end" style={{ flexShrink: 0 }}>
                 {item.amount != null && <Text fw={600}>{formatInr(item.amount)}</Text>}
                 {item.amount != null && item.amount_kind && (
-                  <Badge size="xs" color={item.amount_kind === 'paid' ? 'teal' : item.amount_kind === 'planned' ? 'blue' : 'gray'} variant="light">
-                    {KIND_LABEL[item.amount_kind]}
+                  <Badge
+                    size="xs"
+                    color={item.amount_kind === 'paid' ? 'teal' : item.amount_kind === 'planned' ? 'blue' : 'gray'}
+                    variant="light"
+                  >
+                    {plannerTerm(h, KIND_LABEL[item.amount_kind])}
                   </Badge>
                 )}
                 {isUnlocked && !item.slug && (
@@ -259,8 +290,8 @@ export function TopicDetail() {
                     color="red"
                     variant="subtle"
                     size={40}
-                    aria-label={`Delete ${item.title}`}
-                    title="Delete item"
+                    aria-label={h(`Delete ${item.title}`, `${item.title} hataayein`)}
+                    title={h('Delete item', 'Entry hataayein')}
                     onClick={(e) => {
                       e.stopPropagation();
                       handleDelete(item);
@@ -278,13 +309,16 @@ export function TopicDetail() {
       {messages.length > 0 && (
         <Accordion variant="contained" radius="lg">
           <Accordion.Item value="source">
-            <Accordion.Control>Source WhatsApp messages ({messages.length})</Accordion.Control>
+            <Accordion.Control>
+              {h('Source WhatsApp messages (', 'Asli WhatsApp messages (')}
+              {messages.length})
+            </Accordion.Control>
             <Accordion.Panel>
               <Stack gap="xs">
                 {messages.map((m) => (
                   <Text size="sm" key={m.id} style={{ overflowWrap: 'anywhere' }}>
                     <Text span fw={600}>
-                      {m.from_me ? 'You' : m.sender_name}:
+                      {m.from_me ? h('You', 'Aap') : m.sender_name}:
                     </Text>{' '}
                     {m.text || `[${m.media_type || 'media'}]`}
                   </Text>

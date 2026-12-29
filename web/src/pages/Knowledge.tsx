@@ -1,3 +1,4 @@
+import { useHinglish } from '../hooks/useLanguage';
 import { Fragment, useMemo, useState, type ReactElement } from 'react';
 import { useRealtime } from '../hooks/useRealtime';
 import { LoadError } from '../components/PageSkeleton';
@@ -11,9 +12,15 @@ type KbEntry = { slug: string; title: string; body: string; sort_order: number; 
 
 // Bold text between ** pairs; everything else stays plain.
 function inline(text: string) {
-  return text.split(/(\*\*[^*]+\*\*)/g).map((part, i) =>
-    part.startsWith('**') && part.endsWith('**') ? <strong key={i}>{part.slice(2, -2)}</strong> : <Fragment key={i}>{part}</Fragment>,
-  );
+  return text
+    .split(/(\*\*[^*]+\*\*)/g)
+    .map((part, i) =>
+      part.startsWith('**') && part.endsWith('**') ? (
+        <strong key={i}>{part.slice(2, -2)}</strong>
+      ) : (
+        <Fragment key={i}>{part}</Fragment>
+      ),
+    );
 }
 
 // A small renderer for the markdown the knowledge base uses: headings, bullet lists and paragraphs.
@@ -62,6 +69,7 @@ export function Body({ text }: { text: string }) {
 }
 
 export function Knowledge() {
+  const h = useHinglish();
   const [entries, setEntries] = useState<KbEntry[]>([]);
   const [query, setQuery] = useState('');
   const [loaded, setLoaded] = useState(false);
@@ -84,22 +92,44 @@ export function Knowledge() {
   return (
     <Stack gap="md" maw={820} mx="auto">
       <PageHeader
-        title="Knowledge"
-        subtitle="A short reference for the wedding: dates, stay and food, money rules and the home move. The planner is the source of truth; if a page here disagrees with it, trust the planner."
+        title={h('Knowledge', 'Shaadi ki jaankari')}
+        subtitle={h(
+          'A short reference for the wedding: dates, stay and food, money rules and the home move. The planner is the source of truth; if a page here disagrees with it, trust the planner.',
+          'Tareekh, rehna, khaana, paise aur ghar badalne ki jaankari. Agar yahaan kuch alag hai toh planner ki baat maanein.',
+        )}
       />
-      <TextInput aria-label="Search the knowledge base" placeholder="Search the knowledge base" value={query} onChange={(e) => setQuery(e.currentTarget.value)} />
+      <TextInput
+        aria-label={h('Search the knowledge base', 'Jaankari dhoondhein')}
+        placeholder={h('Search the knowledge base', 'Jaankari dhoondhein')}
+        value={query}
+        onChange={(e) => setQuery(e.currentTarget.value)}
+      />
       {loadError && <LoadError message={loadError} onRetry={() => void load()} />}
       {loaded && !loadError && !q && entries.length === 0 && (
-        <EmptyState icon="knowledge" title="Nothing here yet" hint="Reference pages for the wedding will show up here once they're written." />
+        <EmptyState
+          icon="knowledge"
+          title={h('Nothing here yet', 'Abhi kuch nahi hai')}
+          hint={h(
+            "Reference pages for the wedding will show up here once they're written.",
+            'Jaankari likhne ke baad yahaan dikhegi.',
+          )}
+        />
       )}
       {q ? (
         <Stack gap="sm">
           {loaded && !loadError && hits.length === 0 && (
-            <EmptyState compact icon="search" title="No page mentions that" hint="Try a shorter word, or check the spelling." />
+            <EmptyState
+              compact
+              icon="search"
+              title={h('No page mentions that', 'Kisi page par nahi mila')}
+              hint={h('Try a shorter word, or check the spelling.', 'Chhota shabd likhein ya spelling jaanchein.')}
+            />
           )}
           {hits.map((e) => (
             <Card key={e.slug} withBorder p="md">
-              <Text fw={600} mb={6}>{e.title}</Text>
+              <Text fw={600} mb={6}>
+                {e.title}
+              </Text>
               <Body
                 text={e.body
                   .split('\n')
@@ -111,7 +141,11 @@ export function Knowledge() {
         </Stack>
       ) : (
         entries.length > 0 && (
-          <Tabs key={openPage ?? ''} defaultValue={entries.some((e) => e.slug === openPage) ? openPage! : entries[0].slug} keepMounted={false}>
+          <Tabs
+            key={openPage ?? ''}
+            defaultValue={entries.some((e) => e.slug === openPage) ? openPage! : entries[0].slug}
+            keepMounted={false}
+          >
             <Tabs.List style={{ flexWrap: 'wrap' }}>
               {entries.map((e) => (
                 <Tabs.Tab key={e.slug} value={e.slug}>
@@ -124,7 +158,8 @@ export function Knowledge() {
                 <Card withBorder p="lg">
                   <Body text={e.body} />
                   <Text size="xs" c="dimmed" mt="md">
-                    Updated {new Date(e.updated_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' })}
+                    {h('Updated', 'Badlaav')}{' '}
+                    {new Date(e.updated_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' })}
                   </Text>
                 </Card>
               </Tabs.Panel>

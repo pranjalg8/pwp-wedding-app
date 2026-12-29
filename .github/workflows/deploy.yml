@@ -1,12 +1,16 @@
-name: Deploy to GitHub Pages
+name: Publish Classic and v2 together
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - 'web/**'
-      - '.github/workflows/deploy.yml'
-  workflow_dispatch: {}
+  workflow_dispatch:
+    inputs:
+      classic_sha:
+        description: Reviewed Classic commit (full SHA)
+        required: true
+        type: string
+      v2_sha:
+        description: Reviewed v2 commit (full SHA)
+        required: true
+        type: string
 
 permissions:
   contents: read
@@ -15,44 +19,58 @@ permissions:
 
 concurrency:
   group: pages
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
+      - name: Require pinned releases
+        env:
+          CLASSIC: ${{ inputs.classic_sha }}
+          NEXT: ${{ inputs.v2_sha }}
+        run: |
+          [[ "$CLASSIC" =~ ^[a-f0-9]{40}$ ]]
+          [[ "$NEXT" =~ ^[a-f0-9]{40}$ ]]
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.classic_sha }}
+          path: classic
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.v2_sha }}
+          path: next
+          persist-credentials: false
       - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
-          cache-dependency-path: web/package-lock.json
-      - name: Install dependencies
-        working-directory: web
-        run: npm ci
-      - name: Check the changelog is up to date
-        working-directory: web
-        run: npm run changelog:check
-      # Deploy runs on a push to main, which skips check.yml; run the same gates here so a failing test never ships.
-      - name: Tests
-        working-directory: web
-        run: npm test
-      - name: Realtime subscriptions are published
-        working-directory: web
-        run: npm run realtime:check
-      - name: Lint
-        working-directory: web
-        run: npm run lint
-      - name: Build
-        working-directory: web
+          cache-dependency-path: |
+            classic/web/package-lock.json
+            next/web/package-lock.json
+      - name: Validate both versions
+        run: |
+          for version in classic next; do
+            (cd "$version/web"
+             npm ci
+             npm run changelog:check
+             npm test
+             npm run realtime:check
+             npm run lint)
+          done
+      - name: Build both versions against the same backend
         env:
           VITE_CORE_DB_URL: ${{ vars.VITE_CORE_DB_URL }}
           VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
           VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
-        run: npm run build
+        run: |
+          (cd classic/web && npm run build)
+          (cd next/web && npm run build)
+          node next/web/scripts/assemble-parallel.mjs classic/web/dist next/web/dist combined
       - uses: actions/upload-pages-artifact@v5
         with:
-          path: web/dist
+          path: combined
 
   deploy:
     needs: build

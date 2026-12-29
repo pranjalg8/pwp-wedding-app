@@ -1,8 +1,26 @@
+import { plannerTerm } from '../lib/plannerTerms';
+import { useHinglish } from '../hooks/useLanguage';
 import { Icon } from '../components/Icon';
 import { useState } from 'react';
 import { getTopics } from '../lib/topics';
 import { useRealtime } from '../hooks/useRealtime';
-import { Accordion, Alert, Anchor, Badge, Button, Group, Modal, NumberInput, Paper, Select, Stack, Text, Textarea, TextInput, Title } from '@mantine/core';
+import {
+  Accordion,
+  Alert,
+  Anchor,
+  Badge,
+  Button,
+  Group,
+  Modal,
+  NumberInput,
+  Paper,
+  Select,
+  Stack,
+  Text,
+  Textarea,
+  TextInput,
+  Title,
+} from '@mantine/core';
 import { PageHeader } from '../components/PageHeader';
 import { notifications } from '@mantine/notifications';
 import { useEditMode } from '../hooks/useEditMode';
@@ -41,6 +59,7 @@ type CardProps = {
 };
 
 function SuggestionCard({ s, topic, item, sources, unlocked, onChanged }: CardProps) {
+  const h = useHinglish();
   const [showSources, setShowSources] = useState(false);
   const [busy, setBusy] = useState(false);
   const [stale, setStale] = useState(false);
@@ -52,7 +71,7 @@ function SuggestionCard({ s, topic, item, sources, unlocked, onChanged }: CardPr
   const payload = s.payload as Record<string, unknown>;
   const before = (item ?? {}) as unknown as Record<string, unknown>;
   const fields = FIELD_ORDER.filter((f) => f in payload && (!isUpdate || payload[f] !== before[f]));
-  const title = (payload.title as string) ?? item?.title ?? 'Item';
+  const title = (payload.title as string) ?? item?.title ?? h('Item', 'Entry');
 
   // values the editor starts from: what the suggestion would result in
   const merged = { ...before, ...payload } as Record<string, unknown>;
@@ -72,12 +91,12 @@ function SuggestionCard({ s, topic, item, sources, unlocked, onChanged }: CardPr
     setBusy(false);
     if (error) {
       if (error.message.includes('stale')) setStale(true);
-      else notifications.show({ color: 'red', title: 'Could not apply', message: error.message });
+      else notifications.show({ color: 'red', title: h('Could not apply', 'Badlaav nahi hua'), message: error.message });
       return;
     }
     setStale(false);
     setEditing(false);
-    notifications.show({ color: 'teal', title: 'Applied', message: title });
+    notifications.show({ color: 'teal', title: h('Applied', 'Badlaav ho gaya'), message: title });
     onChanged();
   }
 
@@ -86,7 +105,7 @@ function SuggestionCard({ s, topic, item, sources, unlocked, onChanged }: CardPr
     const { error } = await supabase.rpc('reject_suggestion', { p_id: s.id, p_note: note || null });
     setBusy(false);
     if (error) {
-      notifications.show({ color: 'red', title: 'Could not reject', message: error.message });
+      notifications.show({ color: 'red', title: h('Could not reject', 'Mana nahi kar paaye'), message: error.message });
       return;
     }
     setRejecting(false);
@@ -103,11 +122,11 @@ function SuggestionCard({ s, topic, item, sources, unlocked, onChanged }: CardPr
       <Stack gap="sm">
         <Group gap={6}>
           <Badge variant="light" color={isUpdate ? 'blue' : 'teal'}>
-            {isUpdate ? 'Change to an item' : 'New item'}
+            {isUpdate ? h('Change to an item', 'Entry mein badlaav') : h('New item', 'Nayi entry')}
           </Badge>
-          {s.involves_money && <Badge color="orange">Money</Badge>}
+          {s.involves_money && <Badge color="orange">{h('Money', 'Paise')}</Badge>}
           <Badge variant="outline" color={CONFIDENCE_COLOR[s.confidence]}>
-            {s.confidence} confidence
+            {plannerTerm(h, s.confidence)} {h('confidence', 'bharosa')}
           </Badge>
         </Group>
 
@@ -119,7 +138,7 @@ function SuggestionCard({ s, topic, item, sources, unlocked, onChanged }: CardPr
           {fields.map((f) => (
             <div key={f}>
               <Text size="xs" fw={600} c="dimmed">
-                {FIELD_LABEL[f]}
+                {plannerTerm(h, FIELD_LABEL[f])}
               </Text>
               {isUpdate && f in before && before[f] !== payload[f] && (
                 <Text size="sm" c="dimmed" td="line-through" style={{ overflowWrap: 'anywhere', whiteSpace: 'pre-wrap' }}>
@@ -135,21 +154,29 @@ function SuggestionCard({ s, topic, item, sources, unlocked, onChanged }: CardPr
 
         {s.rationale && (
           <Text size="sm" c="dimmed" fs="italic">
-            Why: {s.rationale}
+            {h('Why:', 'Kyun')} {s.rationale}
           </Text>
         )}
 
         {srcRows.length > 0 && (
           <Stack gap={6}>
             <Anchor component="button" type="button" size="xs" c="rose" ta="left" onClick={() => setShowSources((v) => !v)}>
-              {showSources ? 'Hide' : 'Show'} sources ({srcRows.length})
+              {showSources ? h('Hide', 'Chhupaayein') : h('Show', 'Dikhaayein')} {h('sources (', 'Srot (')}
+              {srcRows.length})
             </Anchor>
             {showSources &&
               srcRows.map((m) => (
                 <Paper key={m.id} p="xs" bg="var(--mantine-color-default-hover)">
                   <Text size="xs" c="dimmed">
-                    {m.from_me ? 'Pranjal' : (m.sender_name ?? 'Someone')},{' '}
-                    {new Date(m.timestamp).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Kolkata' })}, {m.chat_name}
+                    {m.from_me ? 'Pranjal' : (m.sender_name ?? h('Someone', 'Kisi ne'))},{' '}
+                    {new Date(m.timestamp).toLocaleString('en-IN', {
+                      day: 'numeric',
+                      month: 'short',
+                      hour: 'numeric',
+                      minute: '2-digit',
+                      timeZone: 'Asia/Kolkata',
+                    })}
+                    , {m.chat_name}
                   </Text>
                   <Text size="sm" style={{ overflowWrap: 'anywhere', whiteSpace: 'pre-wrap' }}>
                     {m.text || `[${m.media_type || 'media'}]`}
@@ -160,11 +187,16 @@ function SuggestionCard({ s, topic, item, sources, unlocked, onChanged }: CardPr
         )}
 
         {stale && (
-          <Alert color="yellow" title="This item changed after the suggestion was made">
+          <Alert color="yellow" title={h('This item changed after the suggestion was made', 'Sujhaav ke baad yeh entry badli hai')}>
             <Group justify="space-between">
-              <Text size="sm">Applying will overwrite those newer changes with the suggestion.</Text>
+              <Text size="sm">
+                {h(
+                  'Applying will overwrite those newer changes with the suggestion.',
+                  'Sujhaav maanne par naye badlaav mit jaayenge.',
+                )}
+              </Text>
               <Button size="xs" color="yellow" loading={busy} onClick={() => accept({}, true)}>
-                Apply anyway
+                {h('Apply anyway', 'Phir bhi badlein')}
               </Button>
             </Group>
           </Alert>
@@ -172,46 +204,88 @@ function SuggestionCard({ s, topic, item, sources, unlocked, onChanged }: CardPr
 
         <Group gap="xs">
           <Button disabled={!unlocked} loading={busy} onClick={() => accept()}>
-            Accept
+            {h('Accept', 'Maan lein')}
           </Button>
           <Button variant="light" disabled={!unlocked} onClick={() => setEditing(true)}>
-            Edit &amp; accept
+            {h('Edit & accept', 'Badal kar maanein')}
           </Button>
           <Button variant="subtle" color="gray" disabled={!unlocked} onClick={() => setRejecting(true)}>
-            Reject
+            {h('Reject', 'Mana karein')}
           </Button>
           {!unlocked && (
             <Text size="xs" c="dimmed">
-              Unlock edit mode to approve
+              {h('Unlock edit mode to approve', 'Manzoori ke liye PIN daalein')}
             </Text>
           )}
         </Group>
-        {topic && <Text size="xs" c="dimmed"><Icon name={topicIcon(topic.key)} size={14} /> {topic.label}</Text>}
+        {topic && (
+          <Text size="xs" c="dimmed">
+            <Icon name={topicIcon(topic.key)} size={14} /> {topic.label}
+          </Text>
+        )}
       </Stack>
 
-      <Modal opened={editing} onClose={() => setEditing(false)} title="Edit before accepting" centered>
+      <Modal
+        closeButtonProps={{ 'aria-label': h('Close', 'Band karein'), size: 'xl' }}
+        opened={editing}
+        onClose={() => setEditing(false)}
+        title={h('Edit before accepting', 'Maanne se pehle badlein')}
+        centered
+      >
         <Stack>
-          <TextInput label="Title" value={draft.title} onChange={(e) => setDraft({ ...draft, title: e.currentTarget.value })} />
-          <Textarea label="Detail" minRows={4} autosize value={draft.detail} onChange={(e) => setDraft({ ...draft, detail: e.currentTarget.value })} />
+          <TextInput
+            label={h('Title', 'Naam')}
+            value={draft.title}
+            onChange={(e) => setDraft({ ...draft, title: e.currentTarget.value })}
+          />
+          <Textarea
+            label={h('Detail', 'Jaankari')}
+            minRows={4}
+            autosize
+            value={draft.detail}
+            onChange={(e) => setDraft({ ...draft, detail: e.currentTarget.value })}
+          />
           <Group grow>
-            <Select label="Status" data={['open', 'in_progress', 'decided', 'done']} value={draft.status} onChange={(v) => v && setDraft({ ...draft, status: v })} allowDeselect={false} />
-            <Select label="Type" data={['decision', 'todo', 'vendor', 'budget_line', 'note']} value={draft.type} onChange={(v) => v && setDraft({ ...draft, type: v })} allowDeselect={false} />
+            <Select
+              label={h('Status', 'Haalaat')}
+              data={['open', 'in_progress', 'decided', 'done'].map((value) => ({ value, label: plannerTerm(h, value) }))}
+              value={draft.status}
+              onChange={(v) => v && setDraft({ ...draft, status: v })}
+              allowDeselect={false}
+            />
+            <Select
+              label={h('Type', 'Kis tarah ka')}
+              data={['decision', 'todo', 'vendor', 'budget_line', 'note']}
+              value={draft.type}
+              onChange={(v) => v && setDraft({ ...draft, type: v })}
+              allowDeselect={false}
+            />
           </Group>
-          <NumberInput label="Amount (optional)" prefix="₹" thousandSeparator="," value={draft.amount} onChange={(v) => setDraft({ ...draft, amount: typeof v === 'number' ? v : '' })} />
+          <NumberInput
+            label={h('Amount (optional)', 'Rakam (zaroori nahi)')}
+            prefix="₹"
+            thousandSeparator=","
+            value={draft.amount}
+            onChange={(v) => setDraft({ ...draft, amount: typeof v === 'number' ? v : '' })}
+          />
           {draft.amount !== '' && (
             <>
               <Select
-                label="Kind of amount"
+                label={h('Kind of amount', 'Rakam ka prakaar')}
                 data={[
-                  { value: 'quote', label: 'Quote (an option being compared)' },
-                  { value: 'planned', label: 'Planned budget' },
-                  { value: 'paid', label: 'Paid already' },
+                  { value: 'quote', label: h('Quote (an option being compared)', 'Daam (tulna ke liye)') },
+                  { value: 'planned', label: h('Planned budget', 'Tay budget') },
+                  { value: 'paid', label: h('Paid already', 'De chuke hain') },
                 ]}
                 value={draft.amount_kind}
                 onChange={(v) => v && setDraft({ ...draft, amount_kind: v })}
                 allowDeselect={false}
               />
-              <TextInput label="Where does this number come from?" value={draft.amount_note} onChange={(e) => setDraft({ ...draft, amount_note: e.currentTarget.value })} />
+              <TextInput
+                label={h('Where does this number come from?', 'Yeh rakam kahaan se mili?')}
+                value={draft.amount_note}
+                onChange={(e) => setDraft({ ...draft, amount_note: e.currentTarget.value })}
+              />
             </>
           )}
           <Button
@@ -229,16 +303,27 @@ function SuggestionCard({ s, topic, item, sources, unlocked, onChanged }: CardPr
               })
             }
           >
-            Save and accept
+            {h('Save and accept', 'Save karke maanein')}
           </Button>
         </Stack>
       </Modal>
 
-      <Modal opened={rejecting} onClose={() => setRejecting(false)} title="Reject this suggestion" centered>
+      <Modal
+        closeButtonProps={{ 'aria-label': h('Close', 'Band karein'), size: 'xl' }}
+        opened={rejecting}
+        onClose={() => setRejecting(false)}
+        title={h('Reject this suggestion', 'Is sujhaav ko mana karein')}
+        centered
+      >
         <Stack>
-          <TextInput label="Reason (optional)" placeholder="e.g. already handled, or not relevant" value={note} onChange={(e) => setNote(e.currentTarget.value)} />
+          <TextInput
+            label={h('Reason (optional)', 'Wajah (zaroori nahi)')}
+            placeholder={h('e.g. already handled, or not relevant', 'Jaise, kaam ho gaya ya zaroorat nahi')}
+            value={note}
+            onChange={(e) => setNote(e.currentTarget.value)}
+          />
           <Button color="red" loading={busy} onClick={reject}>
-            Reject
+            {h('Reject', 'Mana karein')}
           </Button>
         </Stack>
       </Modal>
@@ -247,6 +332,7 @@ function SuggestionCard({ s, topic, item, sources, unlocked, onChanged }: CardPr
 }
 
 export function Suggestions() {
+  const h = useHinglish();
   const { isUnlocked } = useEditMode();
   const [pending, setPending] = useState<Suggestion[]>([]);
   const [decided, setDecided] = useState<Suggestion[]>([]);
@@ -288,15 +374,21 @@ export function Suggestions() {
   return (
     <Stack gap="lg">
       <PageHeader
-        title="Suggestions"
-        subtitle="Claude reads new chat messages, bill photos and uploaded quotes, and proposes planner changes here. Nothing changes until one of you accepts it."
+        title={h('Suggestions', 'Sujhaav')}
+        subtitle={h(
+          'Claude reads new chat messages, bill photos and uploaded quotes, and proposes planner changes here. Nothing changes until one of you accepts it.',
+          'Claude naye messages, bill ki photo aur diye gaye daam padhkar sujhaav deta hai. Aap mein se kisi ek ki haan ke baad hi badlaav hoga.',
+        )}
       />
 
       {loaded && pending.length === 0 && (
         <Paper withBorder p="xl" ta="center">
-          <Text fw={600}>All caught up</Text>
+          <Text fw={600}>{h('All caught up', 'Sab dekh liya')}</Text>
           <Text c="dimmed" size="sm">
-            No suggestions waiting. Ask Claude to "update the planner" after new chat activity.
+            {h(
+              'No suggestions waiting. Ask Claude to "update the planner" after new chat activity.',
+              'Abhi koi sujhaav baaki nahi. Nayi chat ke baad Claude ko “update the planner” bolein.',
+            )}
           </Text>
         </Paper>
       )}
@@ -306,18 +398,31 @@ export function Suggestions() {
           <Title order={4}>
             <Icon name={topicIcon(topic.key)} size={14} /> {topic.label}
           </Title>
-          {list.map((s) => s.kind === 'new_payment' || s.kind === 'new_task' ? (
-            <ProposalCard key={s.id} s={s} topic={topicById[s.topic_id]} unlocked={isUnlocked} onChanged={load} />
-          ) : (
-            <SuggestionCard key={s.id} s={s} topic={topicById[s.topic_id]} item={s.target_item_id ? items[s.target_item_id] : undefined} sources={sources} unlocked={isUnlocked} onChanged={load} />
-          ))}
+          {list.map((s) =>
+            s.kind === 'new_payment' || s.kind === 'new_task' ? (
+              <ProposalCard key={s.id} s={s} topic={topicById[s.topic_id]} unlocked={isUnlocked} onChanged={load} />
+            ) : (
+              <SuggestionCard
+                key={s.id}
+                s={s}
+                topic={topicById[s.topic_id]}
+                item={s.target_item_id ? items[s.target_item_id] : undefined}
+                sources={sources}
+                unlocked={isUnlocked}
+                onChanged={load}
+              />
+            ),
+          )}
         </Stack>
       ))}
 
       {decided.length > 0 && (
         <Accordion variant="contained">
           <Accordion.Item value="decided">
-            <Accordion.Control>Recently decided ({decided.length})</Accordion.Control>
+            <Accordion.Control>
+              {h('Recently decided (', 'Haal ke faisle (')}
+              {decided.length})
+            </Accordion.Control>
             <Accordion.Panel>
               <Stack gap="xs">
                 {decided.map((s) => (
@@ -326,7 +431,9 @@ export function Suggestions() {
                       {s.status}
                     </Badge>
                     <Text size="sm" style={{ overflowWrap: 'anywhere' }}>
-                      {(s.payload as SuggestionPayload).title ?? (s.payload as SuggestionPayload).payee ?? 'Change to an item'}
+                      {(s.payload as SuggestionPayload).title ??
+                        (s.payload as SuggestionPayload).payee ??
+                        h('Change to an item', 'Entry mein badlaav')}
                       {s.decision_note ? `, ${s.decision_note}` : ''}
                     </Text>
                   </Group>

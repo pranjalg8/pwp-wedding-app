@@ -1,9 +1,28 @@
+import { sharedCopy } from '../lib/sharedCopy';
+import { useHinglish } from '../hooks/useLanguage';
 import { useCallback, useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
-import { Accordion, Alert, Anchor, Badge, Button, Container, Group, Loader, Paper, Select, SimpleGrid, Stack, Table, Tabs, Text, Title } from '@mantine/core';
+import {
+  Accordion,
+  Alert,
+  Anchor,
+  Badge,
+  Button,
+  Container,
+  Group,
+  Loader,
+  Paper,
+  Select,
+  SimpleGrid,
+  Stack,
+  Table,
+  Tabs,
+  Text,
+  Title,
+} from '@mantine/core';
 import { Names } from '../components/Names';
 import { Dot } from '../components/Dot';
-import { useLargeText } from '../hooks/useLargeText';
+
 import { CountdownHero } from '../components/CountdownHero';
 import { SECTIONS, SENSITIVE, timeLeft, type SectionKey } from '../lib/shareLinks';
 import { STATUS_COLOR as HOUSEHOLD_COLOR, STATUS_LABEL as HOUSEHOLD_LABEL, STATUS_ORDER } from '../lib/guestStatus';
@@ -14,7 +33,17 @@ import { OPTION_STATUS_COLOR, OPTION_STATUS_LABEL, OWNER_LABEL, STATUS_COLOR, ST
 // What the share function sends back. It has already left out whatever the link does not allow.
 // deno-lint-ignore no-explicit-any
 type Row = Record<string, any>;
-type Payload = { link: { label: string; access: 'view' | 'edit'; sections: SectionKey[]; show: Record<string, boolean>; expiresAt: string; edit?: { tasks: boolean; rsvp: boolean } }; data: Record<string, Row> };
+type Payload = {
+  link: {
+    label: string;
+    access: 'view' | 'edit';
+    sections: SectionKey[];
+    show: Record<string, boolean>;
+    expiresAt: string;
+    edit?: { tasks: boolean; rsvp: boolean };
+  };
+  data: Record<string, Row>;
+};
 type Counts = { coming: number; maybe: number; declined: number };
 type Edits = {
   taskStatus?: (taskId: string, status: string) => Promise<void>;
@@ -22,13 +51,16 @@ type Edits = {
 };
 type State = { phase: 'loading' } | { phase: 'unavailable' } | { phase: 'ready'; payload: Payload };
 
-const day = (iso: string) => new Date(iso + 'T00:00:00').toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' });
+const day = (iso: string) =>
+  new Date(iso + 'T00:00:00').toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' });
 const shortDay = (iso: string) => new Date(iso + 'T00:00:00').toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
 
 function Hidden({ what }: { what: string }) {
+  const hx = useHinglish();
+
   return (
-    <Alert color="gray" variant="light" title="Not included in this link">
-      The person who shared this chose not to include {what}.
+    <Alert color="gray" variant="light" title={hx('Not included in this link', 'Is link mein nahi hai')}>
+      {hx('The person who shared this chose not to include', 'Link bhejne waale ne yeh jaankari shaamil nahi ki')} {what}.
     </Alert>
   );
 }
@@ -40,7 +72,13 @@ function Contact({ c, size = 'xs' }: { c: Row | null | undefined; size?: 'xs' | 
     c.person ? <span key="p">{c.person}</span> : null,
     c.phone ? (
       // Dial the first number when several are written ("98765 43210 / 91234 56789"), not all of them run together.
-      <Anchor key="t" href={`tel:${String(c.phone).split(/[/,;]|\bor\b/)[0].replace(/[^\d+]/g, '')}`} size={size}>
+      <Anchor
+        key="t"
+        href={`tel:${String(c.phone)
+          .split(/[/,;]|\bor\b/)[0]
+          .replace(/[^\d+]/g, '')}`}
+        size={size}
+      >
         {c.phone}
       </Anchor>
     ) : null,
@@ -63,6 +101,8 @@ function Contact({ c, size = 'xs' }: { c: Row | null | undefined; size?: 'xs' | 
 }
 
 function Home({ d }: { d: Row }) {
+  const hx = useHinglish();
+
   const c = d.taskCounts as Row;
   return (
     <Stack gap="md">
@@ -73,10 +113,10 @@ function Home({ d }: { d: Row }) {
       />
       <SimpleGrid cols={{ base: 2, sm: 4 }} spacing="sm">
         {[
-          ['Open', c.open],
-          ['In progress', c.inProgress],
-          ['Decided', c.decided],
-          ['Done', c.done],
+          [hx('Open', 'Baaki'), c.open],
+          [hx('In progress', 'Chal raha hai'), c.inProgress],
+          [hx('Decided', 'Tay hai'), c.decided],
+          [hx('Done', 'Ho gaya'), c.done],
         ].map(([label, n]) => (
           <Paper key={label as string} withBorder p="md">
             <Text size="xs" fw={600} c="dimmed">
@@ -91,10 +131,15 @@ function Home({ d }: { d: Row }) {
       <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="md">
         <Paper withBorder p="md">
           <Text fw={600} mb="xs">
-            Due next
+            {hx('Due next', 'Agla kaam')}
           </Text>
           {(d.upcoming as Row[]).length === 0 ? (
-            <EmptyState compact icon="calendar" title="Nothing due right now" hint="Anything with a date will show up here." />
+            <EmptyState
+              compact
+              icon="calendar"
+              title={hx('Nothing due right now', 'Abhi kuch baaki nahi')}
+              hint={hx('Anything with a date will show up here.', 'Tareekh waali cheezein yahaan dikhengi.')}
+            />
           ) : (
             <Stack gap="xs">
               {(d.upcoming as Row[]).map((t) => (
@@ -117,10 +162,15 @@ function Home({ d }: { d: Row }) {
         </Paper>
         <Paper withBorder p="md">
           <Text fw={600} mb="xs">
-            Needs a decision
+            {hx('Needs a decision', 'Faisla baaki hai')}
           </Text>
           {(d.needsDecision as string[]).length === 0 ? (
-            <EmptyState compact icon="functions" title="All decided" hint="Everything with options already has a pick." />
+            <EmptyState
+              compact
+              icon="functions"
+              title={hx('All decided', 'Sab tay hai')}
+              hint={hx('Everything with options already has a pick.', 'Har jagah ek option chun liya hai.')}
+            />
           ) : (
             <Stack gap={6}>
               {(d.needsDecision as string[]).map((t) => (
@@ -137,6 +187,8 @@ function Home({ d }: { d: Row }) {
 }
 
 function Tasks({ tasks, onStatus }: { tasks: unknown; onStatus?: Edits['taskStatus'] }) {
+  const hx = useHinglish();
+
   const list = tasks as Row[];
   const [busy, setBusy] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
@@ -152,11 +204,13 @@ function Tasks({ tasks, onStatus }: { tasks: unknown; onStatus?: Edits['taskStat
                   {t.title}
                 </Text>
                 <Text size="xs" c="dimmed">
-                  {[t.area, t.owner ? OWNER_LABEL[t.owner] : null, t.due_date ? `due ${shortDay(t.due_date)}` : null].filter(Boolean).join(', ')}
+                  {[t.area, t.owner ? OWNER_LABEL[t.owner] : null, t.due_date ? `due ${shortDay(t.due_date)}` : null]
+                    .filter(Boolean)
+                    .join(', ')}
                 </Text>
               </div>
               <Badge color={STATUS_COLOR[t.status]} variant="light" style={{ flexShrink: 0 }}>
-                {STATUS_LABEL[t.status]}
+                {sharedCopy(hx, STATUS_LABEL[t.status])}
               </Badge>
             </Group>
           </Accordion.Control>
@@ -164,7 +218,7 @@ function Tasks({ tasks, onStatus }: { tasks: unknown; onStatus?: Edits['taskStat
             <Stack gap="sm">
               {onStatus && t.id && (
                 <Select
-                  label="Status"
+                  label={hx('Status', 'Sthiti')}
                   size="md"
                   w={{ base: '100%', xs: 260 }}
                   allowDeselect={false}
@@ -172,7 +226,7 @@ function Tasks({ tasks, onStatus }: { tasks: unknown; onStatus?: Edits['taskStat
                   value={t.status}
                   data={Object.entries(STATUS_LABEL).map(([value, label]) => ({ value, label }))}
                   error={err && busy === null && savedId === null ? err : undefined}
-                  description={savedId === t.id ? 'Saved' : undefined}
+                  description={savedId === t.id ? hx('Saved', 'Save ho gaya') : undefined}
                   onChange={async (v) => {
                     if (!v || v === t.status) return;
                     setBusy(t.id);
@@ -182,7 +236,7 @@ function Tasks({ tasks, onStatus }: { tasks: unknown; onStatus?: Edits['taskStat
                       await onStatus(t.id, v);
                       setSavedId(t.id);
                     } catch {
-                      setErr('Could not save that change. Please try again.');
+                      setErr(hx('Could not save that change. Please try again.', 'Save nahi hua. Phir koshish karein.'));
                     } finally {
                       setBusy(null);
                     }
@@ -192,18 +246,29 @@ function Tasks({ tasks, onStatus }: { tasks: unknown; onStatus?: Edits['taskStat
               {t.summary && <Text size="sm">{t.summary}</Text>}
               {t.money && (
                 <Text size="sm" fw={600}>
-                  {[t.money.paid > 0 ? `Paid ${formatInr(t.money.paid)}` : null, t.money.planned > 0 ? `Planned ${formatInr(t.money.planned)}` : null, t.money.openLow > 0 ? `Open quotes ${formatInr(t.money.openLow)}${t.money.openHigh !== t.money.openLow ? ` to ${formatInr(t.money.openHigh)}` : ''}` : null]
+                  {[
+                    t.money.paid > 0 ? `Paid ${formatInr(t.money.paid)}` : null,
+                    t.money.planned > 0 ? `Planned ${formatInr(t.money.planned)}` : null,
+                    t.money.openLow > 0
+                      ? `Open quotes ${formatInr(t.money.openLow)}${t.money.openHigh !== t.money.openLow ? ` to ${formatInr(t.money.openHigh)}` : ''}`
+                      : null,
+                  ]
                     .filter(Boolean)
-                    .join(', ') || 'No amounts yet'}
+                    .join(', ') || hx('No amounts yet', 'Abhi rakam nahi hai')}
                 </Text>
               )}
               {(t.options as Row[]).length === 0 ? (
-                <EmptyState compact icon="receipt" title="No options yet" hint="Choices will appear here as they come in." />
+                <EmptyState
+                  compact
+                  icon="receipt"
+                  title={hx('No options yet', 'Abhi koi option nahi')}
+                  hint={hx('Choices will appear here as they come in.', 'Options aate hi yahaan dikhenge.')}
+                />
               ) : (
                 (t.options as Row[]).map((o) => (
                   <Group key={o.name} align="flex-start" wrap="nowrap" gap="sm">
                     <Badge color={OPTION_STATUS_COLOR[o.status]} variant="light" style={{ flexShrink: 0 }}>
-                      {OPTION_STATUS_LABEL[o.status]}
+                      {sharedCopy(hx, OPTION_STATUS_LABEL[o.status])}
                     </Badge>
                     <div style={{ minWidth: 0 }}>
                       <Text size="sm" fw={500}>
@@ -233,6 +298,8 @@ function Tasks({ tasks, onStatus }: { tasks: unknown; onStatus?: Edits['taskStat
 }
 
 function Functions({ fns }: { fns: unknown }) {
+  const hx = useHinglish();
+
   return (
     <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="md">
       {(fns as Row[]).map((f) => (
@@ -240,13 +307,21 @@ function Functions({ fns }: { fns: unknown }) {
           <Group justify="space-between" wrap="nowrap" gap="sm">
             <Text fw={600}>{f.name}</Text>
             <Badge variant="light" color={f.status === 'decided' ? 'teal' : f.status === 'in_progress' ? 'blue' : 'orange'}>
-              {f.status === 'decided' ? 'Decided' : f.status === 'in_progress' ? 'In progress' : 'Open'}
+              {f.status === 'decided'
+                ? hx('Decided', 'Tay hai')
+                : f.status === 'in_progress'
+                  ? hx('In progress', 'Chal raha hai')
+                  : hx('Open', 'Baaki')}
             </Badge>
           </Group>
           <Text size="sm" c="dimmed">
-            {day(f.event_date)}, {f.slot === 'first_half' ? 'First half' : 'Second half'}
+            {day(f.event_date)}, {f.slot === 'first_half' ? hx('First half', 'Pehla hissa') : hx('Second half', 'Doosra hissa')}
           </Text>
-          {f.theme && <Text size="sm" mt="xs">{f.theme}</Text>}
+          {f.theme && (
+            <Text size="sm" mt="xs">
+              {f.theme}
+            </Text>
+          )}
           {(f.colours.length > 0 || f.avoid_colours.length > 0) && (
             <Group gap={6} mt="xs">
               {(f.colours as string[]).map((c) => (
@@ -256,7 +331,7 @@ function Functions({ fns }: { fns: unknown }) {
               ))}
               {(f.avoid_colours as string[]).map((c) => (
                 <Badge key={c} color="red" variant="light">
-                  avoid {c}
+                  {hx('avoid', 'na pehnein')} {c}
                 </Badge>
               ))}
             </Group>
@@ -278,7 +353,19 @@ const ANSWER_FIELDS: { key: keyof Counts; label: string; hint: string; color: st
   { key: 'declined', label: 'No', hint: 'not coming', color: 'red' },
 ];
 
-function AnswerEditor({ name, persons, answer, onSave }: { name: string; persons: number; answer: Row; onSave: (c: Counts) => Promise<void> }) {
+function AnswerEditor({
+  name,
+  persons,
+  answer,
+  onSave,
+}: {
+  name: string;
+  persons: number;
+  answer: Row;
+  onSave: (c: Counts) => Promise<void>;
+}) {
+  const hx = useHinglish();
+
   const server: Counts = { coming: answer.coming, maybe: answer.maybe, declined: answer.declined };
   // Only hold our own copy while the guest is changing something, so a refresh from the server shows through.
   const [draft, setDraft] = useState<Counts | null>(null);
@@ -312,7 +399,12 @@ function AnswerEditor({ name, persons, answer, onSave }: { name: string; persons
       setDraft(null);
       setJustSaved(true);
     } catch {
-      setErr('That did not save. Please check your connection and try again.');
+      setErr(
+        hx(
+          'That did not save. Please check your connection and try again.',
+          'Save nahi hua. Internet check karke phir koshish karein.',
+        ),
+      );
     } finally {
       setSaving(false);
     }
@@ -326,7 +418,7 @@ function AnswerEditor({ name, persons, answer, onSave }: { name: string; persons
             {day(answer.date)}
           </Text>
           <Text size="xs" c="dimmed">
-            {total} of {persons} answered
+            {total} {hx('of', 'mein se')} {persons} {hx('answered', 'ne jawaab diya')}
           </Text>
         </Group>
         {ANSWER_FIELDS.map((f) => (
@@ -347,7 +439,8 @@ function AnswerEditor({ name, persons, answer, onSave }: { name: string; persons
         ))}
         {over && (
           <Text size="sm" c="red">
-            That is more than the {persons} people in this household.
+            {hx('That is more than the', 'Is ghar mein kul')} {persons}{' '}
+            {hx('people in this household.', 'log hain. Ginti isse zyaada hai.')}
           </Text>
         )}
         {err && (
@@ -356,12 +449,21 @@ function AnswerEditor({ name, persons, answer, onSave }: { name: string; persons
           </Text>
         )}
         {justSaved && !dirty ? (
-          <Text size="sm" c="teal" fw={600} ta="center" role="status" aria-live="polite" mih={44} style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-            Saved, thank you
+          <Text
+            size="sm"
+            c="teal"
+            fw={600}
+            ta="center"
+            role="status"
+            aria-live="polite"
+            mih={44}
+            style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+          >
+            {hx('Saved, thank you', 'Save ho gaya, dhanyavaad')}
           </Text>
         ) : (
           <Button fullWidth h={44} disabled={!dirty || over} loading={saving} onClick={save}>
-            {dirty ? 'Save answer' : 'No changes to save'}
+            {dirty ? hx('Save answer', 'Jawaab save karein') : hx('No changes to save', 'Koi badlaav nahi')}
           </Button>
         )}
       </Stack>
@@ -370,6 +472,8 @@ function AnswerEditor({ name, persons, answer, onSave }: { name: string; persons
 }
 
 function Guests({ g, onRsvp }: { g: Row; onRsvp?: Edits['rsvp'] }) {
+  const hx = useHinglish();
+
   const counts = g.counts as Record<string, { households: number; people: number }>;
   const days = Object.entries(g.byDay as Record<string, Row>).sort(([a], [b]) => a.localeCompare(b));
   return (
@@ -379,12 +483,16 @@ function Guests({ g, onRsvp }: { g: Row; onRsvp?: Edits['rsvp'] }) {
           <Text fz={30} fw={600} lh={1}>
             {g.people}
           </Text>
-          <Text c="dimmed">people in {g.households} households</Text>
+          <Text c="dimmed">
+            {hx('people in', 'log,')} {g.households} {hx('households', 'ghar')}
+          </Text>
         </Group>
         <Group gap="xs">
           {STATUS_ORDER.filter((s) => s !== 'to_send').map((s) => (
-            <Text key={s} size="sm" mr="sm"><Dot color={HOUSEHOLD_COLOR[s]} />
-              {s === 'waiting' ? 'No reply yet' : HOUSEHOLD_LABEL[s]}: {counts[s]?.households ?? 0}
+            <Text key={s} size="sm" mr="sm">
+              <Dot color={HOUSEHOLD_COLOR[s]} />
+              {s === 'waiting' ? hx('No reply yet', 'Abhi jawaab nahi') : sharedCopy(hx, HOUSEHOLD_LABEL[s])}:{' '}
+              {counts[s]?.households ?? 0}
             </Text>
           ))}
         </Group>
@@ -392,16 +500,16 @@ function Guests({ g, onRsvp }: { g: Row; onRsvp?: Edits['rsvp'] }) {
       {days.length > 0 && (
         <Paper withBorder p="md">
           <Text fw={600} mb="xs">
-            People by day
+            {hx('People by day', 'Din ke hisaab se log')}
           </Text>
           <Table verticalSpacing="xs">
             <Table.Thead>
               <Table.Tr>
-                <Table.Th>Day</Table.Th>
-                <Table.Th ta="right">Yes</Table.Th>
-                <Table.Th ta="right">Maybe</Table.Th>
-                <Table.Th ta="right">No</Table.Th>
-                <Table.Th ta="right">No reply</Table.Th>
+                <Table.Th>{hx('Day', 'Din')}</Table.Th>
+                <Table.Th ta="right">{hx('Yes', 'Haan')}</Table.Th>
+                <Table.Th ta="right">{hx('Maybe', 'Shayad')}</Table.Th>
+                <Table.Th ta="right">{hx('No', 'Nahi')}</Table.Th>
+                <Table.Th ta="right">{hx('No reply', 'Jawaab baaki')}</Table.Th>
               </Table.Tr>
             </Table.Thead>
             <Table.Tbody>
@@ -434,18 +542,26 @@ function Guests({ g, onRsvp }: { g: Row; onRsvp?: Edits['rsvp'] }) {
                     {h.persons} {h.persons === 1 ? 'person' : 'people'}
                   </Text>
                 </div>
-                <Text size="sm" style={{ flexShrink: 0 }}><Dot color={HOUSEHOLD_COLOR[h.status as keyof typeof HOUSEHOLD_COLOR]} />
-                  {HOUSEHOLD_LABEL[h.status as keyof typeof HOUSEHOLD_LABEL]}
+                <Text size="sm" style={{ flexShrink: 0 }}>
+                  <Dot color={HOUSEHOLD_COLOR[h.status as keyof typeof HOUSEHOLD_COLOR]} />
+                  {sharedCopy(hx, HOUSEHOLD_LABEL[h.status as keyof typeof HOUSEHOLD_LABEL])}
                 </Text>
               </Group>
               {(h.answers as Row[]).length > 0 && (
                 <Stack gap={0} mt="sm">
                   {(h.answers as Row[]).map((a) =>
                     onRsvp && h.id ? (
-                      <AnswerEditor key={a.date} name={h.name} persons={h.persons} answer={a} onSave={(c) => onRsvp(h.id, a.date, c)} />
+                      <AnswerEditor
+                        key={a.date}
+                        name={h.name}
+                        persons={h.persons}
+                        answer={a}
+                        onSave={(c) => onRsvp(h.id, a.date, c)}
+                      />
                     ) : (
                       <Text key={a.date} size="xs">
-                        {shortDay(a.date)}: {a.coming} yes, {a.maybe} maybe, {a.declined} no
+                        {shortDay(a.date)}: {a.coming} {hx('yes,', 'haan,')} {a.maybe} {hx('maybe,', 'shayad,')} {a.declined}{' '}
+                        {hx('no', 'nahi')}
                       </Text>
                     ),
                   )}
@@ -456,7 +572,10 @@ function Guests({ g, onRsvp }: { g: Row; onRsvp?: Edits['rsvp'] }) {
         </Stack>
       ) : (
         <Text size="xs" c="dimmed">
-          Guest names are not included in this link, only the totals.
+          {hx(
+            'Guest names are not included in this link, only the totals.',
+            'Sirf ginti dikhegi. Mehmaanon ke naam is link mein nahi hain.',
+          )}
         </Text>
       )}
     </Stack>
@@ -464,6 +583,8 @@ function Guests({ g, onRsvp }: { g: Row; onRsvp?: Edits['rsvp'] }) {
 }
 
 function Rooms({ r }: { r: Row }) {
+  const hx = useHinglish();
+
   return (
     <Stack gap="md">
       {(r.sites as Row[]).map((s) => (
@@ -471,24 +592,31 @@ function Rooms({ r }: { r: Row }) {
           <Group justify="space-between" wrap="nowrap" gap="sm">
             <Text fw={600}>{s.name}</Text>
             <Group gap={4} wrap="nowrap">
-              <Text size="sm" c="dimmed">{s.role === 'main' ? 'Main stay' : 'Elsewhere'}, {s.has_lift ? 'lift' : 'no lift'}</Text>
+              <Text size="sm" c="dimmed">
+                {s.role === 'main' ? hx('Main stay', 'Mukhya jagah') : hx('Elsewhere', 'Doosri jagah')},{' '}
+                {s.has_lift ? 'lift' : hx('no lift', 'lift nahi hai')}
+              </Text>
             </Group>
           </Group>
           <Text size="sm" mt={4}>
             {(s.nights as Row[]).map((n) => `${shortDay(n.night)}: ${n.rooms} rooms`).join(', ')}
           </Text>
           <Text size="xs" c="dimmed" mt={4}>
-            {[s.floors, s.people_per_room ? `${s.people_per_room} people a room` : null, s.distance_note, s.booking_note, s.notes].filter(Boolean).join(', ')}
+            {[s.floors, s.people_per_room ? `${s.people_per_room} people a room` : null, s.distance_note, s.booking_note, s.notes]
+              .filter(Boolean)
+              .join(', ')}
           </Text>
           <Text size="xs" mt={4}>
-            {s.placedRooms > 0 ? `${s.placedRooms} rooms placed with households` : 'No households placed here yet'}
+            {s.placedRooms > 0
+              ? `${s.placedRooms} rooms placed with households`
+              : hx('No households placed here yet', 'Abhi kisi ko yahaan nahi rakha')}
           </Text>
         </Paper>
       ))}
       {r.placements && (r.placements as Row[]).length > 0 && (
         <Paper withBorder p="md">
           <Text fw={600} mb="xs">
-            Who is staying where
+            {hx('Who is staying where', 'Kaun kahaan rukega?')}
           </Text>
           <Stack gap={4}>
             {(r.placements as Row[]).map((p, i) => (
@@ -504,7 +632,9 @@ function Rooms({ r }: { r: Row }) {
 }
 
 function Budget({ b }: { b: Row }) {
-  if (b.hidden) return <Hidden what="amounts and money" />;
+  const hx = useHinglish();
+
+  if (b.hidden) return <Hidden what={hx('amounts and money', 'paise')} />;
   const s = b.settings as Row | null;
   const paid = (b.payments as Row[]).reduce((a, p) => a + p.amount, 0);
   const due = (b.schedule as Row[]).filter((x) => x.status === 'pending').reduce((a, p) => a + p.amount, 0);
@@ -512,10 +642,16 @@ function Budget({ b }: { b: Row }) {
     <Stack gap="md">
       <SimpleGrid cols={{ base: 2, sm: 4 }} spacing="sm">
         {[
-          ['Paid so far', formatInr(paid)],
-          ['Still to pay', formatInr(due)],
-          ['Funds available', s?.funds_available != null ? formatInr(Number(s.funds_available)) : 'Not set'],
-          ['Added each month', s?.monthly_addition ? formatInr(Number(s.monthly_addition)) : 'None'],
+          [hx('Paid so far', 'Ab tak diya'), formatInr(paid)],
+          [hx('Still to pay', 'Dena baaki'), formatInr(due)],
+          [
+            hx('Funds available', 'Paise uplabdh'),
+            s?.funds_available != null ? formatInr(Number(s.funds_available)) : hx('Not set', 'Tay nahi'),
+          ],
+          [
+            hx('Added each month', 'Har mahine jodte hain'),
+            s?.monthly_addition ? formatInr(Number(s.monthly_addition)) : hx('None', 'Koi nahi'),
+          ],
         ].map(([l, v]) => (
           <Paper key={l} withBorder p="md">
             <Text size="xs" fw={600} c="dimmed">
@@ -529,10 +665,15 @@ function Budget({ b }: { b: Row }) {
       </SimpleGrid>
       <Paper withBorder p="md">
         <Text fw={600} mb="xs">
-          Payments due
+          {hx('Payments due', 'Payment baaki')}
         </Text>
         {(b.schedule as Row[]).length === 0 ? (
-          <EmptyState compact icon="calendar" title="Nothing scheduled" hint="No payments are due at the moment." />
+          <EmptyState
+            compact
+            icon="calendar"
+            title={hx('Nothing scheduled', 'Koi payment tay nahi')}
+            hint={hx('No payments are due at the moment.', 'Abhi koi payment nahi deni hai.')}
+          />
         ) : (
           <Stack gap="xs">
             {(b.schedule as Row[]).map((p, i) => (
@@ -542,7 +683,9 @@ function Budget({ b }: { b: Row }) {
                     {p.payee}
                   </Text>
                   <Text size="xs" c="dimmed">
-                    {[shortDay(p.due_date), p.area, p.is_estimate ? 'estimate' : null, p.status !== 'pending' ? p.status : null].filter(Boolean).join(', ')}
+                    {[shortDay(p.due_date), p.area, p.is_estimate ? 'estimate' : null, p.status !== 'pending' ? p.status : null]
+                      .filter(Boolean)
+                      .join(', ')}
                   </Text>
                 </div>
                 <Text size="sm" fw={600} style={{ flexShrink: 0 }}>
@@ -555,7 +698,7 @@ function Budget({ b }: { b: Row }) {
       </Paper>
       <Paper withBorder p="md">
         <Text fw={600} mb="xs">
-          Payments made
+          {hx('Payments made', 'Diye gaye paise')}
         </Text>
         <Stack gap="xs">
           {(b.payments as Row[]).map((p, i) => (
@@ -580,6 +723,8 @@ function Budget({ b }: { b: Row }) {
 }
 
 function Vendors({ v }: { v: unknown }) {
+  const hx = useHinglish();
+
   const list = v as Row[];
   return (
     <Paper withBorder p={0} style={{ overflow: 'hidden' }}>
@@ -587,10 +732,10 @@ function Vendors({ v }: { v: unknown }) {
         <Table verticalSpacing="xs">
           <Table.Thead>
             <Table.Tr>
-              <Table.Th>Who</Table.Th>
-              <Table.Th>For</Table.Th>
-              <Table.Th>Status</Table.Th>
-              <Table.Th>Contact</Table.Th>
+              <Table.Th>{hx('Who', 'Kaun')}</Table.Th>
+              <Table.Th>{hx('For', 'Kis liye')}</Table.Th>
+              <Table.Th>{hx('Status', 'Sthiti')}</Table.Th>
+              <Table.Th>{hx('Contact', 'Sampark')}</Table.Th>
             </Table.Tr>
           </Table.Thead>
           <Table.Tbody>
@@ -600,10 +745,16 @@ function Vendors({ v }: { v: unknown }) {
                 <Table.Td>{x.task}</Table.Td>
                 <Table.Td>
                   <Badge size="sm" variant="light" color={OPTION_STATUS_COLOR[x.status]}>
-                    {OPTION_STATUS_LABEL[x.status]}
+                    {sharedCopy(hx, OPTION_STATUS_LABEL[x.status])}
                   </Badge>
                 </Table.Td>
-                <Table.Td>{x.contact && (x.contact.person || x.contact.phone || x.contact.email) ? <Contact c={x.contact} size="sm" /> : 'None'}</Table.Td>
+                <Table.Td>
+                  {x.contact && (x.contact.person || x.contact.phone || x.contact.email) ? (
+                    <Contact c={x.contact} size="sm" />
+                  ) : (
+                    hx('None', 'Koi nahi')
+                  )}
+                </Table.Td>
               </Table.Tr>
             ))}
           </Table.Tbody>
@@ -614,12 +765,21 @@ function Vendors({ v }: { v: unknown }) {
 }
 
 function Honeymoon({ h }: { h: Row }) {
-  if (h.hidden) return <Hidden what="the honeymoon" />;
+  const hx = useHinglish();
+
+  if (h.hidden) return <Hidden what={hx('the honeymoon', 'honeymoon')} />;
   const items = h.items as Row[];
   return (
     <Stack gap="sm">
       {items.length === 0 && (
-        <EmptyState icon="honeymoon" title="Nothing here yet" hint="The honeymoon plans are still being dreamt up. Check back soon!" />
+        <EmptyState
+          icon="honeymoon"
+          title={hx('Nothing here yet', 'Abhi kuch nahi hai')}
+          hint={hx(
+            'The honeymoon plans are still being dreamt up. Check back soon!',
+            'Honeymoon ka plan ban raha hai. Baad mein dekhein.',
+          )}
+        />
       )}
       {items.map((i, n) => (
         <Paper key={n} withBorder p="md">
@@ -645,8 +805,10 @@ function Honeymoon({ h }: { h: Row }) {
 // Opened from a share link: #/s/<secret>. No planner login. The secret stays in the URL fragment, so it is never
 // sent to the website's host, only to the share function. Every failure looks the same on purpose.
 export function SharedView() {
+  const hx = useHinglish();
+
   const { token } = useParams();
-  useLargeText();
+
   const [state, setState] = useState<State>({ phase: 'loading' });
   const [tab, setTab] = useState<string | null>(null);
 
@@ -702,9 +864,14 @@ export function SharedView() {
     return (
       <Container size="xs" mt={100}>
         <Paper withBorder p="xl" ta="center">
-          <Title order={1} size="h3">This link isn't available</Title>
+          <Title order={1} size="h3">
+            {hx("This link isn't available", 'Yeh link nahi khul raha')}
+          </Title>
           <Text c="dimmed" mt="xs">
-            It may have expired or been withdrawn. Please ask for a new one.
+            {hx(
+              'It may have expired or been withdrawn. Please ask for a new one.',
+              'Link ki avadhi poori ho gayi hai ya ise band kar diya gaya hai. Naya link maangein.',
+            )}
           </Text>
         </Paper>
       </Container>
@@ -751,20 +918,32 @@ export function SharedView() {
           </Title>
           <Group gap="xs" mt={4}>
             <Text size="sm" c="dimmed">
-              Shared view, {link.access === 'edit' ? 'can edit' : 'view only'}
+              {hx('Shared view,', 'Share ki hui list,')}{' '}
+              {link.access === 'edit' ? hx('can edit', 'badal sakte hain') : hx('view only', 'sirf dekh sakte hain')}
             </Text>
             <Text size="sm" c="dimmed">
-              {timeLeft(link.expiresAt)}
+              {sharedCopy(hx, timeLeft(link.expiresAt))}
             </Text>
           </Group>
           {(edits.taskStatus || edits.rsvp) && (
             <Text size="sm" c="dimmed" mt={6}>
-              Welcome! You can update {[edits.taskStatus ? 'task status' : null, edits.rsvp ? 'how many people are coming' : null].filter(Boolean).join(' and ')} here. Changes are saved straight away and recorded under this link.
+              {hx('Welcome! You can update', 'Swagat hai! Aap')}{' '}
+              {[
+                edits.taskStatus ? hx('task status', 'kaam ki sthiti') : null,
+                edits.rsvp ? hx('how many people are coming', 'kitne log aa rahe hain') : null,
+              ]
+                .filter(Boolean)
+                .join(hx(' and ', ' aur '))}{' '}
+              {hx(
+                'here. Changes are saved straight away and recorded under this link.',
+                'badal sakte hain. Badlaav turant save honge aur is link ke naam se darj honge.',
+              )}
             </Text>
           )}
           {included.length > 0 && (
             <Text size="xs" c="orange" mt={4}>
-              This link includes {included.map((s) => s.label.toLowerCase()).join(', ')}. Please do not forward it.
+              {hx('This link includes', 'Is link mein')} {included.map((s) => sharedCopy(hx, s.label).toLowerCase()).join(', ')}
+              {hx('. Please do not forward it.', 'hai. Ise forward na karein.')}
             </Text>
           )}
         </div>
@@ -773,7 +952,7 @@ export function SharedView() {
           <Tabs.List style={{ flexWrap: 'nowrap', overflowX: 'auto' }}>
             {sections.map((k) => (
               <Tabs.Tab key={k} value={k} style={{ whiteSpace: 'nowrap' }}>
-                {SECTIONS.find((s) => s.key === k)?.label ?? k}
+                {sharedCopy(hx, SECTIONS.find((s) => s.key === k)?.label ?? k)}
               </Tabs.Tab>
             ))}
           </Tabs.List>

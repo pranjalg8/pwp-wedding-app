@@ -1,14 +1,9 @@
+import { plannerTerm } from '../lib/plannerTerms';
+import { useHinglish } from '../hooks/useLanguage';
 import { Icon, type IconName } from './Icon';
 import { useEffect, useRef, useState } from 'react';
 import { ActionIcon, Badge, Group, Stack, Text, Tooltip } from '@mantine/core';
-import {
-  DOMAIN_LABEL,
-  KIND_META,
-  ageLabel,
-  dueLabel,
-  type FeedCard,
-  type SwipeDir,
-} from '../lib/feed';
+import { DOMAIN_LABEL, KIND_META, ageLabel, dueLabel, type FeedCard, type SwipeDir } from '../lib/feed';
 
 const THRESHOLD = 90;
 const EXIT_MS = 220;
@@ -25,22 +20,23 @@ function dirOf(dx: number, dy: number): SwipeDir {
 }
 
 function CardFace({ card }: { card: FeedCard }) {
+  const h = useHinglish();
   const kind = KIND_META[card.kind];
   const due = dueLabel(card.due_date);
   return (
     <Stack gap={10} h="100%">
       <Group gap={6}>
         <Badge color={kind.color} variant="light">
-          {kind.label}
+          {plannerTerm(h, kind.label)}
         </Badge>
         {due && (
           <Badge color={due.color} variant="filled">
-            {due.text}
+            {plannerTerm(h, due.text)}
           </Badge>
         )}
         {card.domain && (
           <Badge color="gray" variant="outline">
-            {DOMAIN_LABEL[card.domain] ?? card.domain}
+            {plannerTerm(h, DOMAIN_LABEL[card.domain] ?? card.domain)}
           </Badge>
         )}
       </Group>
@@ -54,7 +50,7 @@ function CardFace({ card }: { card: FeedCard }) {
       )}
       <Text size="xs" c="dimmed">
         {card.chat_name}
-        {card.source_ts ? `, ${ageLabel(card.source_ts)}` : ''}
+        {card.source_ts ? `, ${plannerTerm(h, ageLabel(card.source_ts))}` : ''}
         {card.msg_ref ? `, ${card.msg_ref}` : ''}
       </Text>
     </Stack>
@@ -62,6 +58,7 @@ function CardFace({ card }: { card: FeedCard }) {
 }
 
 function TopCard({ card, exit, onCommit }: { card: FeedCard; exit: SwipeDir | null; onCommit: (d: SwipeDir) => void }) {
+  const h = useHinglish();
   const [d, setD] = useState({ x: 0, y: 0 });
   const [dragging, setDragging] = useState(false);
   const start = useRef({ x: 0, y: 0 });
@@ -105,7 +102,7 @@ function TopCard({ card, exit, onCommit }: { card: FeedCard; exit: SwipeDir | nu
     >
       {shown && (
         <div className={`feed-stamp ${STAMP[shown].cls}`} style={{ opacity: strength }}>
-          {STAMP[shown].text}
+          {plannerTerm(h, STAMP[shown].text)}
         </div>
       )}
       <CardFace card={card} />
@@ -127,6 +124,7 @@ export function FeedDeck({
   onUndo: () => void;
   onDrop: (card: FeedCard) => void;
 }) {
+  const h = useHinglish();
   const [exit, setExit] = useState<SwipeDir | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const top = cards[0];
@@ -178,23 +176,42 @@ export function FeedDeck({
       </div>
 
       <Group justify="center" gap="md" mt="lg" wrap="nowrap">
-        {btn('left', 'alarm', 'Later', 'yellow')}
-        {btn('down', 'wait', 'Waiting on someone', 'gray', 44)}
-        <Tooltip label="Undo" withArrow>
-          <ActionIcon size={36} radius="xl" variant="subtle" color="gray" aria-label="Undo last swipe" onClick={onUndo} disabled={!canUndo}>
+        {btn('left', 'alarm', h('Later', 'Baad mein'), 'yellow')}
+        {btn('down', 'wait', h('Waiting on someone', 'Kisi ke jawaab ka intezaar'), 'gray', 44)}
+        <Tooltip label={h('Undo', 'Wapas karein')} withArrow>
+          <ActionIcon
+            size={36}
+            radius="xl"
+            variant="subtle"
+            color="gray"
+            aria-label={h('Undo last swipe', 'Pichhla swipe hataayein')}
+            onClick={onUndo}
+            disabled={!canUndo}
+          >
             <Icon name="undo" size={16} />
           </ActionIcon>
         </Tooltip>
-        <Tooltip label="Drop, not a task" withArrow>
-          <ActionIcon size={36} radius="xl" variant="subtle" color="red" aria-label="Drop card" onClick={() => top && onDrop(top)} disabled={!top}>
+        <Tooltip label={h('Drop, not a task', 'Hataayein, kaam nahi hai')} withArrow>
+          <ActionIcon
+            size={36}
+            radius="xl"
+            variant="subtle"
+            color="red"
+            aria-label={h('Drop card', 'Card hataayein')}
+            onClick={() => top && onDrop(top)}
+            disabled={!top}
+          >
             <Icon name="trash" size={16} />
           </ActionIcon>
         </Tooltip>
-        {btn('up', 'target', 'Focus time', 'blue', 44)}
-        {btn('right', 'check', 'Done', 'teal')}
+        {btn('up', 'target', h('Focus time', 'Dhyaan dein'), 'blue', 44)}
+        {btn('right', 'check', h('Done', 'Ho gaya'), 'teal')}
       </Group>
       <Text ta="center" size="xs" c="dimmed" mt="sm">
-        Swipe right done, left later, up focus, down waiting
+        {h(
+          'Swipe right done, left later, up focus, down waiting',
+          'Daayein swipe se poora, baayein se baad mein, upar se dhyaan, neeche se intezaar',
+        )}
       </Text>
     </div>
   );

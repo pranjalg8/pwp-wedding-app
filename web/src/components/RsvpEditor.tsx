@@ -1,4 +1,4 @@
-import { useLanguage } from '../hooks/useLanguage';
+import { useHinglish, useLanguage } from '../hooks/useLanguage';
 import { useState } from 'react';
 import {
   ActionIcon,
@@ -380,7 +380,11 @@ export function RsvpEditor({
                         <PeopleDots row={r} persons={guest.persons} />
                         <Text size="sm" c={over(r) ? 'red' : 'dimmed'} ta="center">
                           {over(r)
-                            ? `That is more than the household of ${guest.persons}`
+                            ? t(
+                                `That is more than the household of ${guest.persons}`,
+                                `Is parivaar mein sirf ${guest.persons} log hain`,
+                                `इस परिवार में सिर्फ़ ${guest.persons} लोग हैं`,
+                              )
                             : left === 0
                               ? t('Everyone has replied', 'Sabka jawaab mil gaya', 'सबका जवाब मिल गया')
                               : t(`${left} of ${guest.persons} not replied yet`, `${left} jawaab baaki`, `${left} जवाब बाकी`)}
@@ -435,6 +439,7 @@ export function BulkInviteModal({
 }) {
   const { t } = useLanguage();
   const [mode, setMode] = useState<BulkMode>('add');
+  const say = useHinglish();
   const [chosen, setChosen] = useState<string[]>([]);
   const [part, setPart] = useState<InvitePart | 'keep'>('keep');
   const askPart = mode !== 'remove' && chosen.includes(WEDDING_DAY);
@@ -447,7 +452,7 @@ export function BulkInviteModal({
   const chosenLabels = days
     .filter((d) => chosen.includes(d.date))
     .map((d) => d.label)
-    .join(' and ');
+    .join(say(' and ', ' aur '));
 
   // Invites that would be deleted, and how many of those already carry an answer.
   const doomed = mine.filter((i) =>
@@ -517,10 +522,10 @@ export function BulkInviteModal({
     onDone(
       snapshot,
       mode === 'add'
-        ? `${who} invited to ${chosenLabels}`
+        ? say(`${who} invited to ${chosenLabels}`, `${n} parivaar ko ${chosenLabels} ka nyota diya`)
         : mode === 'only'
-          ? `${who} now invited to ${chosenLabels} only`
-          : `${chosenLabels} invite removed for ${who}`,
+          ? say(`${who} now invited to ${chosenLabels} only`, `${n} parivaar ko sirf ${chosenLabels} ka nyota diya`)
+          : say(`${chosenLabels} invite removed for ${who}`, `${n} parivaar ka ${chosenLabels} ka nyota hataaya`),
     );
     onClose();
   }
@@ -603,16 +608,24 @@ export function BulkInviteModal({
         )}
         {chosen.length > 0 && (
           <Text size="sm">
-            {mode !== 'remove' && `${newInvites} new invite${newInvites === 1 ? '' : 's'} will be added. `}
+            {mode !== 'remove' &&
+              say(`${newInvites} new invite${newInvites === 1 ? '' : 's'} will be added. `, `${newInvites} naye nyote judenge. `)}
             {mode !== 'add' &&
-              `${doomed.length} invite${doomed.length === 1 ? '' : 's'} on ${householdsLosing} household${householdsLosing === 1 ? '' : 's'} will be removed. `}
-            {mode === 'add' && 'Nothing is removed.'}
+              say(
+                `${doomed.length} invite${doomed.length === 1 ? '' : 's'} on ${householdsLosing} household${householdsLosing === 1 ? '' : 's'} will be removed. `,
+                `${householdsLosing} parivaar ke ${doomed.length} nyote hatenge. `,
+              )}
+            {mode === 'add' && say('Nothing is removed.', 'Kuch nahi hatega.')}
           </Text>
         )}
         {householdsWithAnswers > 0 && (
           <Text size="sm" c="red">
-            {householdsWithAnswers} household{householdsWithAnswers === 1 ? ' has' : 's have'} answers on a day that would be removed (
-            {[...new Set(withAnswers.map((i) => dayLabel(i.event_date)))].join(', ')}). You can undo right after.
+            {say(
+              `${householdsWithAnswers} household${householdsWithAnswers === 1 ? ' has' : 's have'} answers on a day that would be removed (`,
+              `${householdsWithAnswers} parivaar ke in dinon ke jawaab bhi hatenge (`,
+            )}
+            {[...new Set(withAnswers.map((i) => dayLabel(i.event_date)))].join(', ')})
+            {say('. You can undo right after.', '. Turant waapas le sakte hain.')}
           </Text>
         )}
         {error && (
@@ -669,6 +682,7 @@ export function BulkAnswerModal({
     maybe: t('Maybe', 'Shayad', 'शायद'),
     declined: t('Not coming', 'Nahi aayenge', 'नहीं आएँगे'),
   };
+  const say = useHinglish();
   const [answer, setAnswer] = useState<BulkAnswer>('waiting');
   const [chosen, setChosen] = useState<string[]>(() => days.map((d) => d.date));
   const [saving, setSaving] = useState(false);
@@ -694,7 +708,7 @@ export function BulkAnswerModal({
   const dayLabels = days
     .filter((d) => chosen.includes(d.date))
     .map((d) => d.label)
-    .join(' and ');
+    .join(say(' and ', ' aur '));
   const n = guests.length;
   const who = `${n} household${n === 1 ? '' : 's'}`;
 
@@ -733,7 +747,9 @@ export function BulkAnswerModal({
     const label = BULK_ANSWERS.find((a) => a.value === answer)?.label.toLowerCase();
     onDone(
       snapshot,
-      answer === 'reset' ? `${who} reset to not invited for ${dayLabels}` : `${who} set to "${label}" for ${dayLabels}`,
+      answer === 'reset'
+        ? say(`${who} reset to not invited for ${dayLabels}`, `${n} parivaar ka ${dayLabels} ka nyota hataaya`)
+        : say(`${who} set to "${label}" for ${dayLabels}`, `${n} parivaar · ${dayLabels} · ${labels[answer]}`),
     );
     onClose();
   }
@@ -763,7 +779,7 @@ export function BulkAnswerModal({
                 }}
                 onClick={() => setAnswer(a.value)}
               >
-                {a.value === "reset" ? a.label : labels[a.value]}
+                {a.value === 'reset' ? a.label : labels[a.value]}
               </Button>
             );
           })}
@@ -802,8 +818,10 @@ export function BulkAnswerModal({
 
         {householdsReplaced > 0 && (
           <Text size="sm" c="red">
-            {householdsReplaced} household{householdsReplaced === 1 ? ' has' : 's have'} an answer that will be{' '}
-            {answer === 'reset' ? 'removed' : 'replaced'}. You can undo right after.
+            {say(
+              `${householdsReplaced} household${householdsReplaced === 1 ? ' has' : 's have'} an answer that will be ${answer === 'reset' ? 'removed' : 'replaced'}. You can undo right after.`,
+              `${householdsReplaced} parivaar ke jawaab ${answer === 'reset' ? 'hatenge' : 'badlenge'}. Turant waapas le sakte hain.`,
+            )}
           </Text>
         )}
         {error && (

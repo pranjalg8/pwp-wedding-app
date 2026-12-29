@@ -1,3 +1,4 @@
+import { useHinglish } from '../hooks/useLanguage';
 import { Icon } from './Icon';
 import { Anchor, Badge, Button, Group, Image, Modal, Stack, Text, Title } from '@mantine/core';
 import { cardImageUrl } from '../lib/cardImage';
@@ -5,8 +6,11 @@ import type { SwipeCard } from '../lib/supabase';
 
 export function CardDetails({ card, onClose }: { card: SwipeCard | null; onClose: () => void }) {
   const img = card ? cardImageUrl(card) : null;
+  const h = useHinglish();
   return (
     <Modal
+      closeButtonProps={{ 'aria-label': h('Close', 'Band karein'), size: 'xl' }}
+      aria-label={card?.title}
       opened={card !== null}
       onClose={onClose}
       size="lg"
@@ -56,15 +60,7 @@ export function CardDetails({ card, onClose }: { card: SwipeCard | null; onClose
             {card.links.length > 0 && (
               <Group gap="xs">
                 {card.links.map((l) => (
-                  <Button
-                    key={l.url}
-                    component="a"
-                    href={l.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    variant="light"
-                    size="xs"
-                  >
+                  <Button key={l.url} component="a" href={l.url} target="_blank" rel="noopener noreferrer" variant="light" size="xs">
                     {l.label} <Icon name="out" size={14} />
                   </Button>
                 ))}

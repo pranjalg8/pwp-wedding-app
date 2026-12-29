@@ -144,7 +144,7 @@ export function Home() {
   const unverified = payments.filter((p) => p.verification !== 'receipt_checked');
   const unverifiedTotal = unverified.reduce((s, p) => s + Math.round(Number(p.amount) * 100), 0) / 100;
 
-  const dueNow = dueSoon(scheduled, new Date(now).toLocaleDateString('en-CA'));
+  const dueNow = dueSoon(scheduled, new Date(now).toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' }));
 
   const needs = needsYou(open, undecided, dueNow, daysToDue);
   const needsShown = showAllNeeds ? needs : needs.slice(0, COMPACT);
@@ -172,7 +172,7 @@ export function Home() {
       key: 'rsvp',
       icon: 'guests',
       text: say('Families with replies pending', 'Jawaab baaki hain', 'परिवारों के जवाब बाकी हैं') + ' · ' + awaiting,
-      to: '/guests',
+      to: '/guests?tab=replies',
     });
   }
   if (unsorted > 0) {
@@ -257,7 +257,7 @@ export function Home() {
                       title={n.task.title}
                       detail={[
                         n.task.owner
-                          ? OWNER_LABEL[n.task.owner as keyof typeof OWNER_LABEL]
+                          ? n.task.owner === 'both' ? say('Both of us', 'Hum dono', 'हम दोनों') : OWNER_LABEL[n.task.owner as keyof typeof OWNER_LABEL]
                           : say('Unassigned', 'Kisi ko nahi diya', 'किसी को नहीं सौंपा'),
                         n.openOptions > 0
                           ? say(

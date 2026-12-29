@@ -16,3 +16,11 @@ export const LanguageContext = createContext<{
   setSize: (v: ReadingSize) => void;
 }>({ lang: 'en', size: 'normal', t: translate('en'), setLang: () => {}, setSize: () => {} });
 export const useLanguage = () => useContext(LanguageContext);
+
+// Older screens can add Hinglish independently while keeping the existing fallback for Hindi.
+export function useHinglish() {
+  const { lang } = useLanguage();
+  return lang === 'hinglish' ? romanCopy : englishCopy;
+}
+const romanCopy = (_english: string, roman: string) => roman;
+const englishCopy = (english: string, _roman: string) => english;

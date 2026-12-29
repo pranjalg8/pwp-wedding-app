@@ -1,6 +1,22 @@
+import { sharedCopy } from '../lib/sharedCopy';
+import { useHinglish } from '../hooks/useLanguage';
 import { Icon } from '../components/Icon';
 import { useMemo, useState } from 'react';
-import { Alert, Badge, Card, Group, List, Loader, SimpleGrid, Stack, Text, ThemeIcon, Timeline, Title, UnstyledButton } from '@mantine/core';
+import {
+  Alert,
+  Badge,
+  Card,
+  Group,
+  List,
+  Loader,
+  SimpleGrid,
+  Stack,
+  Text,
+  ThemeIcon,
+  Timeline,
+  Title,
+  UnstyledButton,
+} from '@mantine/core';
 import { PageHeader } from '../components/PageHeader';
 import { KIND_ICON, OPTIONS, type TravelEvent } from '../data/travelOptions';
 import { altTotal, getAltOptionId, setAltOptionId, type AltPlan } from '../data/alternativePlan';
@@ -48,6 +64,8 @@ function TravelView({
   selectedId: string;
   onSelect: (id: string) => void;
 }) {
+  const hx = useHinglish();
+
   const option = options.find((o) => o.id === selectedId) ?? options[0];
   const days = useMemo(() => groupByDay(option.events), [option]);
 
@@ -71,14 +89,19 @@ function TravelView({
                 }}
               >
                 {o.tag && (
-                  <Badge size="sm" color={o.tag === 'Cheapest' ? 'teal' : o.tag === 'Stretch' ? 'orange' : 'blue'} variant="light" mb={6}>
-                    {o.tag}
+                  <Badge
+                    size="sm"
+                    color={o.tag === 'Cheapest' ? 'teal' : o.tag === 'Stretch' ? 'orange' : 'blue'}
+                    variant="light"
+                    mb={6}
+                  >
+                    {sharedCopy(hx, o.tag)}
                   </Badge>
                 )}
                 <Text fw={600} size="sm" lh={1.25}>
                   {o.name}
                 </Text>
-                <Text fz={22} fw={600} mt={6} c={active ? 'var(--mantine-color-rose-text)' : undefined}>
+                <Text fz={22} fw={600} mt={6} c={active ? 'var(--mantine-color-text)' : undefined}>
                   {o.total}
                 </Text>
               </Card>
@@ -92,9 +115,9 @@ function TravelView({
         <Text mt={6}>{option.summary}</Text>
         <SimpleGrid cols={{ base: 2, sm: 4 }} spacing="sm" mt="md">
           {option.stats.map((s) => (
-            <div key={s.label}>
+            <div key={sharedCopy(hx, s.label)}>
               <Text size="xs" c="dimmed" fw={600}>
-                {s.label}
+                {sharedCopy(hx, s.label)}
               </Text>
               <Text fw={600}>{s.value}</Text>
             </div>
@@ -105,7 +128,7 @@ function TravelView({
       <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="md">
         <Card withBorder p="md">
           <Text fw={600} mb={6}>
-            What works
+            {hx('What works', 'Kya achha hai')}
           </Text>
           <List
             size="sm"
@@ -123,7 +146,7 @@ function TravelView({
         </Card>
         <Card withBorder p="md">
           <Text fw={600} mb={6}>
-            Watch out for
+            {hx('Watch out for', 'Dhyaan rakhein')}
           </Text>
           <List
             size="sm"
@@ -144,7 +167,7 @@ function TravelView({
       {option.extra && option.extra.length > 0 && (
         <Card withBorder p="md">
           <Text fw={600} mb={6}>
-            Fares and transfers
+            {hx('Fares and transfers', 'Kiraaya aur aana jaana')}
           </Text>
           <Stack gap={6}>
             {option.extra.map((t) => (
@@ -162,7 +185,7 @@ function TravelView({
       )}
 
       <Title order={3} mt="sm">
-        Timeline
+        {hx('Timeline', 'Samay ke hisaab se')}
       </Title>
       <Text size="sm" c="dimmed" mt={-8}>
         {timeNote}
@@ -170,7 +193,7 @@ function TravelView({
 
       {days.length === 0 && (
         <Text size="sm" c="dimmed">
-          No timeline for this option yet.
+          {hx('No timeline for this option yet.', 'Is option ka samay abhi tay nahi hai.')}
         </Text>
       )}
 
@@ -222,7 +245,7 @@ function TravelView({
 
       <Card withBorder p="lg">
         <Text fw={600} mb={6}>
-          Before you book this one
+          {hx('Before you book this one', 'Book karne se pehle')}
         </Text>
         <List size="sm" spacing={4} type="ordered">
           {option.checklist.map((c) => (
@@ -240,12 +263,14 @@ const rupee = (n: number) => {
 };
 
 function SamuiTravel() {
+  const hx = useHinglish();
+
   const { routeId: selectedId, select } = useRoute();
   const { dates } = usePlanFacts();
   const choose = (id: string) => void select(id);
   return (
     <TravelView
-      title="Getting there"
+      title={hx('Getting there', 'Kaise pahunchein')}
       intro={`Delhi to Koh Samui to Kolkata, ${formatRange(dates.honeymoon)}. Fares are Google Flights quotes for two adults with taxes, taken on 4 Oct 2026. They will move, so re-check before booking.`}
       timeNote="Local time at each place. Thailand is 1h30 ahead of India."
       options={OPTIONS}
@@ -256,6 +281,8 @@ function SamuiTravel() {
 }
 
 function AlternativeTravel({ plan, planKey }: { plan: AltPlan; planKey: string }) {
+  const hx = useHinglish();
+
   const [selectedId, setSelectedId] = useState(() => getAltOptionId(plan, planKey));
   const { dates } = usePlanFacts();
   const choose = (id: string) => {
@@ -272,8 +299,8 @@ function AlternativeTravel({ plan, planKey }: { plan: AltPlan; planKey: string }
       total: `${rupee(o.budget.flights)} flights`,
       stats: [
         { label: 'Flights', value: rupee(o.budget.flights) },
-        { label: 'Trip planned', value: `${rupee(planned)} of ${rupee(plan.cap)}` },
-        { label: flex < 0 ? 'Over the cap' : 'Spare', value: rupee(flex) },
+        { label: hx('Trip planned', 'Safar ka plan'), value: `${rupee(planned)} of ${rupee(plan.cap)}` },
+        { label: flex < 0 ? hx('Over the cap', 'Hadd se zyaada') : hx('Spare', 'Bacha'), value: rupee(flex) },
       ],
       summary: o.summary,
       pros: o.pros,
@@ -286,8 +313,8 @@ function AlternativeTravel({ plan, planKey }: { plan: AltPlan; planKey: string }
   const timeNote = `Local time at each place. ${plan.facts.find((f) => f.label === 'Time')?.value ?? ''}`.trim();
   return (
     <TravelView
-      title="Getting there"
-      intro={`Delhi to ${plan.label} to Kolkata, ${formatRange(dates.honeymoon)}. ${plan.priceNote ?? 'Flights are Google Flights quotes from 4 Oct 2026; stays and transfers are estimates.'}`}
+      title={hx('Getting there', 'Kaise pahunchein')}
+      intro={`Delhi to ${plan.label} to Kolkata, ${formatRange(dates.honeymoon)}. ${plan.priceNote ?? hx('Flights are Google Flights quotes from 4 Oct 2026; stays and transfers are estimates.', 'Flight ke daam Google Flights par 4 Oct 2026 ke hain. Rehna aur aana jaana andaaza hai.')}`}
       timeNote={timeNote}
       options={options}
       selectedId={selectedId}

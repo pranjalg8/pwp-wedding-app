@@ -1,9 +1,19 @@
+import { useHinglish } from '../hooks/useLanguage';
 import { useMemo, useState } from 'react';
 import { Button, Group, SegmentedControl, Stack, Switch, Table, Text } from '@mantine/core';
 import { notifications } from '@mantine/notifications';
 import { guestNightsOf, type StayNight, type StaySite } from '../lib/stay';
 import type { Invite } from '../lib/rsvp';
-import { householdsNeedingRooms, occupantsByRoom, roomingCsv, roomingHtml, roomingRows, type RoomGuest, type RoomStay, type StayRoom } from '../lib/rooms';
+import {
+  householdsNeedingRooms,
+  occupantsByRoom,
+  roomingCsv,
+  roomingHtml,
+  roomingRows,
+  type RoomGuest,
+  type RoomStay,
+  type StayRoom,
+} from '../lib/rooms';
 
 function download(name: string, text: string, type: string) {
   const url = URL.createObjectURL(new Blob([text], { type }));
@@ -14,7 +24,11 @@ function download(name: string, text: string, type: string) {
   URL.revokeObjectURL(url);
 }
 
-const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+const slug = (s: string) =>
+  s
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '');
 
 // The rooming list for a hotel: one row per room that has someone in it, with the guests, check in and check out.
 // Download it as a spreadsheet, print it or save it as a PDF, or copy it as text for WhatsApp or email.
@@ -33,6 +47,8 @@ export function RoomingList({
   rooms: StayRoom[];
   roomStays: RoomStay[];
 }) {
+  const hx = useHinglish();
+
   const allNights = useMemo(() => guestNightsOf(nights, invites), [nights, invites]);
   const [siteId, setSiteId] = useState<string>('all');
   const [members, setMembers] = useState(true);
@@ -42,13 +58,22 @@ export function RoomingList({
   const chosen = siteId === 'all' ? sites : sites.filter((s) => s.id === siteId);
   const rows = useMemo(() => roomingRows(chosen, rooms, occ, allNights, members), [chosen, rooms, occ, allNights, members]);
   const people = rows.reduce((a, r) => a + r.people, 0);
-  const title = siteId === 'all' ? 'Rooming list: all places' : `Rooming list: ${chosen[0]?.name ?? ''}`;
+  const title =
+    siteId === 'all'
+      ? hx('Rooming list: all places', 'Kamron ki list – sabhi jagah')
+      : hx(`Rooming list: ${chosen[0]?.name ?? ''}`, `Kamron ki list – ${chosen[0]?.name ?? ''}`);
   const fileBase = siteId === 'all' ? 'rooming-list' : `rooming-list-${slug(chosen[0]?.name ?? 'hotel')}`;
 
   function print() {
     const w = window.open('', '_blank');
     if (!w) {
-      notifications.show({ color: 'red', message: 'Allow pop-ups to print the list, or download the spreadsheet instead.' });
+      notifications.show({
+        color: 'red',
+        message: hx(
+          'Allow pop-ups to print the list, or download the spreadsheet instead.',
+          'Print ke liye pop-up ki anumati dein ya sheet download karein.',
+        ),
+      });
       return;
     }
     w.document.write(roomingHtml(title, rows));
@@ -58,12 +83,21 @@ export function RoomingList({
   }
 
   async function copy() {
-    const text = [title, ...rows.map((r) => `${siteId === 'all' ? `${r.site.split(',')[0]} ` : ''}${r.room}${r.floor ? ` (floor ${r.floor})` : ''}: ${r.guests}. ${r.checkIn} to ${r.checkOut}.`)].join('\n');
+    const text = [
+      title,
+      ...rows.map(
+        (r) =>
+          `${siteId === 'all' ? `${r.site.split(',')[0]} ` : ''}${r.room}${r.floor ? ` (floor ${r.floor})` : ''}: ${r.guests}. ${r.checkIn} to ${r.checkOut}.`,
+      ),
+    ].join('\n');
     try {
       await navigator.clipboard.writeText(text);
-      notifications.show({ color: 'teal', message: 'Rooming list copied.', autoClose: 3000 });
+      notifications.show({ color: 'teal', message: hx('Rooming list copied.', 'Kamron ki list copy ho gayi.'), autoClose: 3000 });
     } catch {
-      notifications.show({ color: 'red', message: 'Could not copy. Download the spreadsheet instead.' });
+      notifications.show({
+        color: 'red',
+        message: hx('Could not copy. Download the spreadsheet instead.', 'Copy nahi hui. Sheet download karein.'),
+      });
     }
   }
 
@@ -72,47 +106,67 @@ export function RoomingList({
   return (
     <Stack gap="md">
       <Group justify="space-between" align="flex-end" gap="sm" wrap="wrap">
-        <SegmentedControl aria-label="Place"
+        <SegmentedControl
+          aria-label={hx('Place', 'Jagah')}
           size="xs"
           value={siteId}
           onChange={setSiteId}
-          data={[{ value: 'all', label: 'All places' }, ...sites.map((s) => ({ value: s.id, label: s.name.split(',')[0].replace(/ Hotel$/, '') }))]}
+          data={[
+            { value: 'all', label: hx('All places', 'Sabhi jagah') },
+            ...sites.map((s) => ({ value: s.id, label: s.name.split(',')[0].replace(/ Hotel$/, '') })),
+          ]}
         />
-        <Switch size="xs" checked={members} onChange={(e) => setMembers(e.currentTarget.checked)} label="Include family names" />
+        <Switch
+          size="xs"
+          checked={members}
+          onChange={(e) => setMembers(e.currentTarget.checked)}
+          label={hx('Include family names', 'Parivaar ke naam jodein')}
+        />
       </Group>
 
       <Group justify="space-between" gap="sm" wrap="wrap">
         <Text size="sm">
-          <b>{rows.length}</b> room{rows.length === 1 ? '' : 's'}, <b>{people}</b> {people === 1 ? 'person' : 'people'}
+          <b>{rows.length}</b> {rows.length === 1 ? hx('room', 'kamra') : hx('rooms', 'kamre')}, <b>{people}</b>{' '}
+          {hx(people === 1 ? 'person' : 'people', 'log')}
         </Text>
         <Group gap="xs">
-          <Button size="compact-md" variant="light" disabled={rows.length === 0} onClick={() => download(`${fileBase}.csv`, roomingCsv(rows), 'text/csv;charset=utf-8')}>
-            Download spreadsheet
+          <Button
+            size="compact-md"
+            variant="light"
+            disabled={rows.length === 0}
+            onClick={() => download(`${fileBase}.csv`, roomingCsv(rows), 'text/csv;charset=utf-8')}
+          >
+            {hx('Download spreadsheet', 'Sheet download karein')}
           </Button>
           <Button size="compact-md" variant="light" disabled={rows.length === 0} onClick={print}>
-            Print or save PDF
+            {hx('Print or save PDF', 'Print ya PDF save karein')}
           </Button>
           <Button size="compact-md" variant="subtle" disabled={rows.length === 0} onClick={copy}>
-            Copy text
+            {hx('Copy text', 'Text copy karein')}
           </Button>
         </Group>
       </Group>
 
       {rows.length === 0 ? (
         <Text size="sm" c="dimmed">
-          {empty ? 'Nothing to list yet. Place households in rooms on the Room board and they appear here.' : 'No room is in use at this place yet.'}
+          {empty
+            ? hx(
+                'Nothing to list yet. Place households in rooms on the Room board and they appear here.',
+                'Abhi list khaali hai. Kamre baantne ke baad parivaar yahaan dikhenge.',
+              )
+            : hx('No room is in use at this place yet.', 'Abhi yahaan koi kamra istemaal mein nahi hai.')}
         </Text>
       ) : (
         <Table.ScrollContainer minWidth={560}>
           <Table verticalSpacing={6} horizontalSpacing="xs" withRowBorders>
             <Table.Thead>
               <Table.Tr>
-                {siteId === 'all' && <Table.Th>Place</Table.Th>}
-                <Table.Th>Room</Table.Th>
-                <Table.Th>Guests</Table.Th>
-                <Table.Th ta="right">People</Table.Th>
-                <Table.Th>Stay</Table.Th>
-                <Table.Th>Notes</Table.Th>
+                {siteId === 'all' && <Table.Th>{hx('Place', 'Jagah')}</Table.Th>}
+                <Table.Th>{hx('Room', 'Kamra')}</Table.Th>
+                <Table.Th>{hx('Guests', 'Mehmaan')}</Table.Th>
+                <Table.Th ta="right">{hx('People', 'Log')}</Table.Th>
+                <Table.Th>{hx('Stay', 'Thahraav')}</Table.Th>
+                <Table.Th>{hx('Notes', 'Tippani')}</Table.Th>
               </Table.Tr>
             </Table.Thead>
             <Table.Tbody>
@@ -129,7 +183,7 @@ export function RoomingList({
                     </Text>
                     {r.floor && (
                       <Text size="xs" c="dimmed">
-                        Floor {r.floor}
+                        {hx('Floor', 'Manzil')} {r.floor}
                       </Text>
                     )}
                   </Table.Td>
@@ -140,7 +194,7 @@ export function RoomingList({
                   </Table.Td>
                   <Table.Td ta="right">{r.people}</Table.Td>
                   <Table.Td style={{ whiteSpace: 'nowrap' }}>
-                    {r.checkIn} to {r.checkOut}
+                    {r.checkIn} {hx('to', 'se')} {r.checkOut}
                   </Table.Td>
                   <Table.Td>
                     <Text size="xs" c="dimmed">

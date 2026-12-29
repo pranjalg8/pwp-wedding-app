@@ -7,7 +7,7 @@ import { PinModal } from './PinGate';
 // It switches itself off after 30 minutes without any activity (every click or key press pushes that back),
 // when you press Lock, or when you sign out. What is stored is only the time it runs out, never the PIN.
 // The PIN is a guard against accidental edits; what the database lets you change is decided by your sign-in.
-const KEY = 'pwp.editMode.until';
+const KEY = 'pwp.v2.editMode.until';
 const IDLE_MS = 30 * 60 * 1000;
 const EXTEND_EVERY_MS = 30 * 1000; // do not write to storage on every click
 

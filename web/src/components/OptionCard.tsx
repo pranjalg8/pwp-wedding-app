@@ -1,3 +1,5 @@
+import { plannerTerm } from '../lib/plannerTerms';
+import { useHinglish } from '../hooks/useLanguage';
 import { useState } from 'react';
 import { Anchor, Badge, Button, Collapse, Group, Paper, Select, Stack, Text } from '@mantine/core';
 import { supabase, type ChatMessage, type PlanningItem, type TaskOption } from '../lib/supabase';
@@ -32,6 +34,7 @@ export function OptionCard({
   onChanged: () => void;
   onEdit: (o: TaskOption) => void;
 }) {
+  const h = useHinglish();
   const [showDetails, setShowDetails] = useState(false);
   const phone = meta(option, 'phone');
   const email = meta(option, 'email');
@@ -64,14 +67,14 @@ export function OptionCard({
               size="xs"
               w={130}
               allowDeselect={false}
-              data={OPTION_STATUS_ORDER.map((s) => ({ value: s, label: OPTION_STATUS_LABEL[s] }))}
+              data={OPTION_STATUS_ORDER.map((s) => ({ value: s, label: plannerTerm(h, OPTION_STATUS_LABEL[s]) }))}
               value={option.status}
               onChange={setStatus}
-              aria-label="Option status"
+              aria-label={h('Option status', 'Vikalp ki sthiti')}
             />
           ) : (
             <Badge color={OPTION_STATUS_COLOR[option.status]} variant="light">
-              {OPTION_STATUS_LABEL[option.status]}
+              {plannerTerm(h, OPTION_STATUS_LABEL[option.status])}
             </Badge>
           )}
         </Group>
@@ -91,7 +94,7 @@ export function OptionCard({
           <Group gap="md">
             {money.paid > 0 && (
               <Text size="sm" fw={600} c="teal">
-                Paid {formatInr(money.paid)}
+                {h('Paid', 'De diya')} {formatInr(money.paid)}
               </Text>
             )}
             {money.planned > 0 && (
@@ -101,7 +104,8 @@ export function OptionCard({
             )}
             {money.openCount > 0 && (
               <Text size="sm" c="dimmed">
-                {money.openCount} quote{money.openCount === 1 ? '' : 's'}
+                {money.openCount} {h('quote', 'daam')}
+                {money.openCount === 1 ? '' : h('s', '')}
               </Text>
             )}
           </Group>
@@ -139,7 +143,8 @@ export function OptionCard({
         {items.length > 0 && (
           <>
             <Anchor component="button" type="button" size="xs" c="rose" ta="left" onClick={() => setShowDetails((o) => !o)}>
-              {showDetails ? 'Hide' : 'Show'} details ({items.length})
+              {showDetails ? h('Hide', 'Chhupaayein') : h('Show', 'Dikhaayein')} {h('details (', 'jaankari (')}
+              {items.length})
             </Anchor>
             <Collapse expanded={showDetails}>
               <Stack gap={6}>
@@ -168,7 +173,7 @@ export function OptionCard({
                           </Text>
                           {i.amount_kind && (
                             <Text size="xs" c="dimmed">
-                              {KIND_LABEL[i.amount_kind]}
+                              {plannerTerm(h, KIND_LABEL[i.amount_kind])}
                             </Text>
                           )}
                         </div>
@@ -185,7 +190,7 @@ export function OptionCard({
 
         {editMode && (
           <Anchor component="button" type="button" size="xs" c="dimmed" ta="left" onClick={() => onEdit(option)}>
-            Edit option
+            {h('Edit option', 'Vikalp badlein')}
           </Anchor>
         )}
       </Stack>

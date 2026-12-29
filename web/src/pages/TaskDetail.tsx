@@ -1,3 +1,5 @@
+import { plannerTerm } from '../lib/plannerTerms';
+import { useHinglish } from '../hooks/useLanguage';
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { Accordion, Anchor, Badge, Group, Paper, Stack, Text } from '@mantine/core';
@@ -26,6 +28,7 @@ import { firstError } from '../lib/loadState';
 import { LoadError, PageSkeleton } from '../components/PageSkeleton';
 
 export function TaskDetail() {
+  const h = useHinglish();
   const { taskId } = useParams();
   const { isUnlocked } = useEditMode();
   const [task, setTask] = useState<Task | null>(null);
@@ -69,7 +72,7 @@ export function TaskDetail() {
         ...taskRow.source_msg_ids,
         ...optionRows.flatMap((x) => x.source_msg_ids),
         ...itemRows.flatMap((x) => x.source_msg_ids ?? []),
-      ])
+      ]),
     );
     if (ids.length) {
       const { data } = await supabase.from('messages').select('*').in('msg_id', ids).eq('is_noise', false);
@@ -88,7 +91,7 @@ export function TaskDetail() {
         ]
       : [],
     loadTask,
-    { immediate: true }
+    { immediate: true },
   );
   // Editors call back with their own arguments; reload ignores them.
   const load = () => loadTask();
@@ -97,9 +100,13 @@ export function TaskDetail() {
     return (
       <Stack>
         <Anchor component={Link} to="/tasks" size="sm" c="dimmed">
-          ← All tasks
+          {h('← All tasks', '← Saare kaam')}
         </Anchor>
-        <EmptyState icon="search" title="That task doesn't exist" hint="It may have been removed. Head back to all tasks." />
+        <EmptyState
+          icon="search"
+          title={h("That task doesn't exist", 'Yeh kaam nahi mila')}
+          hint={h('It may have been removed. Head back to all tasks.', 'Shayad hata diya gaya hai. Saare kaam dekhein.')}
+        />
       </Stack>
     );
   }
@@ -111,7 +118,7 @@ export function TaskDetail() {
   const due = dueBadge(task.due_date, done);
 
   const sortedOptions = [...options].sort(
-    (a, b) => OPTION_STATUS_ORDER.indexOf(a.status) - OPTION_STATUS_ORDER.indexOf(b.status) || a.sort_order - b.sort_order
+    (a, b) => OPTION_STATUS_ORDER.indexOf(a.status) - OPTION_STATUS_ORDER.indexOf(b.status) || a.sort_order - b.sort_order,
   );
   const live = sortedOptions.filter((o) => o.status !== 'on_hold' && o.status !== 'rejected');
   const parked = sortedOptions.filter((o) => o.status === 'on_hold' || o.status === 'rejected');
@@ -132,7 +139,7 @@ export function TaskDetail() {
   return (
     <Stack gap="md">
       <Anchor component={Link} to="/tasks" size="sm" c="dimmed">
-        ← All tasks
+        {h('← All tasks', '← Saare kaam')}
       </Anchor>
 
       <PageHeader
@@ -140,24 +147,24 @@ export function TaskDetail() {
         title={task.title}
         action={
           <EditButton variant="light" size="xs" onClick={() => setEditingTask(true)} style={{ flexShrink: 0 }}>
-            Edit task
+            {h('Edit task', 'Kaam badlein')}
           </EditButton>
         }
       />
 
       <Group gap={6}>
         <Badge color={STATUS_COLOR[task.status]} variant="light">
-          {STATUS_LABEL[task.status]}
+          {plannerTerm(h, STATUS_LABEL[task.status])}
         </Badge>
-        {task.priority === 'high' && !done && <Badge color="red">High priority</Badge>}
+        {task.priority === 'high' && !done && <Badge color="red">{h('High priority', 'Zaroori')}</Badge>}
         {task.owner && (
           <Badge color="gray" variant="outline">
-            {OWNER_LABEL[task.owner]}
+            {plannerTerm(h, OWNER_LABEL[task.owner])}
           </Badge>
         )}
         {due && (
           <Badge color={due.color} variant="light" tt="none">
-            {due.label}
+            {plannerTerm(h, due.label)}
           </Badge>
         )}
         {topic && (
@@ -172,7 +179,7 @@ export function TaskDetail() {
       {taskLevelItems.length > 0 && (
         <Stack gap="xs">
           <Text fw={600} c="dimmed" size="sm">
-            Details
+            {h('Details', 'Jaankari')}
           </Text>
           {taskLevelItems.map((i) => (
             <Paper key={i.id} withBorder p="sm">
@@ -194,7 +201,7 @@ export function TaskDetail() {
                     </Text>
                     {i.amount_kind && (
                       <Text size="xs" c="dimmed">
-                        {KIND_LABEL[i.amount_kind]}
+                        {plannerTerm(h, KIND_LABEL[i.amount_kind])}
                       </Text>
                     )}
                   </div>
@@ -207,10 +214,11 @@ export function TaskDetail() {
 
       <Group justify="space-between" align="center">
         <Text fw={600} c="dimmed" size="sm">
-          Options ({options.length})
+          {h('Options (', 'Vikalp (')}
+          {options.length})
         </Text>
         <EditButton size="xs" variant="light" onClick={() => setEditingOption('new')}>
-          Add option
+          {h('Add option', 'Vikalp jodein')}
         </EditButton>
       </Group>
 
@@ -218,8 +226,11 @@ export function TaskDetail() {
         <EmptyState
           compact
           icon="receipt"
-          title="No options yet"
-          hint="Add the vendors or candidates you're comparing for this task."
+          title={h('No options yet', 'Abhi koi option nahi')}
+          hint={h(
+            "Add the vendors or candidates you're comparing for this task.",
+            'Jin vendors ya logon ki tulna kar rahe hain, unhe jodein.',
+          )}
         />
       )}
 
@@ -228,7 +239,10 @@ export function TaskDetail() {
       {parked.length > 0 && (
         <Accordion variant="contained" radius="lg">
           <Accordion.Item value="parked">
-            <Accordion.Control>Parked: on hold or rejected ({parked.length})</Accordion.Control>
+            <Accordion.Control>
+              {h('Parked: on hold or rejected (', 'Filhaal alag rakhe ya mana kiye (')}
+              {parked.length})
+            </Accordion.Control>
             <Accordion.Panel>
               <Stack gap="sm" pt="xs">
                 {parked.map(card)}
@@ -239,16 +253,14 @@ export function TaskDetail() {
       )}
 
       <MessageThread
-        label="general discussion"
+        label={h('general discussion', 'Aam baatcheet')}
         msgIds={task.source_msg_ids}
         messages={messages}
         editMode={isUnlocked}
         onChanged={load}
       />
 
-      {editingTask && (
-        <TaskEditor task={task} topics={topics} opened onClose={() => setEditingTask(false)} onSaved={load} />
-      )}
+      {editingTask && <TaskEditor task={task} topics={topics} opened onClose={() => setEditingTask(false)} onSaved={load} />}
       {editingOption && (
         <OptionEditor
           taskId={task.id}

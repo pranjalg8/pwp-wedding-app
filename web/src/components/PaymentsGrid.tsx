@@ -1,3 +1,4 @@
+import { useHinglish } from '../hooks/useLanguage';
 // The payments still to make as one spreadsheet: each month's payments, then a total row for the month with the funds
 // left after it, and the totals pinned at the bottom. In edit mode the cells of the Together view can be changed in
 // place; the amount follows quantity x rate, your share follows the amount less Paridhi's, and every total on the page
@@ -13,7 +14,8 @@ import { formatInr } from '../lib/topicMeta';
 import { EditButton } from './EditButton';
 import { SheetGrid } from './SheetGrid';
 
-const inr = (v: number | null | undefined) => (v === null || v === undefined || Number.isNaN(v) ? '' : formatInr(Math.round(v * 100) / 100));
+const inr = (v: number | null | undefined) =>
+  v === null || v === undefined || Number.isNaN(v) ? '' : formatInr(Math.round(v * 100) / 100);
 const isLine = (r: PayRow | undefined) => r?.kind === 'line';
 const canEdit = (r: PayRow | undefined, unlocked: boolean) => unlocked && !!r && r.kind === 'line' && r.editable;
 
@@ -44,6 +46,8 @@ export function PaymentsGrid({
   onEdit: (p: Scheduled) => void;
   onSave: (id: string, patch: LinePatch) => Promise<void>;
 }) {
+  const hx = useHinglish();
+
   const phone = useMediaQuery('(max-width: 48em)');
   const [working, setWorking] = useState(false);
   const rows = useMemo(() => paymentRows({ plan, side, schedule, today }), [plan, side, schedule, today]);
@@ -60,24 +64,26 @@ export function PaymentsGrid({
       type: 'rightAligned',
       width: 130,
       cellDataType: false,
-      valueFormatter: (p: ValueFormatterParams<PayRow>) => (p.data?.inflow && field === 'amount' ? `+${inr(-(p.value as number))}` : inr(p.value as number)),
+      valueFormatter: (p: ValueFormatterParams<PayRow>) =>
+        p.data?.inflow && field === 'amount' ? `+${inr(-(p.value as number))}` : inr(p.value as number),
       ...extra,
     });
     const cols: ColDef<PayRow>[] = [
       {
         field: 'due_date',
-        headerName: 'Due',
+        headerName: hx('Due', 'Kab dena hai'),
         width: 92,
         cellDataType: false,
         editable: edit,
         cellEditor: 'agDateStringCellEditor',
         valueFormatter: (p) => (isLine(p.data) && p.value ? shortDate(p.value as string) : ''),
         cellClassRules: { 'sheet-late': (p) => !!p.data?.late },
-        tooltipValueGetter: (p) => (p.data?.late ? `${p.data.late} day${p.data.late === 1 ? '' : 's'} overdue` : undefined),
+        tooltipValueGetter: (p) =>
+          p.data?.late ? hx(`${p.data.late} day${p.data.late === 1 ? '' : 's'} overdue`, `${p.data.late} din der`) : undefined,
       },
       {
         field: 'payee',
-        headerName: 'Pay to',
+        headerName: hx('Pay to', 'Kise dena hai'),
         pinned: 'left',
         width: phone ? 150 : 230,
         cellDataType: false,
@@ -85,50 +91,97 @@ export function PaymentsGrid({
         tooltipValueGetter: (p) => {
           const r = p.data;
           if (!r || r.kind !== 'line') return undefined;
-          if (r.worked != null && Math.abs(r.worked - r.amount) > 0.5 && both) return `The stored amount (${inr(r.amount)}) differs from quantity × rate (${inr(r.worked)}). Change a cell to recompute it.`;
-          return r.amount === 0 ? 'Included, nothing to pay' : r.payee;
+          if (r.worked != null && Math.abs(r.worked - r.amount) > 0.5 && both)
+            return hx(
+              `The stored amount (${inr(r.amount)}) differs from quantity × rate (${inr(r.worked)}). Change a cell to recompute it.`,
+              `Darj rakam (${inr(r.amount)}) ginti × dar (${inr(r.worked)}) se alag hai. Dobara jodne ke liye cell badlein.`,
+            );
+          return r.amount === 0 ? hx('Included, nothing to pay', 'Shaamil hai, kuch nahi dena') : r.payee;
         },
       },
       {
         field: 'topic_id',
-        headerName: 'Area',
+        headerName: hx('Area', 'Mad'),
         width: 150,
         cellDataType: false,
         editable: edit,
         cellEditor: 'agSelectCellEditor',
         cellEditorParams: { values: ['', ...topics.map((t) => t.id)] },
-        valueFormatter: (p) => (isLine(p.data) ? (p.value ? (topicLabel.get(p.value as string) ?? '') : 'Unassigned') : ''),
+        valueFormatter: (p) =>
+          isLine(p.data) ? (p.value ? (topicLabel.get(p.value as string) ?? '') : hx('Unassigned', 'Koi tay nahi')) : '',
       },
     ];
     if (working) {
       cols.push(
-        { field: 'quantity', headerName: 'Qty', type: 'rightAligned', width: 80, cellDataType: false, cellEditor: 'agNumberCellEditor', cellEditorParams: { min: 0 }, editable: (p) => edit(p) && !p.data?.basis, tooltipValueGetter: (p) => (p.data?.basis ? 'Follows the stay plan' : undefined) },
-        { field: 'unit', headerName: 'Unit', width: 90, cellDataType: false, editable: edit },
-        money('rate', 'Rate', { width: 110, editable: edit, cellEditor: 'agNumberCellEditor', cellEditorParams: { min: 0 } }),
-        money('adjustment', '±', { width: 100, editable: edit, cellEditor: 'agNumberCellEditor', valueFormatter: (p) => (p.value ? inr(p.value as number) : '') }),
+        {
+          field: 'quantity',
+          headerName: hx('Qty', 'Ginti'),
+          type: 'rightAligned',
+          width: 80,
+          cellDataType: false,
+          cellEditor: 'agNumberCellEditor',
+          cellEditorParams: { min: 0 },
+          editable: (p) => edit(p) && !p.data?.basis,
+          tooltipValueGetter: (p) => (p.data?.basis ? hx('Follows the stay plan', 'Stay plan ke hisaab se') : undefined),
+        },
+        { field: 'unit', headerName: hx('Unit', 'Ikai'), width: 90, cellDataType: false, editable: edit },
+        money('rate', hx('Rate', 'Dar'), {
+          width: 110,
+          editable: edit,
+          cellEditor: 'agNumberCellEditor',
+          cellEditorParams: { min: 0 },
+        }),
+        money('adjustment', '±', {
+          width: 100,
+          editable: edit,
+          cellEditor: 'agNumberCellEditor',
+          valueFormatter: (p) => (p.value ? inr(p.value as number) : ''),
+        }),
       );
     }
     cols.push(
-      money('amount', both ? 'Amount' : `${side === 'pranjal' ? 'Your' : 'Her'} share`, {
-        editable: (p) => edit(p) && p.data?.worked == null,
-        cellEditor: 'agNumberCellEditor',
-        cellEditorParams: { min: 0 },
-        cellClassRules: { 'sheet-inflow': (p) => !!p.data?.inflow, 'sheet-formula': (p) => isLine(p.data) && p.data?.worked != null },
-        tooltipValueGetter: (p) => (isLine(p.data) && p.data?.worked != null ? 'Quantity × rate ± adjustment' : undefined),
-      }),
+      money(
+        'amount',
+        both
+          ? hx('Amount', 'Rakam')
+          : hx(`${side === 'pranjal' ? 'Your' : 'Her'} share`, `${side === 'pranjal' ? 'Aapka' : 'Paridhi ka'} hissa`),
+        {
+          editable: (p) => edit(p) && p.data?.worked == null,
+          cellEditor: 'agNumberCellEditor',
+          cellEditorParams: { min: 0 },
+          cellClassRules: {
+            'sheet-inflow': (p) => !!p.data?.inflow,
+            'sheet-formula': (p) => isLine(p.data) && p.data?.worked != null,
+          },
+          tooltipValueGetter: (p) =>
+            isLine(p.data) && p.data?.worked != null ? hx('Quantity × rate ± adjustment', 'Ginti × dar ± badlaav') : undefined,
+        },
+      ),
     );
     if (both) {
       cols.push(
-        money('paridhi', 'Paridhi’s share', { editable: edit, cellEditor: 'agNumberCellEditor', cellEditorParams: { min: 0 } }),
-        money('mine', 'Your share', { cellClassRules: { 'sheet-formula': (p) => isLine(p.data) } , tooltipValueGetter: (p) => (isLine(p.data) ? 'Amount less Paridhi’s share' : undefined) }),
+        money('paridhi', hx('Paridhi’s share', 'Paridhi ka hissa'), {
+          editable: edit,
+          cellEditor: 'agNumberCellEditor',
+          cellEditorParams: { min: 0 },
+        }),
+        money('mine', hx('Your share', 'Aapka hissa'), {
+          cellClassRules: { 'sheet-formula': (p) => isLine(p.data) },
+          tooltipValueGetter: (p) => (isLine(p.data) ? hx('Amount less Paridhi’s share', 'Paridhi ka hissa ghataakar') : undefined),
+        }),
       );
     } else {
-      cols.push(money('whole', 'Whole payment', { valueFormatter: (p) => (p.data && p.value !== undefined && (p.value as number) - p.data.amount > 0.005 ? inr(p.value as number) : '') }));
+      cols.push(
+        money('whole', hx('Whole payment', 'Poori payment'), {
+          valueFormatter: (p) =>
+            p.data && p.value !== undefined && (p.value as number) - p.data.amount > 0.005 ? inr(p.value as number) : '',
+        }),
+      );
     }
     cols.push(
       {
         field: 'estimate',
-        headerName: 'Estimate',
+        headerName: hx('Estimate', 'Andaaza'),
         width: 96,
         cellDataType: false,
         editable: edit,
@@ -136,8 +189,19 @@ export function PaymentsGrid({
         valueGetter: (p) => (isLine(p.data) ? !!p.data?.estimate : null),
         cellRendererSelector: (p) => (isLine(p.data) ? { component: 'agCheckboxCellRenderer' } : undefined),
       },
-      { field: 'note', headerName: 'Note', minWidth: 200, flex: 1, cellDataType: false, editable: edit, tooltipField: 'note' },
-      money('balance', 'Left after', { headerTooltip: 'Funds left after everything due up to then', cellClassRules: { 'sheet-short': (p) => typeof p.value === 'number' && p.value < 0 } }),
+      {
+        field: 'note',
+        headerName: hx('Note', 'Tippani'),
+        minWidth: 200,
+        flex: 1,
+        cellDataType: false,
+        editable: edit,
+        tooltipField: 'note',
+      },
+      money('balance', hx('Left after', 'Baad mein bacha'), {
+        headerTooltip: hx('Funds left after everything due up to then', 'Tab tak ki denadaari ke baad bache paise'),
+        cellClassRules: { 'sheet-short': (p) => typeof p.value === 'number' && p.value < 0 },
+      }),
     );
     if (isUnlocked) {
       cols.push({
@@ -153,15 +217,15 @@ export function PaymentsGrid({
             <Group gap={4} wrap="nowrap" h="100%" align="center">
               {line.amount === 0 ? (
                 <Button size="compact-xs" variant="light" onClick={() => onSettle(line)}>
-                  Mark done
+                  {hx('Mark done', 'Poora hua')}
                 </Button>
               ) : (
                 <Button size="compact-xs" variant="light" onClick={() => onPaid(line)}>
-                  Mark paid
+                  {hx('Mark paid', 'De diya')}
                 </Button>
               )}
               <Button size="compact-xs" variant="subtle" onClick={() => onEdit(line)}>
-                Edit
+                {hx('Edit', 'Badlein')}
               </Button>
             </Group>
           );
@@ -169,7 +233,7 @@ export function PaymentsGrid({
       });
     }
     return cols;
-  }, [working, both, side, phone, isUnlocked, topics, topicLabel, stored, onPaid, onSettle, onEdit]);
+  }, [hx, working, both, side, phone, isUnlocked, topics, topicLabel, stored, onPaid, onSettle, onEdit]);
 
   async function cellEdit(e: CellEditRequestEvent<PayRow>) {
     const r = e.data;
@@ -180,7 +244,7 @@ export function PaymentsGrid({
     const key: LineField = field === 'paridhi' ? 'paridhi_amount' : field === 'estimate' ? 'is_estimate' : field;
     const res = linePatch(line, key, e.newValue);
     if ('error' in res) {
-      notifications.show({ color: 'red', title: 'Not changed', message: res.error });
+      notifications.show({ color: 'red', title: hx('Not changed', 'Nahi badla'), message: res.error });
       return;
     }
     await onSave(line.id, res.patch);
@@ -189,14 +253,19 @@ export function PaymentsGrid({
   return (
     <div>
       <Group justify="space-between" mb="xs" gap="xs">
-        <Switch size="sm" checked={working} onChange={(e) => setWorking(e.currentTarget.checked)} label="Show quantity × rate" />
+        <Switch
+          size="sm"
+          checked={working}
+          onChange={(e) => setWorking(e.currentTarget.checked)}
+          label={hx('Show quantity × rate', 'Ginti × dar dikhaayein')}
+        />
         <EditButton size="sm" variant="light" onClick={onAdd}>
-          Add a payment due
+          {hx('Add a payment due', 'Baaki payment jodein')}
         </EditButton>
       </Group>
       {rows.length === 0 ? (
         <Text size="sm" c="dimmed">
-          Nothing left to pay.
+          {hx('Nothing left to pay.', 'Sab chuka diya.')}
         </Text>
       ) : (
         <SheetGrid<PayRow>
@@ -205,16 +274,24 @@ export function PaymentsGrid({
           columnDefs={columns}
           defaultColDef={{ sortable: false, resizable: true, suppressHeaderMenuButton: true }}
           getRowId={(p) => p.data.rowId}
-          getRowClass={(p: RowClassParams<PayRow>) => (p.data?.kind === 'subtotal' ? (p.data.empty ? 'sheet-subtotal sheet-empty' : 'sheet-subtotal') : undefined)}
+          getRowClass={(p: RowClassParams<PayRow>) =>
+            p.data?.kind === 'subtotal' ? (p.data.empty ? 'sheet-subtotal sheet-empty' : 'sheet-subtotal') : undefined
+          }
           onCellEditRequest={(e) => void cellEdit(e)}
         />
       )}
       <Text size="xs" c="dimmed" mt={6}>
         {isUnlocked
           ? both
-            ? 'Double-click a cell to change it. Amounts worked out as quantity × rate change with those cells.'
-            : 'Pick Together to change figures in the grid; this view splits payments into shares.'
-          : 'Enter the PIN to change figures in the grid.'}
+            ? hx(
+                'Double-click a cell to change it. Amounts worked out as quantity × rate change with those cells.',
+                'Cell badalne ke liye do baar dabaayein. Ginti ya dar badalne par rakam badlegi.',
+              )
+            : hx(
+                'Pick Together to change figures in the grid; this view splits payments into shares.',
+                'Badalne ke liye Dono chunein. Abhi hisse dikh rahe hain.',
+              )
+          : hx('Enter the PIN to change figures in the grid.', 'Rakam badalne ke liye PIN daalein.')}
       </Text>
     </div>
   );

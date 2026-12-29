@@ -1,3 +1,4 @@
+import { useHinglish } from '../hooks/useLanguage';
 // By area as one spreadsheet: the total, each header (Gold, Wedding, Post-wedding), its areas and, opened, the
 // payments in an area. A header's figures are the sum of its areas, and the total is the sum of the headers; the
 // contingency buffer is listed after the total because it is kept outside the budget. In edit mode a budget cell can be
@@ -36,6 +37,7 @@ export function AreasGrid({
   onSaveArea: (topicId: string, allocation: number | null) => Promise<void>;
   onSaveHeader: (field: (typeof HEADER_FIELD)[keyof typeof HEADER_FIELD], value: number | null) => Promise<void>;
 }) {
+  const h = useHinglish();
   // Headers start open and areas closed, so the first view is the roll-up of each header.
   const [open, setOpen] = useState<Set<string>>(() => new Set(START));
   const rows = useMemo(() => areaGridRows({ tree, topics, areas, side, open }), [tree, topics, areas, side, open]);
@@ -61,7 +63,7 @@ export function AreasGrid({
     const cols: ColDef<AreaGridRow>[] = [
       {
         field: 'label',
-        headerName: side === 'both' ? 'Area' : 'Header and area',
+        headerName: side === 'both' ? h('Area', 'Hissa') : h('Header and area', 'Group aur hissa'),
         pinned: 'left',
         minWidth: 220,
         flex: 1,
@@ -70,10 +72,19 @@ export function AreasGrid({
           const r = p.data;
           if (!r) return null;
           const pad = r.depth * 16;
-          const text = r.kind === 'line' ? `${shortDate(r.date ?? '')}  ${r.label}${r.lineKind === 'paid' ? ' (paid)' : ''}` : r.label;
+          const text =
+            r.kind === 'line'
+              ? `${shortDate(r.date ?? '')}  ${r.label}${r.lineKind === 'paid' ? h('(paid)', '(diya)') : ''}`
+              : r.label;
           return r.canOpen ? (
-            <UnstyledButton onClick={() => toggle(r.rowId)} style={{ paddingLeft: pad, display: 'flex', alignItems: 'center', gap: 4, height: '100%' }} aria-expanded={r.open}>
-              <span className="twist" data-open={r.open || undefined}><Icon name="down" size={14} /></span>
+            <UnstyledButton
+              onClick={() => toggle(r.rowId)}
+              style={{ paddingLeft: pad, display: 'flex', alignItems: 'center', gap: 4, height: '100%' }}
+              aria-expanded={r.open}
+            >
+              <span className="twist" data-open={r.open || undefined}>
+                <Icon name="down" size={14} />
+              </span>
               <span>{text}</span>
             </UnstyledButton>
           ) : (
@@ -89,34 +100,67 @@ export function AreasGrid({
           editable: (p) => isUnlocked && !!p.data?.budgetEditable,
           cellEditor: 'agNumberCellEditor',
           cellEditorParams: { min: 0 },
-          cellClassRules: { 'sheet-formula': (p) => p.data?.kind === 'total' || (side === 'both' && p.data?.kind === 'header'), 'sheet-muted': (p) => p.value === null && (p.data?.kind === 'area' || p.data?.kind === 'header') },
-          valueFormatter: (p) => (p.value === null ? (p.data?.budgetEditable ? 'Not set' : '') : inr(p.value as number)),
-          tooltipValueGetter: (p) => (p.data?.kind === 'total' ? 'Sum of the headers' : side === 'both' && p.data?.kind === 'header' ? 'Sum of its areas' : undefined),
+          cellClassRules: {
+            'sheet-formula': (p) => p.data?.kind === 'total' || (side === 'both' && p.data?.kind === 'header'),
+            'sheet-muted': (p) => p.value === null && (p.data?.kind === 'area' || p.data?.kind === 'header'),
+          },
+          valueFormatter: (p) =>
+            p.value === null ? (p.data?.budgetEditable ? h('Not set', 'Tay nahi') : '') : inr(p.value as number),
+          tooltipValueGetter: (p) =>
+            p.data?.kind === 'total'
+              ? h('Sum of the headers', 'Saare groups ka jod')
+              : side === 'both' && p.data?.kind === 'header'
+                ? h('Sum of its areas', 'Iske hisson ka jod')
+                : undefined,
         }),
       );
     cols.push(
-      money('paid', 'Paid'),
-      money('pending', 'Still to pay', { cellClassRules: { 'sheet-estimate': (p) => !!p.data?.estimate && (p.data?.pending ?? 0) > 0 }, tooltipValueGetter: (p) => (p.data?.estimate && (p.data?.pending ?? 0) > 0 ? 'Includes estimates' : undefined) }),
-      money('used', 'Paid + to pay', { cellClassRules: { 'sheet-formula': (p) => p.data?.kind !== 'label' } }),
+      money('paid', h('Paid', 'De diya')),
+      money('pending', h('Still to pay', 'Dena baaki'), {
+        cellClassRules: { 'sheet-estimate': (p) => !!p.data?.estimate && (p.data?.pending ?? 0) > 0 },
+        tooltipValueGetter: (p) =>
+          p.data?.estimate && (p.data?.pending ?? 0) > 0 ? h('Includes estimates', 'Andaaze bhi shaamil hain') : undefined,
+      }),
+      money('used', h('Paid + to pay', 'Diya aur dena hai'), { cellClassRules: { 'sheet-formula': (p) => p.data?.kind !== 'label' } }),
     );
     if (side !== 'paridhi')
       cols.push(
-        money('left', 'Left', {
-          cellClassRules: { 'sheet-short': (p) => typeof p.value === 'number' && p.value < 0, 'sheet-formula': (p) => p.value !== null },
-          valueFormatter: (p) => (p.value === null || p.value === undefined ? '' : (p.value as number) < 0 ? `${inr(-(p.value as number))} over` : inr(p.value as number)),
-          tooltipValueGetter: (p) => (p.value !== null && p.value !== undefined ? 'Budget less paid and still to pay' : undefined),
+        money('left', h('Left', 'Bacha'), {
+          cellClassRules: {
+            'sheet-short': (p) => typeof p.value === 'number' && p.value < 0,
+            'sheet-formula': (p) => p.value !== null,
+          },
+          valueFormatter: (p) =>
+            p.value === null || p.value === undefined
+              ? ''
+              : (p.value as number) < 0
+                ? `${inr(-(p.value as number))} over`
+                : inr(p.value as number),
+          tooltipValueGetter: (p) =>
+            p.value !== null && p.value !== undefined
+              ? h('Budget less paid and still to pay', 'Budget se diya aur dena baaki ghataakar')
+              : undefined,
         }),
       );
-    if (side === 'both') cols.push({ field: 'note', headerName: 'Quotes', minWidth: 220, flex: 1, cellDataType: false, tooltipField: 'note', cellClass: 'sheet-note' });
+    if (side === 'both')
+      cols.push({
+        field: 'note',
+        headerName: h('Quotes', 'Daam'),
+        minWidth: 220,
+        flex: 1,
+        cellDataType: false,
+        tooltipField: 'note',
+        cellClass: 'sheet-note',
+      });
     return cols;
-  }, [side, isUnlocked]);
+  }, [side, isUnlocked, h]);
 
   async function cellEdit(e: CellEditRequestEvent<AreaGridRow>) {
     const r = e.data;
     if (!r?.budgetEditable || !isUnlocked) return;
     const res = parseBudget(e.newValue);
     if ('error' in res) {
-      notifications.show({ color: 'red', title: 'Not changed', message: res.error });
+      notifications.show({ color: 'red', title: h('Not changed', 'Badlaav nahi hua'), message: res.error });
       return;
     }
     if (r.budgetEditable === 'area' && r.topicId) await onSaveArea(r.topicId, res.value);
@@ -127,11 +171,11 @@ export function AreasGrid({
     <div>
       <Group justify="space-between" mb="xs" gap="xs">
         <Button size="compact-sm" variant="subtle" onClick={() => setOpen(allOpen ? new Set(START) : new Set(areaKeys(tree, rows)))}>
-          {allOpen ? 'Show headers only' : 'Open every area'}
+          {allOpen ? h('Show headers only', 'Sirf group dikhaayein') : h('Open every area', 'Saare hisse kholein')}
         </Button>
         {side === 'both' && (
           <EditButton size="sm" variant="light" onClick={onEditBudgets}>
-            Set area budgets
+            {h('Set area budgets', 'Hisson ka budget rakhein')}
           </EditButton>
         )}
       </Group>
@@ -145,12 +189,21 @@ export function AreasGrid({
       />
       <Text size="xs" c="dimmed" mt={6}>
         {side === 'paridhi'
-          ? 'Her share of what is paid and still to pay in each area. Budgets are for the wedding as a whole, so they show in Together.'
+          ? h(
+              'Her share of what is paid and still to pay in each area. Budgets are for the wedding as a whole, so they show in Together.',
+              'Har hisse mein unka diya aur dena baaki. Poori shaadi ka budget Together mein dikhta hai.',
+            )
           : isUnlocked
             ? side === 'both'
-              ? 'Double-click an area’s budget to change it; the header and total budgets add up from the areas.'
-              : 'Double-click a header’s budget to change your budget for it; the total adds them up.'
-            : 'Enter the PIN to change the budgets in the grid.'}
+              ? h(
+                  'Double-click an area’s budget to change it; the header and total budgets add up from the areas.',
+                  'Hisse ka budget badalne ke liye do baar dabaayein. Group aur kul budget apne aap judenge.',
+                )
+              : h(
+                  'Double-click a header’s budget to change your budget for it; the total adds them up.',
+                  'Group ka budget badalne ke liye do baar dabaayein. Kul budget apne aap judega.',
+                )
+            : h('Enter the PIN to change the budgets in the grid.', 'Budget badalne ke liye PIN daalein.')}
       </Text>
     </div>
   );

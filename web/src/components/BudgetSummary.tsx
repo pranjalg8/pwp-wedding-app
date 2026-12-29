@@ -1,3 +1,4 @@
+import { useHinglish } from '../hooks/useLanguage';
 import { Box, Group, Paper, SimpleGrid, Stack, Text } from '@mantine/core';
 import { daysBetween, monthLabel, shortDate, SIDE_LABEL, topUps, type BudgetSettings, type Plan, type Side } from '../lib/budgetPlan';
 import { formatInr } from '../lib/topicMeta';
@@ -42,6 +43,8 @@ export function BudgetSummary({
   today: string;
   onEditSettings: () => void;
 }) {
+  const hx = useHinglish();
+
   const total = settings?.total_budget ?? null;
   // Money kept outside the budget (the contingency buffer) is not counted against it.
   const committed = plan.paidTotal + plan.pendingTotal + notScheduled - outsideBudget;
@@ -50,10 +53,20 @@ export function BudgetSummary({
   const over = total !== null && committed > total;
 
   const segments = [
-    { key: 'paid', label: 'Paid', value: plan.paidTotal, color: 'var(--mantine-color-teal-6)' },
-    { key: 'pending', label: 'Still to pay', value: plan.pendingTotal - outsideBudget, color: 'var(--mantine-color-rose-6)' },
-    { key: 'unscheduled', label: 'Chosen, not scheduled yet', value: notScheduled, color: 'var(--mantine-color-orange-5)' },
-    { key: 'free', label: 'Left in the budget', value: free, color: 'var(--mantine-color-gray-4)' },
+    { key: 'paid', label: hx('Paid', 'De diya'), value: plan.paidTotal, color: 'var(--mantine-color-teal-6)' },
+    {
+      key: 'pending',
+      label: hx('Still to pay', 'Dena baaki'),
+      value: plan.pendingTotal - outsideBudget,
+      color: 'var(--mantine-color-rose-6)',
+    },
+    {
+      key: 'unscheduled',
+      label: hx('Chosen, not scheduled yet', 'Tay hai, tareekh baaki'),
+      value: notScheduled,
+      color: 'var(--mantine-color-orange-5)',
+    },
+    { key: 'free', label: hx('Left in the budget', 'Budget mein bacha'), value: free, color: 'var(--mantine-color-gray-4)' },
   ].filter((s) => s.value > 0);
 
   const lastMonth = plan.months[plan.months.length - 1];
@@ -65,46 +78,66 @@ export function BudgetSummary({
       <Stack gap="md">
         {side !== 'both' && (
           <Text size="sm" fw={600} c="rose">
-            {SIDE_LABEL[side]}'s share only
+            {SIDE_LABEL[side]}
+            {hx("'s share only", ' ka hissa hi')}
           </Text>
         )}
         <div className="money-head">
           <div>
             <Text size="sm" c="dimmed">
-              Left after paying everything
+              {hx('Left after paying everything', 'Sab dene ke baad bacha')}
             </Text>
             <Text ff="heading" className="money-figure" c={plan.leftAfterAll !== null && plan.leftAfterAll < 0 ? 'red' : undefined}>
-              {plan.leftAfterAll === null ? 'Funds not set' : signed(plan.leftAfterAll)}
+              {plan.leftAfterAll === null ? hx('Funds not set', 'Paise darj nahi') : signed(plan.leftAfterAll)}
             </Text>
             {plan.leftAfterAll !== null && (
               <Text size="sm" c="dimmed">
-                {(settings?.monthly_addition ?? 0) > 0 ? `Funds plus ${formatInr(settings?.monthly_addition ?? 0)} a month, less all still to pay` : 'Funds less everything still to pay'}
-                {side === 'both' && ", Paridhi's share included. Her repayments to you count from the day they are logged."}
-                {side === 'pranjal' && ". You pay her share to vendors too, so it counts until her repayment is logged."}
+                {(settings?.monthly_addition ?? 0) > 0
+                  ? hx(
+                      `Funds plus ${formatInr(settings?.monthly_addition ?? 0)} a month, less all still to pay`,
+                      `Maujooda rakam aur har mahine ${formatInr(settings?.monthly_addition ?? 0)}, baaki payments ghataakar`,
+                    )
+                  : hx('Funds less everything still to pay', 'Baaki payments ke baad bacha')}
+                {side === 'both' &&
+                  hx(
+                    ", Paridhi's share included. Her repayments to you count from the day they are logged.",
+                    ', Paridhi ka hissa bhi. Waapsi darj hone ke din se gini jaati hai.',
+                  )}
+                {side === 'pranjal' &&
+                  hx(
+                    '. You pay her share to vendors too, so it counts until her repayment is logged.',
+                    '. Paridhi ka hissa bhi aap dete hain, isliye waapsi darj hone tak woh gina jaayega.',
+                  )}
               </Text>
             )}
           </div>
           <Stack gap={2}>
             {plan.fundsNow === null ? (
               <Text size="sm" c="dimmed">
-                Add the money you have ready to see whether every month is covered.
+                {hx(
+                  'Add the money you have ready to see whether every month is covered.',
+                  'Har mahine ka hisaab jaanchne ke liye maujooda paise daalein.',
+                )}
               </Text>
             ) : plan.firstShort ? (
               <Text c="red" fw={600}>
-                Funds run short from {plan.firstShort.label}: {formatInr(Math.abs(plan.firstShort.balance ?? 0))} short once everything due by then is paid.
+                {hx('Funds run short from', 'Is samay se paise kam padenge')} {plan.firstShort.label}:{' '}
+                {formatInr(Math.abs(plan.firstShort.balance ?? 0))}{' '}
+                {hx('short once everything due by then is paid.', 'ki kami, tab tak ki sab payments ke baad.')}
               </Text>
             ) : (
               <Text c="teal" fw={600}>
-                Funds cover everything due through {lastMonth ? lastMonth.label : monthLabel(today.slice(0, 7))}.
+                {hx('Funds cover everything due through', 'Itne samay tak paise kaafi hain')}{' '}
+                {lastMonth ? lastMonth.label : monthLabel(today.slice(0, 7))}.
               </Text>
             )}
             {needs.length > 0 && (
               <Text size="sm">
-                Funds needed:{' '}
+                {hx('Funds needed:', 'Paise chahiye')}{' '}
                 {needs.map((n, i) => (
                   <span key={n.by}>
-                    {i > 0 ? ', then ' : ''}
-                    <b>{formatInr(n.amount)}</b> by {shortDate(n.by)}
+                    {i > 0 ? hx(', then ', ', phir ') : ''}
+                    <b>{formatInr(n.amount)}</b> {hx('by', 'tak')} {shortDate(n.by)}
                   </span>
                 ))}
                 .
@@ -112,28 +145,46 @@ export function BudgetSummary({
             )}
             {next && (
               <Text size="sm" c="dimmed">
-                Next: {formatInr(next.amount)} to {next.payee}, due {shortDate(next.due_date)}
-                {next.due_date < today ? ` (${daysBetween(next.due_date, today)} days overdue)` : ` (in ${daysBetween(today, next.due_date)} days)`}.
+                {hx('Next:', 'Agla')} {formatInr(next.amount)} {hx('to', 'ko')} {next.payee}
+                {hx(', due', ', tareekh')} {shortDate(next.due_date)}
+                {next.due_date < today
+                  ? hx(` (${daysBetween(next.due_date, today)} days overdue)`, ` (${daysBetween(next.due_date, today)} din der)`)
+                  : hx(` (in ${daysBetween(today, next.due_date)} days)`, ` (${daysBetween(today, next.due_date)} din mein)`)}
+                .
               </Text>
             )}
           </Stack>
         </div>
 
         <SimpleGrid cols={{ base: 1, xs: 3 }} spacing="lg">
-          <Stat label="Paid so far" value={formatInr(plan.paidTotal)} hint="From the payments ledger" />
           <Stat
-            label="Still to pay"
+            label={hx('Paid so far', 'Ab tak diya')}
+            value={formatInr(plan.paidTotal)}
+            hint={hx('From the payments ledger', 'Payment ke record se')}
+          />
+          <Stat
+            label={hx('Still to pay', 'Dena baaki')}
             value={formatInr(plan.pendingTotal)}
             hint={
               plan.pendingCount === 0
-                ? 'Nothing scheduled yet'
-                : `${plan.pendingCount} payment${plan.pendingCount === 1 ? '' : 's'}${plan.estimateTotal > 0 ? `, ${formatInr(plan.estimateTotal)} estimated` : ''}`
+                ? hx('Nothing scheduled yet', 'Abhi koi payment tay nahi')
+                : hx(
+                    `${plan.pendingCount} payment${plan.pendingCount === 1 ? '' : 's'}${plan.estimateTotal > 0 ? `, ${formatInr(plan.estimateTotal)} estimated` : ''}`,
+                    `${plan.pendingCount} payment${plan.estimateTotal > 0 ? ', ' + formatInr(plan.estimateTotal) + ' andaaza' : ''}`,
+                  )
             }
           />
           <Stat
-            label="Funds available"
-            value={plan.fundsNow === null ? 'Not set' : formatInr(plan.fundsNow)}
-            hint={plan.fundsNow === null ? 'Add the funds to check each month' : `as of ${shortDate(settings?.funds_as_of ?? today)}, less payments since`}
+            label={hx('Funds available', 'Maujooda paise')}
+            value={plan.fundsNow === null ? hx('Not set', 'Tay nahi') : formatInr(plan.fundsNow)}
+            hint={
+              plan.fundsNow === null
+                ? hx('Add the funds to check each month', 'Mahine ka hisaab jaanchne ke liye paise daalein')
+                : hx(
+                    `as of ${shortDate(settings?.funds_as_of ?? today)}, less payments since`,
+                    `${shortDate(settings?.funds_as_of ?? today)} tak, baad ki payments ghataakar`,
+                  )
+            }
           />
         </SimpleGrid>
 
@@ -156,7 +207,9 @@ export function BudgetSummary({
             ))}
             {total !== null && (
               <Text size="xs" c={over ? 'red' : 'dimmed'}>
-                {over ? `Over the ${formatInr(total)} budget` : `of a ${formatInr(total)} budget`}
+                {over
+                  ? hx(`Over the ${formatInr(total)} budget`, `${formatInr(total)} ke budget se zyada`)
+                  : hx(`of a ${formatInr(total)} budget`, `${formatInr(total)} ke budget mein se`)}
               </Text>
             )}
           </Group>
@@ -164,7 +217,7 @@ export function BudgetSummary({
 
         <Group justify="flex-end">
           <EditButton variant="light" size="compact-md" onClick={onEditSettings}>
-            Budget and funds
+            {hx('Budget and funds', 'Budget aur paise')}
           </EditButton>
         </Group>
       </Stack>

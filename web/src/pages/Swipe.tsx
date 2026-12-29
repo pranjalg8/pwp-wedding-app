@@ -1,8 +1,23 @@
+import { useHinglish } from '../hooks/useLanguage';
 import { Icon } from '../components/Icon';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useLoad } from '../hooks/useLoad';
 import { useSearchParams } from 'react-router-dom';
-import { Avatar, Badge, Button, Card, Group, Loader, Progress, SegmentedControl, Select, Stack, Tabs, Text, Title } from '@mantine/core';
+import {
+  Avatar,
+  Badge,
+  Button,
+  Card,
+  Group,
+  Loader,
+  Progress,
+  SegmentedControl,
+  Select,
+  Stack,
+  Tabs,
+  Text,
+  Title,
+} from '@mantine/core';
 import { PageHeader } from '../components/PageHeader';
 import { notifications } from '@mantine/notifications';
 import { CardDetails } from '../components/CardDetails';
@@ -10,13 +25,7 @@ import { SwipeDeck } from '../components/SwipeDeck';
 import { cardImageUrl } from '../lib/cardImage';
 import { useProfile } from '../hooks/useProfile';
 import { useDestination } from '../hooks/useDestination';
-import {
-  supabase,
-  type Swipe,
-  type SwipeCard,
-  type SwipeChoice,
-  type SwipeDeck as Deck,
-} from '../lib/supabase';
+import { supabase, type Swipe, type SwipeCard, type SwipeChoice, type SwipeDeck as Deck } from '../lib/supabase';
 import { EmptyState } from '../components/EmptyState';
 
 type Person = { id: string; display_name: string };
@@ -32,10 +41,20 @@ function ResultRow({
   theirs?: SwipeChoice;
   onOpen: (card: SwipeCard) => void;
 }) {
+  const h = useHinglish();
   const color = (c?: SwipeChoice) => (c === 'yes' ? 'teal' : c === 'no' ? 'red' : 'gray');
-  const label = (c?: SwipeChoice) => (c === 'yes' ? 'Yes' : c === 'no' ? 'No' : '-');
+  const label = (c?: SwipeChoice) => (c === 'yes' ? h('Yes', 'Haan') : c === 'no' ? h('No', 'Nahi') : '-');
   return (
-    <Card component="button" type="button" ta="left" w="100%" withBorder p="sm" style={{ cursor: 'pointer', font: 'inherit' }} onClick={() => onOpen(card)}>
+    <Card
+      component="button"
+      type="button"
+      ta="left"
+      w="100%"
+      withBorder
+      p="sm"
+      style={{ cursor: 'pointer', font: 'inherit' }}
+      onClick={() => onOpen(card)}
+    >
       <Group justify="space-between" wrap="nowrap" align="flex-start">
         <Avatar src={cardImageUrl(card)} size={52} radius="md" alt="">
           {card.emoji}
@@ -52,10 +71,10 @@ function ResultRow({
         </div>
         <Group gap={6} wrap="nowrap">
           <Badge color={color(mine)} variant="light">
-            You: {label(mine)}
+            {h('You:', 'Aap')} {label(mine)}
           </Badge>
           <Badge color={color(theirs)} variant="light">
-            Them: {label(theirs)}
+            {h('Them:', 'Saathi')} {label(theirs)}
           </Badge>
         </Group>
       </Group>
@@ -64,6 +83,7 @@ function ResultRow({
 }
 
 export function Swipe({ scope = 'honeymoon' }: { scope?: 'honeymoon' | 'wedding' }) {
+  const h = useHinglish();
   const { profile } = useProfile();
   const [decks, setDecks] = useState<Deck[]>([]);
   const [params] = useSearchParams();
@@ -81,7 +101,7 @@ export function Swipe({ scope = 'honeymoon' }: { scope?: 'honeymoon' | 'wedding'
   // Wedding-function decks have destination 'wedding' and appear only under Functions, never under Honeymoon.
   const visibleDecks = useMemo(
     () => decks.filter((d) => (scope === 'wedding' ? d.destination === 'wedding' : !d.destination || d.destination === wanted)),
-    [decks, wanted, scope]
+    [decks, wanted, scope],
   );
   const deck = visibleDecks.find((d) => d.key === deckKey) ?? visibleDecks[0] ?? null;
 
@@ -100,11 +120,7 @@ export function Swipe({ scope = 'honeymoon' }: { scope?: 'honeymoon' | 'wedding'
 
   const loadDeck = useCallback(async () => {
     if (!deck) return;
-    const { data: cardRows } = await supabase
-      .from('swipe_cards')
-      .select('*')
-      .eq('deck_id', deck.id)
-      .order('sort_order');
+    const { data: cardRows } = await supabase.from('swipe_cards').select('*').eq('deck_id', deck.id).order('sort_order');
     const cardList = (cardRows ?? []) as SwipeCard[];
     setCards(cardList);
     const ids = cardList.map((c) => c.id);
@@ -133,7 +149,7 @@ export function Swipe({ scope = 'honeymoon' }: { scope?: 'honeymoon' | 'wedding'
 
   const queue = useMemo(() => cards.filter((c) => !mineByCard.has(c.id)), [cards, mineByCard]);
   const answered = cards.length - queue.length;
-  const partnerName = partner?.display_name ?? 'Partner';
+  const partnerName = partner?.display_name ?? h('Partner', 'Saathi');
 
   async function handleSwipe(card: SwipeCard, choice: SwipeChoice) {
     if (!profile) return;
@@ -146,7 +162,7 @@ export function Swipe({ scope = 'honeymoon' }: { scope?: 'honeymoon' | 'wedding'
     if (error) {
       setSwipes((prev) => prev.filter((s) => s.id !== optimistic.id));
       setHistory((h) => h.filter((id) => id !== card.id));
-      notifications.show({ color: 'red', title: 'Could not save that swipe', message: error.message });
+      notifications.show({ color: 'red', title: h('Could not save that swipe', 'Swipe save nahi hua'), message: error.message });
     }
   }
 
@@ -155,7 +171,7 @@ export function Swipe({ scope = 'honeymoon' }: { scope?: 'honeymoon' | 'wedding'
     if (!cardId || !profile) return;
     const { error } = await supabase.from('swipes').delete().eq('card_id', cardId).eq('profile_id', profile.id);
     if (error) {
-      notifications.show({ color: 'red', title: 'Could not undo', message: error.message });
+      notifications.show({ color: 'red', title: h('Could not undo', 'Wapas nahi kar paaye'), message: error.message });
       return;
     }
     setSwipes((prev) => prev.filter((s) => !(s.card_id === cardId && s.profile_id === profile.id)));
@@ -184,7 +200,16 @@ export function Swipe({ scope = 'honeymoon' }: { scope?: 'honeymoon' | 'wedding'
   }
 
   if (visibleDecks.length === 0) {
-    return <EmptyState icon="heart" title="No swipe decks yet" hint="Once there are looks to compare, you can swipe through them together here." />;
+    return (
+      <EmptyState
+        icon="heart"
+        title={h('No swipe decks yet', 'Abhi cards nahi hain')}
+        hint={h(
+          'Once there are looks to compare, you can swipe through them together here.',
+          'Naye looks aane par aap dono yahaan swipe kar sakte hain.',
+        )}
+      />
+    );
   }
 
   const section = (title: string, rows: SwipeCard[], hint?: string) =>
@@ -207,11 +232,11 @@ export function Swipe({ scope = 'honeymoon' }: { scope?: 'honeymoon' | 'wedding'
 
   return (
     <Stack gap="md" maw={720} mx="auto">
-      <PageHeader title={scope === 'wedding' ? 'Pick looks' : 'Swipe'} />
+      <PageHeader title={scope === 'wedding' ? h('Pick looks', 'Looks chunein') : 'Swipe'} />
       {visibleDecks.length > 1 &&
         (visibleDecks.length > 4 ? (
           <Select
-            label="Deck"
+            label={h('Deck', 'Cards ka group')}
             data={visibleDecks.map((d) => ({ value: d.key, label: d.label }))}
             value={deck?.key ?? null}
             onChange={(v) => v && setDeckKey(v)}
@@ -219,7 +244,8 @@ export function Swipe({ scope = 'honeymoon' }: { scope?: 'honeymoon' | 'wedding'
             comboboxProps={{ withinPortal: true }}
           />
         ) : (
-          <SegmentedControl aria-label="Deck"
+          <SegmentedControl
+            aria-label={h('Deck', 'Cards ka group')}
             value={deck?.key ?? ''}
             onChange={setDeckKey}
             data={visibleDecks.map((d) => ({ value: d.key, label: d.label }))}
@@ -236,14 +262,21 @@ export function Swipe({ scope = 'honeymoon' }: { scope?: 'honeymoon' | 'wedding'
         <Tabs.List grow>
           <Tabs.Tab value="swipe">Swipe</Tabs.Tab>
           <Tabs.Tab value="results">
-            Results <Badge ml={6} variant="light">{buckets.bothYes.length} matches</Badge>
+            {h('Results', 'Nateeje')}{' '}
+            <Badge ml={6} variant="light">
+              {buckets.bothYes.length} {h('matches', 'pasand mili')}
+            </Badge>
           </Tabs.Tab>
         </Tabs.List>
 
         <Tabs.Panel value="swipe" pt="lg">
-          <Progress aria-label="Cards answered" value={cards.length ? (answered / cards.length) * 100 : 0} mb="xs" />
+          <Progress
+            aria-label={h('Cards answered', 'Jawaab diye')}
+            value={cards.length ? (answered / cards.length) * 100 : 0}
+            mb="xs"
+          />
           <Text size="xs" c="dimmed" ta="center" mb="md">
-            {answered} of {cards.length} answered
+            {answered} {h('of', 'mein se')} {cards.length} {h('answered', 'jawaab diye')}
           </Text>
           {queue.length > 0 ? (
             <SwipeDeck
@@ -256,15 +289,15 @@ export function Swipe({ scope = 'honeymoon' }: { scope?: 'honeymoon' | 'wedding'
           ) : (
             <Stack align="center" gap="xs" py="xl">
               <Icon name="heart" size={36} />
-              <Title order={4}>You're done with this deck</Title>
+              <Title order={4}>{h("You're done with this deck", 'Yeh group poora hua')}</Title>
               <Text c="dimmed" ta="center">
                 {buckets.waiting.length > 0
                   ? `Waiting on ${partnerName} for ${buckets.waiting.length} cards. Check Results for matches.`
-                  : 'Both of you have answered everything. See the Results tab.'}
+                  : h('Both of you have answered everything. See the Results tab.', 'Dono ne sab jawaab diye. Nateeje dekhein.')}
               </Text>
               {history.length > 0 && (
                 <Button variant="subtle" onClick={handleUndo}>
-                  Undo last swipe
+                  {h('Undo last swipe', 'Pichhla swipe hataayein')}
                 </Button>
               )}
             </Stack>
@@ -273,11 +306,22 @@ export function Swipe({ scope = 'honeymoon' }: { scope?: 'honeymoon' | 'wedding'
 
         <Tabs.Panel value="results" pt="lg">
           <Stack gap="xl">
-            {section('Both said yes', buckets.bothYes, 'These are your matches.')}
-            {section('Worth a chat', buckets.mixed, 'One yes, one no.')}
-            {section('Both said no', buckets.bothNo)}
-            {section(`Waiting on ${partnerName}`, buckets.waiting, 'Not both answered yet.')}
-            {cards.length === 0 && <EmptyState compact icon="cards" title="This deck has no cards" hint="Cards added to this deck will show up here." />}
+            {section(h('Both said yes', 'Dono ki haan'), buckets.bothYes, h('These are your matches.', 'Yeh dono ko pasand hain.'))}
+            {section(h('Worth a chat', 'Baat karein'), buckets.mixed, h('One yes, one no.', 'Ek haan, ek naa.'))}
+            {section(h('Both said no', 'Dono ki naa'), buckets.bothNo)}
+            {section(
+              h(`Waiting on ${partnerName}`, `${partnerName} ka intezaar`),
+              buckets.waiting,
+              h('Not both answered yet.', 'Dono ke jawaab abhi nahi aaye.'),
+            )}
+            {cards.length === 0 && (
+              <EmptyState
+                compact
+                icon="cards"
+                title={h('This deck has no cards', 'Is group mein cards nahi hain')}
+                hint={h('Cards added to this deck will show up here.', 'Naye cards yahaan dikhenge.')}
+              />
+            )}
           </Stack>
         </Tabs.Panel>
       </Tabs>

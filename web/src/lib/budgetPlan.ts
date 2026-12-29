@@ -93,9 +93,29 @@ export function splitByBudget<T extends { in_budget?: boolean }>(rows: T[]) {
 
 // What a part payment leaves on a line. The money paid goes into the adjustment, so quantity x rate still describes
 // the whole job and still adds up to what is left.
-export function afterPartPayment(p: Pick<Scheduled, 'amount' | 'paridhi_amount' | 'adjustment'>, paid: number) {
-  const left = Math.round((p.amount - paid) * 100) / 100;
-  return { amount: left, paridhi_amount: Math.round(p.paridhi_amount * (left / p.amount) * 100) / 100, adjustment: (p.adjustment ?? 0) - paid };
+export function afterPartPayment(
+  p: Pick<Scheduled, 'amount' | 'paridhi_amount' | 'adjustment'> & Partial<Pick<Scheduled, 'paridhi_plan'>>,
+  paid: number,
+  paridhiPaid?: number,
+) {
+  const round = (n: number) => Math.round(n * 100) / 100;
+  const left = round(p.amount - paid);
+  // An explicit ledger split, including zero, overrides the proportional estimate.
+  const outstanding = paridhiPaid === undefined ? p.paridhi_amount * (left / p.amount) : p.paridhi_amount - paridhiPaid;
+  const share = Math.max(0, Math.min(left, round(outstanding)));
+  const patch = { amount: left, paridhi_amount: share, adjustment: round((p.adjustment ?? 0) - paid) };
+  const parts = p.paridhi_plan ?? [];
+  // Keep future instalments intact unless they exceed the remaining share.
+  // Apply any excess to the earliest instalment first.
+  let excess = round(parts.reduce((total, part) => total + Number(part.amount), 0) - share);
+  if (excess <= 0) return patch;
+  const paridhi_plan = [...parts].sort((a,b) => a.on.localeCompare(b.on)).flatMap(part => {
+    const applied = Math.min(Number(part.amount), excess);
+    excess = round(excess - applied);
+    const amount = round(Number(part.amount) - applied);
+    return amount > 0 ? [{...part, amount}] : [];
+  });
+  return { ...patch, paridhi_plan };
 }
 
 // What each vendor has been paid and is still owed. Paid comes from the ledger, plus any line closed without a ledger

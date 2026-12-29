@@ -1,6 +1,6 @@
 import { CheckinLink } from './CheckinLink';
 import { GuestTravel } from './GuestTravel';
-import { useLanguage } from '../hooks/useLanguage';
+import { useHinglish, useLanguage } from '../hooks/useLanguage';
 import { lookupIndex, lookupMatches } from '../lib/lookup';
 import { useState, useMemo } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
@@ -266,6 +266,7 @@ export function DailyCash({
   items: Parameters<typeof liquidity>[2];
 }) {
   const [receipts, setReceipts] = useState<{ date: string; amount: number }[]>([]);
+  const say = useHinglish();
   const [date, setDate] = useState(today);
   const [amount, setAmount] = useState('');
   const rows = liquidity(opening, today, items, receipts);
@@ -273,21 +274,36 @@ export function DailyCash({
   return (
     <Paper withBorder p="md">
       <Stack gap="xs">
-        <Title order={4}>Cash needed by date</Title>
+        <Title order={4}>{say('Cash needed by date', 'Kis din kitna paisa chahiye')}</Title>
         <Text size="sm">
-          All categories for this side, including estimates. Overdue payments fall today. Excludes monthly additions and later
-          repayments. Add expected receipts below. Scenario receipts clear when you leave.
+          {say(
+            'All categories for this side, including estimates. Overdue payments fall today. Excludes monthly additions and later repayments. Add expected receipts below. Scenario receipts clear when you leave.',
+            'Is taraf ke sab kharche aur andaaze shaamil hain. Beeti tareekh ke baaki paise aaj dene hain. Har mahine milne waali rakam aur baad ki waapsi shaamil nahi hai. Neeche milne waale paise daal kar dekhein. Page chhodte hi ye rakam hat jaayegi.',
+          )}
         </Text>
         <Text fw={600}>
           {opening === null
-            ? 'Set available funds to calculate shortfalls.'
-            : 'Opening ' +
+            ? say('Set available funds to calculate shortfalls.', 'Kami dekhne ke liye pehle bataayein kitne paise hain.')
+            : say('Opening ', 'Shuruaat mein ') +
               formatInr(opening) +
-              (first ? ' · Arrange ' + formatInr(first.extra!) + ' by ' + first.date : ' · No projected gap')}
+              (first
+                ? say(' · Arrange ', ' · Itna aur chahiye ') + formatInr(first.extra!) + say(' by ', ' is tareekh tak ') + first.date
+                : say(' · No projected gap', ' · Abhi kami nahi dikh rahi'))}
         </Text>
         <Group align="end">
-          <TextInput type="date" min={today} label="Receipt date" value={date} onChange={(e) => setDate(e.currentTarget.value)} />
-          <TextInput type="number" label="Scenario receipt (₹)" value={amount} onChange={(e) => setAmount(e.currentTarget.value)} />
+          <TextInput
+            type="date"
+            min={today}
+            label={say('Receipt date', 'Paise kab milenge')}
+            value={date}
+            onChange={(e) => setDate(e.currentTarget.value)}
+          />
+          <TextInput
+            type="number"
+            label={say('Scenario receipt (₹)', 'Kitne rupaye mil sakte hain (₹)')}
+            value={amount}
+            onChange={(e) => setAmount(e.currentTarget.value)}
+          />
           <Button
             disabled={date < today || !(Number(amount) > 0) || !Number.isFinite(Number(amount))}
             onClick={() => {
@@ -295,19 +311,26 @@ export function DailyCash({
               setAmount('');
             }}
           >
-            Simulate
+            {say('Simulate', 'Hisaab dekhein')}
           </Button>
           {!!receipts.length && (
             <Button variant="subtle" onClick={() => setReceipts([])}>
-              Reset
+              {say('Reset', 'Phir se shuru karein')}
             </Button>
           )}
         </Group>
-        <Table.ScrollContainer minWidth={560} maxHeight={300}>
-          <Table stickyHeader>
+        <div role="region" tabIndex={0} aria-label={say('Daily cash', 'Roz ka hisaab')} style={{overflow:'auto', maxHeight:300}}>
+          <Table miw={560} stickyHeader>
             <Table.Thead>
               <Table.Tr>
-                {['Date', 'Receipts', 'Due', 'Balance¹', 'Extra needed', 'Total needed'].map((h) => (
+                {[
+                  say('Date', 'Tareekh'),
+                  say('Receipts', 'Mile'),
+                  say('Due', 'Dena hai'),
+                  say('Balance¹', 'Bache¹'),
+                  say('Extra needed', 'Aur chahiye'),
+                  say('Total needed', 'Kul zaroorat'),
+                ].map((h) => (
                   <Table.Th key={h}>{h}</Table.Th>
                 ))}
               </Table.Tr>
@@ -325,9 +348,12 @@ export function DailyCash({
               ))}
             </Table.Tbody>
           </Table>
-        </Table.ScrollContainer>
+        </div>
         <Text size="sm" c="dimmed">
-          ¹ Balance before top-ups. Receipts are available before payments on the same date.
+          {say(
+            '¹ Balance before top-ups. Receipts are available before payments on the same date.',
+            '¹ Aur paise jodne se pehle ki rakam. Ek hi din mein pehle milne waale paise jode hain, phir kharch ghataaya hai.',
+          )}
         </Text>
       </Stack>
     </Paper>

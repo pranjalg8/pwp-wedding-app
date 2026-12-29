@@ -1,3 +1,5 @@
+import { plannerTerm } from '../lib/plannerTerms';
+import { useHinglish } from '../hooks/useLanguage';
 import { Icon } from './Icon';
 import { useMemo, useState } from 'react';
 import { ActionIcon, Badge, Card, Group, Menu, SegmentedControl, Stack, Text, TextInput, Title } from '@mantine/core';
@@ -7,6 +9,7 @@ type KindFilter = 'todo' | 'all';
 const KIND_FILTER: Record<KindFilter, FeedKind[] | null> = { todo: ['todo'], all: null };
 
 function Row({ card, onAct }: { card: FeedCard; onAct: (a: FeedAction) => void }) {
+  const h = useHinglish();
   const due = dueLabel(card.due_date);
   return (
     <Group justify="space-between" wrap="nowrap" align="flex-start" gap="xs" py={6}>
@@ -17,37 +20,56 @@ function Row({ card, onAct }: { card: FeedCard; onAct: (a: FeedAction) => void }
         <Group gap={6} mt={2}>
           {card.kind !== 'todo' && (
             <Badge size="xs" variant="light" color={KIND_META[card.kind].color}>
-              {KIND_META[card.kind].label}
+              {plannerTerm(h, KIND_META[card.kind].label)}
             </Badge>
           )}
           {due && (
             <Badge size="xs" variant="light" color={due.color}>
-              {due.text}
+              {plannerTerm(h, due.text)}
             </Badge>
           )}
           {card.source_ts && (
             <Text size="xs" c="dimmed">
-              {ageLabel(card.source_ts)}
+              {plannerTerm(h, ageLabel(card.source_ts))}
             </Text>
           )}
         </Group>
       </div>
       <Group gap={2} wrap="nowrap">
-        <ActionIcon variant="light" color="teal" radius="xl" aria-label={`Done: ${card.title}`} onClick={() => onAct('done')}>
+        <ActionIcon
+          size="xl"
+          variant="light"
+          color="teal"
+          radius="xl"
+          aria-label={h(`Done: ${card.title}`, `Ho gaya · ${card.title}`)}
+          onClick={() => onAct('done')}
+        >
           ✓
         </ActionIcon>
         <Menu position="bottom-end" withinPortal>
           <Menu.Target>
-            <ActionIcon variant="subtle" color="gray" radius="xl" aria-label={`More for: ${card.title}`}>
+            <ActionIcon
+              size="xl"
+              variant="subtle"
+              color="gray"
+              radius="xl"
+              aria-label={h(`More for: ${card.title}`, `Aur dekhein · ${card.title}`)}
+            >
               ⋯
             </ActionIcon>
           </Menu.Target>
           <Menu.Dropdown>
-            <Menu.Item onClick={() => onAct('snooze')}><Icon name="alarm" size={16} /> Later</Menu.Item>
-            <Menu.Item onClick={() => onAct('focus')}><Icon name="target" size={16} /> Focus time</Menu.Item>
-            <Menu.Item onClick={() => onAct('waiting')}><Icon name="wait" size={16} /> Waiting on someone</Menu.Item>
+            <Menu.Item onClick={() => onAct('snooze')}>
+              <Icon name="alarm" size={16} /> {h('Later', 'Baad mein')}
+            </Menu.Item>
+            <Menu.Item onClick={() => onAct('focus')}>
+              <Icon name="target" size={16} /> {h('Focus time', 'Dhyaan dein')}
+            </Menu.Item>
+            <Menu.Item onClick={() => onAct('waiting')}>
+              <Icon name="wait" size={16} /> {h('Waiting on someone', 'Kisi ke jawaab ka intezaar')}
+            </Menu.Item>
             <Menu.Item color="red" onClick={() => onAct('drop')}>
-              <Icon name="trash" size={16} /> Drop, not a task
+              <Icon name="trash" size={16} /> {h('Drop, not a task', 'Hataayein, kaam nahi hai')}
             </Menu.Item>
           </Menu.Dropdown>
         </Menu>
@@ -58,6 +80,7 @@ function Row({ card, onAct }: { card: FeedCard; onAct: (a: FeedAction) => void }
 
 // Every live card at once, grouped by domain and chat, for a sweep instead of one-at-a-time swiping.
 export function FeedList({ cards, onAct }: { cards: FeedCard[]; onAct: (card: FeedCard, a: FeedAction) => void }) {
+  const h = useHinglish();
   const [query, setQuery] = useState('');
   const [kind, setKind] = useState<KindFilter>('todo');
   const groups = useMemo(() => groupCards(cards, query, KIND_FILTER[kind]), [cards, query, kind]);
@@ -69,33 +92,36 @@ export function FeedList({ cards, onAct }: { cards: FeedCard[]; onAct: (card: Fe
         <TextInput
           style={{ flex: 1 }}
           size="xs"
-          placeholder="Search to-dos"
-          aria-label="Search to-dos"
+          placeholder={h('Search to-dos', 'Kaam dhoondhein')}
+          aria-label={h('Search to-dos', 'Kaam dhoondhein')}
           value={query}
           onChange={(e) => setQuery(e.currentTarget.value)}
         />
-        <SegmentedControl aria-label="Kind"
+        <SegmentedControl
+          aria-label={h('Kind', 'Kis tarah ka')}
           size="xs"
           value={kind}
           onChange={(v) => setKind(v as KindFilter)}
           data={[
-            { value: 'todo', label: 'To-dos' },
-            { value: 'all', label: 'Everything' },
+            { value: 'todo', label: h('To-dos', 'Kaam') },
+            { value: 'all', label: h('Everything', 'Sab kuch') },
           ]}
         />
       </Group>
       <Text size="xs" c="dimmed">
-        {shown} shown
+        {shown} {h('shown', 'dikh rahe hain')}
       </Text>
       {groups.length === 0 && (
         <Text size="sm" c="dimmed" ta="center" py="lg">
-          Nothing matches.
+          {h('Nothing matches.', 'Kuch nahi mila.')}
         </Text>
       )}
       {groups.map((g) => (
         <Stack key={g.domain} gap="xs">
           <Group gap={8} mt="xs">
-            <Title order={2} size="h4">{DOMAIN_LABEL[g.domain] ?? g.domain}</Title>
+            <Title order={2} size="h4">
+              {plannerTerm(h, DOMAIN_LABEL[g.domain] ?? g.domain)}
+            </Title>
             <Badge variant="light" color="gray">
               {g.count}
             </Badge>

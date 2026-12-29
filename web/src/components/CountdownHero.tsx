@@ -1,3 +1,4 @@
+import { useHinglish } from '../hooks/useLanguage';
 import type { ReactNode } from 'react';
 import { Box, Text } from '@mantine/core';
 import { Rampart } from './Rampart';
@@ -15,6 +16,8 @@ export type CountdownHeroProps = {
 
 // The fort painting with the countdown in its empty sky.
 export function CountdownHero({ eyebrow, days, note, compact }: CountdownHeroProps) {
+  const hx = useHinglish();
+
   const n = Math.max(0, days);
   return (
     <Box className="fort-hero" data-compact={compact || undefined}>
@@ -23,7 +26,10 @@ export function CountdownHero({ eyebrow, days, note, compact }: CountdownHeroPro
           {eyebrow}
         </Text>
         <Text component="p" className="fort-hero-count" m={0}>
-          {n} <span>{n === 1 ? 'day' : 'days'} to go</span>
+          {n}{' '}
+          <span>
+            {n === 1 ? 'day' : 'days'} {hx('to go', 'baaki')}
+          </span>
         </Text>
         {note && (
           <Text size="md" maw={380}>

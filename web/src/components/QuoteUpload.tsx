@@ -1,3 +1,4 @@
+import { useHinglish } from '../hooks/useLanguage';
 import { Icon } from './Icon';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -11,17 +12,38 @@ const safeName = (n: string) => n.replace(/[^\w.-]+/g, '_').slice(-80) || 'docum
 
 type Result = { payments: number; tasks: number; notes: number; skipped: string[]; summary: string };
 
-const ERRORS: Record<string, string> = {
-  not_configured: 'Reading documents is not switched on yet (no AI key on the server).',
-  rate_limited: 'The AI is busy or the hourly limit is reached. Try again in a few minutes.',
-  too_big: 'That file is over 10 MB. Try a smaller photo or a compressed PDF.',
-  unreadable: 'Could not read anything from that file. A clearer, flatter photo usually helps.',
-  ai_unavailable: 'The AI could not be reached. Try again shortly.',
-};
-
-// Upload or photograph a vendor quote or contract. Claude reads it and files proposals in Suggestions; nothing in
+// Upload or photograph a vendor quote or contract. Gemini reads it and files proposals in Suggestions; nothing in
 // the planner changes until one of you accepts.
-export function QuoteUpload({ topics = [], label = 'Add a quote', variant = 'light' }: { topics?: Pick<Topic, 'id' | 'label'>[]; label?: string; variant?: 'light' | 'default' | 'subtle' }) {
+export function QuoteUpload({
+  topics = [],
+  label,
+  variant = 'light',
+}: {
+  topics?: Pick<Topic, 'id' | 'label'>[];
+  label?: string;
+  variant?: 'light' | 'default' | 'subtle';
+}) {
+  const hx = useHinglish();
+  const ERRORS: Record<string, string> = {
+    not_configured: hx(
+      'Reading documents is not switched on yet (no AI key on the server).',
+      'Dastaavez padhne ki seva chaalu nahi hai.',
+    ),
+    rate_limited: hx(
+      'The AI is busy or the hourly limit is reached. Try again in a few minutes.',
+      'AI vyast hai ya seema poori ho gayi. Thodi der mein phir koshish karein.',
+    ),
+    too_big: hx(
+      'That file is over 10 MB. Try a smaller photo or a compressed PDF.',
+      'File 10 MB se badi hai. Chhoti photo ya PDF chunein.',
+    ),
+    unreadable: hx(
+      'Could not read anything from that file. A clearer, flatter photo usually helps.',
+      'Padh nahi paaye. Saaf, seedhi photo lein.',
+    ),
+    ai_unavailable: hx('The AI could not be reached. Try again shortly.', 'AI se sampark nahi hua. Phir koshish karein.'),
+  };
+
   const { isUnlocked } = useEditMode();
   const [opened, setOpened] = useState(false);
   const [file, setFile] = useState<File | null>(null);
@@ -41,13 +63,22 @@ export function QuoteUpload({ topics = [], label = 'Add a quote', variant = 'lig
   function pick(f: File | null) {
     setError(null);
     if (!f) return;
-    if (!mimeOf(f.name, f.type)) return setError('Please choose a photo (JPG, PNG, WebP, HEIC) or a PDF.');
-    if (f.size > MAX_BYTES) return setError('That file is over 10 MB. Try a smaller photo or a compressed PDF.');
+    setFile(null);
+    setConsent(false);
+    if (!mimeOf(f.name, f.type))
+      return setError(hx('Please choose a photo (JPG, PNG, WebP, HEIC) or a PDF.', 'Photo (JPG, PNG, WebP, HEIC) ya PDF chunein.'));
+    if (f.size > MAX_BYTES)
+      return setError(
+        hx(
+          'That file is over 10 MB. Try a smaller photo or a compressed PDF.',
+          'File 10 MB se badi hai. Chhoti photo ya PDF chunein.',
+        ),
+      );
     setFile(f);
   }
 
   async function send() {
-    if (!file) return;
+    if (!file || !consent || !isUnlocked || busy !== 'idle') return;
     const mime = mimeOf(file.name, file.type)!;
     setError(null);
     setBusy('upload');
@@ -56,7 +87,7 @@ export function QuoteUpload({ topics = [], label = 'Add a quote', variant = 'lig
     const up = await supabase.storage.from('documents').upload(path, file, { contentType: mime });
     if (up.error) {
       setBusy('idle');
-      return setError('Upload failed: ' + up.error.message);
+      return setError(hx('Upload failed: ', 'Upload nahi hua. ') + up.error.message);
     }
     const ins = await supabase
       .from('documents')
@@ -65,7 +96,7 @@ export function QuoteUpload({ topics = [], label = 'Add a quote', variant = 'lig
       .single();
     if (ins.error || !ins.data) {
       setBusy('idle');
-      return setError('Could not save the document: ' + (ins.error?.message ?? 'unknown'));
+      return setError(hx('Could not save the document: ', 'Dastaavez save nahi hua. ') + (ins.error?.message ?? 'unknown'));
     }
     setBusy('read');
     const { data, error: fnErr } = await supabase.functions.invoke('doc-extract', { body: { document_id: ins.data.id } });
@@ -78,7 +109,7 @@ export function QuoteUpload({ topics = [], label = 'Add a quote', variant = 'lig
       } catch {
         // not a JSON error body
       }
-      return setError(ERRORS[code] ?? 'Something went wrong reading the document.');
+      return setError(ERRORS[code] ?? hx('Something went wrong reading the document.', 'Dastaavez padhne mein dikkat aayi.'));
     }
     setResult(data as Result);
   }
@@ -87,26 +118,53 @@ export function QuoteUpload({ topics = [], label = 'Add a quote', variant = 'lig
 
   return (
     <>
-      <Button variant={variant} color="rose" size="sm" leftSection={<Icon name="paperclip" size={16} />} onClick={() => setOpened(true)}>
-        {label}
+      <Button
+        variant={variant}
+        color="rose"
+        size="sm"
+        leftSection={<Icon name="paperclip" size={16} />}
+        onClick={() => setOpened(true)}
+      >
+        {label ?? hx('Add a quote', 'Bhaav jodein')}
       </Button>
-      <Modal opened={opened} onClose={() => { setOpened(false); reset(); }} title="Add a quote or contract" centered>
+      <Modal
+        opened={opened}
+        onClose={() => {
+          setOpened(false);
+          reset();
+        }}
+        title={hx('Add a quote or contract', 'Bhaav ya contract jodein')}
+        centered
+      >
         <Stack gap="sm">
           {!result && (
             <>
               <Text size="sm" c="dimmed">
-                Photograph or upload a vendor quote, estimate or contract. Claude reads it and proposes payments, tasks and a note of the terms. You review each one in Suggestions; nothing is added until you accept.
+                {hx(
+                  'Photograph or upload a vendor quote, estimate or contract. Gemini reads it and proposes payments, tasks and a note of the terms. You review each one in Suggestions; nothing is added until you accept.',
+                  'Vendor ka bhaav ya contract upload karein. Gemini payments, kaam aur shartein sujhaayega. Sujhaav dekhkar manzoor karne par hi plan badlega.',
+                )}
               </Text>
-              {!isUnlocked && <Alert color="yellow">Unlock edit mode first (the lock at the top) to add a document.</Alert>}
+              {!isUnlocked && (
+                <Alert color="yellow">
+                  {hx('Unlock edit mode first (the lock at the top) to add a document.', 'Pehle upar taala kholein.')}
+                </Alert>
+              )}
               <Group gap="xs">
                 <FileButton onChange={pick} accept="image/*,application/pdf">
-                  {(props) => <Button {...props} variant="default" disabled={!isUnlocked || busy !== 'idle'}>Choose a photo or PDF</Button>}
+                  {(props) => (
+                    <Button {...props} variant="default" disabled={!isUnlocked || busy !== 'idle'}>
+                      {hx('Choose a photo or PDF', 'Photo ya PDF chunein')}
+                    </Button>
+                  )}
                 </FileButton>
-                <Text size="sm" style={{ overflowWrap: 'anywhere' }}>{file ? `${file.name} (${Math.max(1, Math.round(file.size / 1024))} KB)` : 'Nothing chosen'}</Text>
+                <Text size="sm" style={{ overflowWrap: 'anywhere' }}>
+                  {file ? `${file.name} (${Math.max(1, Math.round(file.size / 1024))} KB)` : hx('Nothing chosen', 'Kuch nahi chuna')}
+                </Text>
               </Group>
               <Select
-                label="Which area is it for? (optional)"
-                placeholder="Let Claude work it out"
+                label={hx('Which area is it for? (optional)', 'Kaunsi mad? (zaroori nahi)')}
+                placeholder={hx('Let Gemini work it out', 'Gemini ko chunne dein')}
                 data={topics.map((t) => ({ value: t.id, label: t.label }))}
                 value={topicId}
                 onChange={setTopicId}
@@ -116,32 +174,66 @@ export function QuoteUpload({ topics = [], label = 'Add a quote', variant = 'lig
               <Checkbox
                 checked={consent}
                 onChange={(e) => setConsent(e.currentTarget.checked)}
-                label="I am happy for this file to be sent to Google's Gemini (free tier) to be read. Bank details are ignored and never saved."
+                label={hx(
+                  "I am happy for this file to be sent to Google's Gemini (free tier) to be read. The file is saved in the planner. Remove bank details before uploading.",
+                  'Main file ko planner mein save karne aur Google Gemini (free tier) ko bhejne ke liye raazi hoon. Pehle bank ki jaankari hata dein.',
+                )}
               />
-              {error && <Alert color="red">{error}</Alert>}
+              {error && (
+                <Alert role="alert" color="red">
+                  {error}
+                </Alert>
+              )}
               <Button color="rose" onClick={send} disabled={!file || !consent || !isUnlocked} loading={busy !== 'idle'}>
-                {busy === 'read' ? 'Reading the document…' : busy === 'upload' ? 'Uploading…' : 'Read it'}
+                {busy === 'read'
+                  ? hx('Reading the document…', 'Dastaavez padh rahe hain…')
+                  : busy === 'upload'
+                    ? hx('Uploading…', 'Upload ho raha hai…')
+                    : hx('Read it', 'Padhein')}
               </Button>
             </>
           )}
           {result && (
             <>
-              <Alert color={total ? 'teal' : 'yellow'} title={total ? `${total} ${total === 1 ? 'suggestion' : 'suggestions'} ready` : 'Nothing to propose'}>
+              <Alert
+                color={total ? 'teal' : 'yellow'}
+                title={
+                  total
+                    ? hx(`${total} ${total === 1 ? 'suggestion' : 'suggestions'} ready`, `${total} sujhaav taiyaar`)
+                    : hx('Nothing to propose', 'Koi sujhaav nahi')
+                }
+              >
                 <Text size="sm">
-                  {result.summary || 'Read.'}
-                  {total > 0 && ` ${result.payments} payment${result.payments === 1 ? '' : 's'}, ${result.tasks} task${result.tasks === 1 ? '' : 's'}${result.notes ? ', 1 note of the terms' : ''}.`}
+                  {result.summary || hx('Read.', 'Padh liya.')}
+                  {total > 0 &&
+                    hx(
+                      ` ${result.payments} payment${result.payments === 1 ? '' : 's'}, ${result.tasks} task${result.tasks === 1 ? '' : 's'}${result.notes ? ', 1 note of the terms' : ''}.`,
+                      ` ${result.payments} payment, ${result.tasks} kaam${result.notes ? ', sharton ka 1 note' : ''}.`,
+                    )}
                 </Text>
               </Alert>
               {result.skipped.length > 0 && (
-                <Text size="xs" c="dimmed">Left out: {result.skipped.join('; ')}</Text>
+                <Text size="xs" c="dimmed">
+                  {hx('Left out:', 'Chhod diya')} {result.skipped.join('; ')}
+                </Text>
               )}
               <Group>
                 {total > 0 && (
-                  <Button component={Link} to="/activity/suggestions" color="rose" onClick={() => { setOpened(false); reset(); }}>
-                    Review suggestions
+                  <Button
+                    component={Link}
+                    to="/activity/suggestions"
+                    color="rose"
+                    onClick={() => {
+                      setOpened(false);
+                      reset();
+                    }}
+                  >
+                    {hx('Review suggestions', 'Sujhaav dekhein')}
                   </Button>
                 )}
-                <Button variant="subtle" color="gray" onClick={() => reset()}>Add another</Button>
+                <Button variant="subtle" color="gray" onClick={() => reset()}>
+                  {hx('Add another', 'Aur jodein')}
+                </Button>
               </Group>
             </>
           )}

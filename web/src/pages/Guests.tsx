@@ -38,7 +38,7 @@ import { confirmDanger } from '../lib/confirm';
 import { useRealtime } from '../hooks/useRealtime';
 import { fetchAll } from '../lib/fetchAll';
 import { lookupIndex, lookupMatches } from '../lib/lookup';
-import { useLanguage } from '../hooks/useLanguage';
+import { useHinglish, useLanguage } from '../hooks/useLanguage';
 import { InviteTracker } from '../components/InviteTracker';
 import { useInviteSends } from '../hooks/useInviteSends';
 import { defaultOwner, trackHousehold } from '../lib/invites';
@@ -53,6 +53,7 @@ const sum = (xs: number[]) => xs.reduce((a, b) => a + b, 0);
 // (the list, with each household's answers and room) and Rooms (who sleeps where). Dropped households are one click
 // away in the More menu.
 export function Guests() {
+  const say = useHinglish();
   const { t } = useLanguage();
   const navigate = useNavigate();
   const { isUnlocked, requestUnlock } = useEditMode();
@@ -126,9 +127,12 @@ export function Guests() {
 
   async function remove(g: Guest) {
     const ok = await confirmDanger({
-      title: `Remove ${g.name}?`,
-      message: `${g.name} (${g.persons} ${g.persons === 1 ? 'person' : 'people'}) will be taken off the guest list. This is recorded in the activity log.`,
-      confirmLabel: 'Remove household',
+      title: say(`Remove ${g.name}?`, `${g.name} ko hataayein?`),
+      message: say(
+        `${g.name} (${g.persons} ${g.persons === 1 ? 'person' : 'people'}) will be taken off the guest list. This is recorded in the activity log.`,
+        `${g.name} (${g.persons} log) ko mehmaanon ki list se hata denge. Yeh badlaav Activity mein dikhega.`,
+      ),
+      confirmLabel: say('Remove household', 'Parivaar hataayein'),
     });
     if (!ok) return;
     setError(null);
@@ -185,11 +189,15 @@ export function Guests() {
     const err = await restoreInvites(snapshot);
     notifications.hide('invites-changed');
     if (err) {
-      setError(`Could not undo: ${err}`);
+      setError(say(`Could not undo: ${err}`, `Waapas nahi hua · ${err}`));
       return;
     }
     await reloadInvites();
-    notifications.show({ message: 'Invites put back as they were.', color: 'teal', autoClose: 4000 });
+    notifications.show({
+      message: say('Invites put back as they were.', 'Nyote pehle jaise kar diye.'),
+      color: 'teal',
+      autoClose: 4000,
+    });
   }
 
   function invitesChanged(snapshot: InviteSnapshot, summary: string) {
@@ -198,14 +206,17 @@ export function Guests() {
       color: 'teal',
       autoClose: 20000,
       withCloseButton: true,
-      title: 'Invites updated',
+      title: say('Invites updated', 'Nyote update hue'),
       message: <UndoMessage text={`${summary}.`} onUndo={() => undoInvites(snapshot)} />,
     });
   }
 
   // One row per household with its answer for each day, for sharing with whoever books travel or food.
   function downloadCsv() {
-    const q = (v: string | number) => `"${String(v).replace(/"/g, '""')}"`;
+    const q = (v: string | number) => {
+      const text = typeof v === 'string' && /^\s*[=+@\-\t\r]/.test(v) ? "'" + v : String(v);
+      return `"${text.replace(/"/g, '""')}"`;
+    };
     const head = ['Household', 'Group', 'Where', 'People', 'Kids', 'Food', 'Rooms inside', 'Rooms outside'];
     for (const d of days) head.push(`${d.label} yes`, `${d.label} maybe`, `${d.label} no`, `${d.label} no reply`);
     const lines = [head.map(q).join(',')];
@@ -256,7 +267,7 @@ export function Guests() {
     {
       value: 'replies',
       label: t('Replies', 'Jawaab', 'जवाब'),
-      badge: repliesToReview > 0 ? `${repliesToReview} ${t('new', 'naye', 'नए')}` : undefined,
+      badge: repliesToReview > 0 ? `${repliesToReview} ${t('personal', 'personal link se', 'व्यक्तिगत लिंक से')}` : undefined,
       hot: repliesToReview > 0,
     },
   ];
@@ -406,11 +417,11 @@ export function Guests() {
                   <Select
                     label={t('Priority', 'Priority', 'प्राथमिकता')}
                     clearable
-                    placeholder="Any priority"
+                    placeholder={say('Any priority', 'Koi bhi priority')}
                     data={[
                       { value: '1', label: 'Priority 1' },
                       { value: '2', label: 'Priority 2' },
-                      { value: 'none', label: 'Not set' },
+                      { value: 'none', label: say('Not set', 'Tay nahi') },
                     ]}
                     value={priority}
                     onChange={(v) => applyFilter('priority', v)}
@@ -460,15 +471,18 @@ export function Guests() {
                       maxWidth: '100%',
                     }}
                     role="region"
-                    aria-label="Selected households"
+                    aria-label={say('Selected households', 'Chune hue parivaar')}
                   >
                     <Group gap="md" wrap="wrap">
                       <Text fw={600} size="sm">
-                        {selectedIds.length} household{selectedIds.length === 1 ? '' : 's'} selected
+                        {say(
+                          `${selectedIds.length} household${selectedIds.length === 1 ? '' : 's'} selected`,
+                          `${selectedIds.length} parivaar chune`,
+                        )}
                       </Text>
                       <Text size="sm" c="gray.4">
                         {sum(selectedGuests.map((g) => g.persons))}{' '}
-                        {sum(selectedGuests.map((g) => g.persons)) === 1 ? 'person' : 'people'}
+                        {say(sum(selectedGuests.map((g) => g.persons)) === 1 ? 'person' : 'people', 'log')}
                       </Text>
                       <Button size="compact-md" color="gray.0" c="dark.8" onClick={() => setBulkAnswer(true)}>
                         {t('Set answer', 'Jawaab dein', 'जवाब दें')}
@@ -510,7 +524,6 @@ export function Guests() {
               days={days}
               sends={inviteSends.sends}
               replies={inviteReplies.replies}
-              siteUrl={inviteReplies.settings.site_url}
               contacts={contacts}
               isUnlocked={isUnlocked}
               onAnswer={(id) => setRsvpFor(guests.find((g) => g.id === id) ?? null)}
@@ -540,8 +553,11 @@ export function Guests() {
           {tab === 'rooms' && (
             <Stack gap="lg">
               {roomsError && (
-                <Alert color="red" variant="light" title="The rooms could not be loaded">
-                  What you see may be out of date. Check your connection and reload the page.
+                <Alert color="red" variant="light" title={say('The rooms could not be loaded', 'Kamron ki jaankaari nahi mili')}>
+                  {say(
+                    'What you see may be out of date. Check your connection and reload the page.',
+                    'Puraani jaankaari dikh sakti hai. Internet check karke page phir kholein.',
+                  )}
                 </Alert>
               )}
               <Button component={Link} to="/rooms" variant="light">

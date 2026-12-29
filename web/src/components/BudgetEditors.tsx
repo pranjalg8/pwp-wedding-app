@@ -1,3 +1,4 @@
+import { useHinglish } from '../hooks/useLanguage';
 import { useState } from 'react';
 import { Button, Checkbox, Group, Modal, NumberInput, ScrollArea, Select, Stack, Text, Textarea, TextInput } from '@mantine/core';
 import { supabase } from '../lib/supabase';
@@ -36,6 +37,8 @@ export function ScheduleEditor({
   onClose: () => void;
   onSaved: () => void;
 }) {
+  const hx = useHinglish();
+
   const { profile } = useProfile();
   const [payee, setPayee] = useState(payment?.payee ?? '');
   const [amount, setAmount] = useState<number | string>(payment?.amount ?? '');
@@ -63,7 +66,15 @@ export function ScheduleEditor({
   const planOk = plan.every((i) => /^\d{4}-\d{2}-\d{2}$/.test(i.on) && Number(i.amount) > 0) && planSum <= paridhiNum + 0.005;
   const adjustmentNum = Number(adjustment) || 0;
   const worked = lineAmount(n(quantity), n(rate), adjustmentNum);
-  const valid = payee.trim() !== '' && amount !== '' && Number.isFinite(amountNum) && amountNum >= 0 && /^\d{4}-\d{2}-\d{2}$/.test(due) && paridhiNum >= 0 && paridhiNum <= amountNum && planOk;
+  const valid =
+    payee.trim() !== '' &&
+    amount !== '' &&
+    Number.isFinite(amountNum) &&
+    amountNum >= 0 &&
+    /^\d{4}-\d{2}-\d{2}$/.test(due) &&
+    paridhiNum >= 0 &&
+    paridhiNum <= amountNum &&
+    planOk;
 
   async function save() {
     setSaving(true);
@@ -73,11 +84,31 @@ export function ScheduleEditor({
       const { data, error: err } = await supabase.from('vendors').insert({ name: newVendor.trim() }).select('id').single();
       if (err) {
         setSaving(false);
-        return setError(err.code === '23505' ? 'A vendor with that name already exists; pick it from the list.' : err.message);
+        return setError(
+          err.code === '23505'
+            ? hx('A vendor with that name already exists; pick it from the list.', 'Yeh vendor pehle se hai. List se chunein.')
+            : err.message,
+        );
       }
       vendor_id = data.id as string;
     } else if (vendorId === NEW) vendor_id = null;
-    const fields = { vendor_id, quantity: n(quantity), unit: unit.trim() || null, rate: n(rate), adjustment: adjustmentNum, in_budget: inBudget, payee: payee.trim(), amount: amountNum, due_date: due, topic_id: topicId, note: note.trim() || null, is_estimate: estimate, paridhi_amount: paridhiNum, paridhi_due_date: null, paridhi_plan: paridhiNum > 0 ? plan.map((i): ShareInstalment => ({ on: i.on, amount: Number(i.amount) })) : [] };
+    const fields = {
+      vendor_id,
+      quantity: n(quantity),
+      unit: unit.trim() || null,
+      rate: n(rate),
+      adjustment: adjustmentNum,
+      in_budget: inBudget,
+      payee: payee.trim(),
+      amount: amountNum,
+      due_date: due,
+      topic_id: topicId,
+      note: note.trim() || null,
+      is_estimate: estimate,
+      paridhi_amount: paridhiNum,
+      paridhi_due_date: null,
+      paridhi_plan: paridhiNum > 0 ? plan.map((i): ShareInstalment => ({ on: i.on, amount: Number(i.amount) })) : [],
+    };
     const res = payment
       ? await supabase.from('payment_schedule').update(fields).eq('id', payment.id)
       : await supabase.from('payment_schedule').insert({ ...fields, created_by: profile?.id ?? null });
@@ -90,9 +121,12 @@ export function ScheduleEditor({
   async function remove() {
     if (!payment) return;
     const ok = await confirmDanger({
-      title: 'Remove this scheduled payment?',
-      message: `The payment to ${payment.payee} will come off the schedule. It was never paid, so nothing in the ledger changes. This is recorded in the activity log.`,
-      confirmLabel: 'Remove payment',
+      title: hx('Remove this scheduled payment?', 'Yeh payment schedule se hataayein?'),
+      message: hx(
+        `The payment to ${payment.payee} will come off the schedule. It was never paid, so nothing in the ledger changes. This is recorded in the activity log.`,
+        `${payment.payee} ki payment schedule se hategi. Paisa nahi diya tha, isliye diye hue paiso ka record nahi badlega. Yeh badlaav activity mein darj hoga.`,
+      ),
+      confirmLabel: hx('Remove payment', 'Payment hataayein'),
     });
     if (!ok) return;
     setSaving(true);
@@ -104,32 +138,76 @@ export function ScheduleEditor({
   }
 
   return (
-    <Modal opened={opened} onClose={onClose} title={payment ? 'Edit payment due' : 'Add a payment due'} centered>
+    <Modal
+      opened={opened}
+      onClose={onClose}
+      title={payment ? hx('Edit payment due', 'Baaki payment badlein') : hx('Add a payment due', 'Baaki payment jodein')}
+      centered
+    >
       <Stack>
-        <TextInput label="Pay to" placeholder="e.g. Photographer, second instalment" value={payee} onChange={(e) => setPayee(e.currentTarget.value)} required />
+        <TextInput
+          label={hx('Pay to', 'Kise dena hai')}
+          placeholder={hx('e.g. Photographer, second instalment', 'Jaise photographer ki doosri kisht')}
+          value={payee}
+          onChange={(e) => setPayee(e.currentTarget.value)}
+          required
+        />
         <Group grow align="flex-start">
           <Select
-            label="Vendor"
-            placeholder="Not set"
+            label={hx('Vendor', 'Vendor')}
+            placeholder={hx('Not set', 'Tay nahi')}
             clearable
             searchable
-            data={[...vendors.map((v) => ({ value: v.id, label: v.name })), { value: NEW, label: '+ New vendor' }]}
+            data={[
+              ...vendors.map((v) => ({ value: v.id, label: v.name })),
+              { value: NEW, label: hx('+ New vendor', '+ Naya vendor') },
+            ]}
             value={vendorId}
             onChange={setVendorId}
           />
-          {vendorId === NEW && <TextInput label="New vendor's name" value={newVendor} onChange={(e) => setNewVendor(e.currentTarget.value)} maxLength={120} />}
+          {vendorId === NEW && (
+            <TextInput
+              label={hx("New vendor's name", 'Naye vendor ka naam')}
+              value={newVendor}
+              onChange={(e) => setNewVendor(e.currentTarget.value)}
+              maxLength={120}
+            />
+          )}
         </Group>
         <Group grow align="flex-start">
-          <NumberInput label="Quantity" placeholder="e.g. 10" min={0} decimalScale={2} value={quantity} onChange={setQuantity} />
-          <TextInput label="Unit" placeholder="rooms, plates" value={unit} onChange={(e) => setUnit(e.currentTarget.value)} maxLength={30} />
-          <NumberInput label="Rate" prefix="₹" thousandSeparator="," thousandsGroupStyle="lakh" decimalScale={2} min={0} value={rate} onChange={setRate} />
+          <NumberInput
+            label={hx('Quantity', 'Ginti')}
+            placeholder="e.g. 10"
+            min={0}
+            decimalScale={2}
+            value={quantity}
+            onChange={setQuantity}
+          />
+          <TextInput
+            label={hx('Unit', 'Ikai')}
+            placeholder={hx('rooms, plates', 'kamre, plate')}
+            value={unit}
+            onChange={(e) => setUnit(e.currentTarget.value)}
+            maxLength={30}
+          />
+          <NumberInput
+            label={hx('Rate', 'Dar')}
+            prefix="₹"
+            thousandSeparator=","
+            thousandsGroupStyle="lakh"
+            decimalScale={2}
+            min={0}
+            value={rate}
+            onChange={setRate}
+          />
         </Group>
         {n(quantity) !== null && n(rate) !== null && (
           <NumberInput
-            label="Plus or minus a fixed amount"
-            description="Use a minus for an advance already paid."
+            label={hx('Plus or minus a fixed amount', 'Tay rakam jodein ya ghataayein')}
+            description={hx('Use a minus for an advance already paid.', 'Pehle diye advance ke aage minus lagaayein.')}
             prefix="₹"
-            thousandSeparator="," thousandsGroupStyle="lakh"
+            thousandSeparator=","
+            thousandsGroupStyle="lakh"
             decimalScale={2}
             value={adjustment}
             onChange={setAdjustment}
@@ -137,30 +215,69 @@ export function ScheduleEditor({
         )}
         {payment?.basis && (
           <Text size="xs" c="dimmed">
-            The quantity follows the {payment.basis === 'room_nights' ? 'rooms booked' : 'people on the room board'}. The Budget page tells you when it changes.
+            {hx('The quantity follows the', 'Ginti ka aadhaar hai')}{' '}
+            {payment.basis === 'room_nights'
+              ? hx('rooms booked', 'book kiye kamre')
+              : hx('people on the room board', 'kamron mein log')}
+            {hx('. The Budget page tells you when it changes.', '. Badlaav Budget par dikhega.')}
           </Text>
         )}
         {worked !== null && worked !== amountNum && (
           <Group gap="xs">
             <Text size="xs" c="dimmed">
-              {quantity} {unit || 'x'} at ₹{Number(rate).toLocaleString('en-IN')}
-              {adjustmentNum ? `, ${adjustmentNum < 0 ? 'less' : 'plus'} ₹${Math.abs(adjustmentNum).toLocaleString('en-IN')},` : ''} is ₹{worked.toLocaleString('en-IN')}
-              {amount !== '' ? `, the amount below is ₹${amountNum.toLocaleString('en-IN')}` : ''}.
+              {quantity} {unit || 'x'} {hx('at ₹', 'ki dar ₹')}
+              {Number(rate).toLocaleString('en-IN')}
+              {adjustmentNum
+                ? hx(
+                    `, ${adjustmentNum < 0 ? 'less' : 'plus'} ₹${Math.abs(adjustmentNum).toLocaleString('en-IN')},`,
+                    `, ${adjustmentNum < 0 ? 'ghataayein' : 'jodein'} ₹${Math.abs(adjustmentNum).toLocaleString('en-IN')},`,
+                  )
+                : ''}{' '}
+              {hx('is ₹', 'ka kul ₹')}
+              {worked.toLocaleString('en-IN')}
+              {amount !== ''
+                ? hx(
+                    `, the amount below is ₹${amountNum.toLocaleString('en-IN')}`,
+                    `, neeche ki rakam ₹${amountNum.toLocaleString('en-IN')}`,
+                  )
+                : ''}
+              .
             </Text>
             <Button size="compact-xs" variant="light" onClick={() => setAmount(worked)}>
-              Use ₹{worked.toLocaleString('en-IN')}
+              {hx('Use ₹', 'Lagaayein ₹')}
+              {worked.toLocaleString('en-IN')}
             </Button>
           </Group>
         )}
         <Group grow align="flex-start">
-          <NumberInput label="Amount" prefix="₹" thousandSeparator="," thousandsGroupStyle="lakh" decimalScale={2} min={0} value={amount} onChange={setAmount} required />
-          <TextInput label="Due on" type="date" value={due} onChange={(e) => setDue(e.currentTarget.value)} required />
+          <NumberInput
+            label={hx('Amount', 'Rakam')}
+            prefix="₹"
+            thousandSeparator=","
+            thousandsGroupStyle="lakh"
+            decimalScale={2}
+            min={0}
+            value={amount}
+            onChange={setAmount}
+            required
+          />
+          <TextInput
+            label={hx('Due on', 'Kab dena hai')}
+            type="date"
+            value={due}
+            onChange={(e) => setDue(e.currentTarget.value)}
+            required
+          />
         </Group>
         <NumberInput
-          label="Of which Paridhi pays"
-          description={`Her share of the amount above. Pranjal pays ${amountNum > 0 ? `₹${Math.max(0, amountNum - paridhiNum).toLocaleString('en-IN')}` : 'the rest'}. Leave 0 if Pranjal pays it all.`}
+          label={hx('Of which Paridhi pays', 'Ismein Paridhi ka hissa')}
+          description={hx(
+            `Her share of the amount above. Pranjal pays ${amountNum > 0 ? `₹${Math.max(0, amountNum - paridhiNum).toLocaleString('en-IN')}` : 'the rest'}. Leave 0 if Pranjal pays it all.`,
+            `Is rakam mein Paridhi ka hissa. Pranjal ${amountNum > 0 ? '₹' + Math.max(0, amountNum - paridhiNum).toLocaleString('en-IN') : 'baaki'} dega. Agar Pranjal sab dega toh 0 rakhein.`,
+          )}
           prefix="₹"
-          thousandSeparator="," thousandsGroupStyle="lakh"
+          thousandSeparator=","
+          thousandsGroupStyle="lakh"
           decimalScale={2}
           min={0}
           value={paridhi}
@@ -169,25 +286,28 @@ export function ScheduleEditor({
         {paridhiNum > 0 && (
           <Stack gap="xs">
             <Text size="sm" fw={500}>
-              Paridhi's instalments
+              {hx("Paridhi's instalments", 'Paridhi ki kishtein')}
             </Text>
             <Text size="xs" c="dimmed">
-              Dates she pays her share on. Whatever is not listed is paid by Pranjal and collected from her with no set date. If she pays after the due date, Pranjal covers it until then and
-              his plan shows her paying back.
+              {hx(
+                'Dates she pays her share on. Whatever is not listed is paid by Pranjal and collected from her with no set date. If she pays after the due date, Pranjal covers it until then and his plan shows her paying back.',
+                'Paridhi kab kitna degi. Bina tareekh waala hissa Pranjal dekar baad mein lega. Der se aayi kisht bhi tab tak Pranjal dega aur uske hisaab mein waapsi dikhegi.',
+              )}
             </Text>
             {plan.map((i, idx) => (
               <Group key={idx} gap="xs" wrap="nowrap" align="flex-end">
                 <TextInput
                   type="date"
-                  aria-label={`Instalment ${idx + 1} date`}
+                  aria-label={hx(`Instalment ${idx + 1} date`, `Kisht ${idx + 1} ki tareekh`)}
                   value={i.on}
                   onChange={(e) => setPlan((p) => p.map((x, j) => (j === idx ? { ...x, on: e.currentTarget.value } : x)))}
                   style={{ flex: 1 }}
                 />
                 <NumberInput
-                  aria-label={`Instalment ${idx + 1} amount`}
+                  aria-label={hx(`Instalment ${idx + 1} amount`, `Kisht ${idx + 1} ki rakam`)}
                   prefix="₹"
-                  thousandSeparator="," thousandsGroupStyle="lakh"
+                  thousandSeparator=","
+                  thousandsGroupStyle="lakh"
                   decimalScale={2}
                   min={0}
                   value={i.amount}
@@ -195,18 +315,32 @@ export function ScheduleEditor({
                   style={{ flex: 1 }}
                 />
                 <Button size="compact-sm" variant="subtle" color="red" onClick={() => setPlan((p) => p.filter((_, j) => j !== idx))}>
-                  Remove
+                  {hx('Remove', 'Hataayein')}
                 </Button>
               </Group>
             ))}
             <Group gap="xs" align="flex-end">
               <Button size="compact-sm" variant="light" onClick={() => setPlan((p) => [...p, { on: due, amount: '' }])}>
-                Add an instalment
+                {hx('Add an instalment', 'Kisht jodein')}
               </Button>
             </Group>
             <Group gap="xs" align="flex-end" wrap="wrap">
-              <NumberInput label="Or spread over" suffix=" months" min={1} max={24} value={spreadMonths} onChange={setSpreadMonths} w={140} />
-              <TextInput label="Starting" type="date" value={spreadStart} onChange={(e) => setSpreadStart(e.currentTarget.value)} w={160} />
+              <NumberInput
+                label={hx('Or spread over', 'Ya itni kishton mein baantein')}
+                suffix=" months"
+                min={1}
+                max={24}
+                value={spreadMonths}
+                onChange={setSpreadMonths}
+                w={140}
+              />
+              <TextInput
+                label={hx('Starting', 'Shuruaat')}
+                type="date"
+                value={spreadStart}
+                onChange={(e) => setSpreadStart(e.currentTarget.value)}
+                w={160}
+              />
               <Button
                 size="compact-md"
                 variant="light"
@@ -214,26 +348,32 @@ export function ScheduleEditor({
                 onClick={() => {
                   const k = Math.floor(Number(spreadMonths));
                   const each = Math.floor((paridhiNum / k) * 100) / 100;
-                  setPlan(Array.from({ length: k }, (_, j) => ({ on: addMonthsIso(spreadStart, j), amount: j === k - 1 ? Math.round((paridhiNum - each * (k - 1)) * 100) / 100 : each })));
+                  setPlan(
+                    Array.from({ length: k }, (_, j) => ({
+                      on: addMonthsIso(spreadStart, j),
+                      amount: j === k - 1 ? Math.round((paridhiNum - each * (k - 1)) * 100) / 100 : each,
+                    })),
+                  );
                 }}
               >
-                Spread evenly
+                {hx('Spread evenly', 'Barabar baantein')}
               </Button>
             </Group>
             {planSum > paridhiNum + 0.005 ? (
               <Text size="xs" c="red">
-                The instalments add up to more than her share.
+                {hx('The instalments add up to more than her share.', 'Kishton ka jod Paridhi ke hisse se zyada hai.')}
               </Text>
             ) : paridhiNum - planSum > 0.005 ? (
               <Text size="xs" c="dimmed">
-                ₹{(paridhiNum - planSum).toLocaleString('en-IN')} has no date: Pranjal pays it and collects it later.
+                ₹{(paridhiNum - planSum).toLocaleString('en-IN')}{' '}
+                {hx('has no date: Pranjal pays it and collects it later.', 'ki tareekh nahi hai. Pranjal dekar baad mein lega.')}
               </Text>
             ) : null}
           </Stack>
         )}
         <Select
-          label="Area"
-          placeholder="Not set"
+          label={hx('Area', 'Mad')}
+          placeholder={hx('Not set', 'Tay nahi')}
           clearable
           searchable
           data={topics.map((t) => ({ value: t.id, label: t.label }))}
@@ -241,23 +381,32 @@ export function ScheduleEditor({
           onChange={setTopicId}
         />
         <Checkbox
-          label="Counts in the budget"
-          description="Untick for something tracked here but paid by someone else (the parents, say). It then stays out of the budget and the month-by-month plan."
+          label={hx('Counts in the budget', 'Budget mein ginein')}
+          description={hx(
+            'Untick for something tracked here but paid by someone else (the parents, say). It then stays out of the budget and the month-by-month plan.',
+            'Agar koi aur, jaise mummy-papa, de rahe hain toh tick hataayein. Yeh budget aur mahine ke hisaab se baahar rahega.',
+          )}
           checked={inBudget}
           onChange={(e) => setInBudget(e.currentTarget.checked)}
         />
         {amount !== '' && amountNum === 0 && (
           <Text size="xs" c="dimmed">
-            ₹0 marks it as included at no charge, so it stays on the plan without costing anything.
+            {hx(
+              '₹0 marks it as included at no charge, so it stays on the plan without costing anything.',
+              '₹0 se bina kharche ke plan mein shaamil rahega.',
+            )}
           </Text>
         )}
         <Checkbox
-          label="This amount is an estimate"
-          description="Tick it until you know the real figure. Estimates are shown with a marker and totalled separately."
+          label={hx('This amount is an estimate', 'Yeh andaaza hai')}
+          description={hx(
+            'Tick it until you know the real figure. Estimates are shown with a marker and totalled separately.',
+            'Asli rakam pata lagne tak tick rakhein. Andaaze alag dikhte aur judte hain.',
+          )}
           checked={estimate}
           onChange={(e) => setEstimate(e.currentTarget.checked)}
         />
-        <Textarea label="Note" value={note} onChange={(e) => setNote(e.currentTarget.value)} autosize minRows={2} />
+        <Textarea label={hx('Note', 'Tippani')} value={note} onChange={(e) => setNote(e.currentTarget.value)} autosize minRows={2} />
         {error && (
           <Text c="red" size="sm">
             {error}
@@ -266,13 +415,13 @@ export function ScheduleEditor({
         <Group justify="space-between">
           {payment ? (
             <Button variant="subtle" color="red" onClick={remove} disabled={saving}>
-              Remove
+              {hx('Remove', 'Hataayein')}
             </Button>
           ) : (
             <span />
           )}
           <Button onClick={save} loading={saving} disabled={!valid}>
-            Save
+            {hx('Save', 'Save karein')}
           </Button>
         </Group>
       </Stack>
@@ -282,7 +431,19 @@ export function ScheduleEditor({
 
 // The overall budget and the money available. Payments made after the "as of" date are taken off the funds
 // automatically, so the figure stays right as payments are recorded.
-export function SettingsEditor({ settings, opened, onClose, onSaved }: { settings: BudgetSettings | null; opened: boolean; onClose: () => void; onSaved: () => void }) {
+export function SettingsEditor({
+  settings,
+  opened,
+  onClose,
+  onSaved,
+}: {
+  settings: BudgetSettings | null;
+  opened: boolean;
+  onClose: () => void;
+  onSaved: () => void;
+}) {
+  const hx = useHinglish();
+
   const [total, setTotal] = useState<number | string>(settings?.total_budget ?? '');
   const [postTotal, setPostTotal] = useState<number | string>(settings?.post_wedding_budget ?? '');
   const [goldTotal, setGoldTotal] = useState<number | string>(settings?.gold_budget ?? '');
@@ -294,7 +455,7 @@ export function SettingsEditor({ settings, opened, onClose, onSaved }: { setting
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const valid = (funds === '' && pFunds === '' || /^\d{4}-\d{2}-\d{2}$/.test(asOf)) && Number(monthly) >= 0 && Number(pMonthly) >= 0;
+  const valid = ((funds === '' && pFunds === '') || /^\d{4}-\d{2}-\d{2}$/.test(asOf)) && Number(monthly) >= 0 && Number(pMonthly) >= 0;
 
   async function save() {
     setSaving(true);
@@ -319,51 +480,74 @@ export function SettingsEditor({ settings, opened, onClose, onSaved }: { setting
   }
 
   return (
-    <Modal opened={opened} onClose={onClose} title="Budget and funds" centered>
+    <Modal opened={opened} onClose={onClose} title={hx('Budget and funds', 'Budget aur paise')} centered>
       <Stack>
         <NumberInput
-          label="Pranjal's gold budget"
-          description="Optional. The jewellery, kept apart from the wedding budget."
+          label={hx("Pranjal's gold budget", 'Pranjal ka sone ka budget')}
+          description={hx(
+            'Optional. The jewellery, kept apart from the wedding budget.',
+            'Zaroori nahi. Gehne shaadi ke budget se alag hain.',
+          )}
           prefix="₹"
-          thousandSeparator="," thousandsGroupStyle="lakh"
+          thousandSeparator=","
+          thousandsGroupStyle="lakh"
           min={0}
           value={goldTotal}
           onChange={setGoldTotal}
         />
         <NumberInput
-          label="Pranjal's wedding budget"
-          description="Optional. The most Pranjal plans to spend on the wedding itself."
+          label={hx("Pranjal's wedding budget", 'Pranjal ka shaadi ka budget')}
+          description={hx(
+            'Optional. The most Pranjal plans to spend on the wedding itself.',
+            'Zaroori nahi. Shaadi par Pranjal ka zyada se zyada kharcha.',
+          )}
           prefix="₹"
-          thousandSeparator="," thousandsGroupStyle="lakh"
+          thousandSeparator=","
+          thousandsGroupStyle="lakh"
           min={0}
           value={total}
           onChange={setTotal}
         />
         <NumberInput
-          label="Pranjal's post-wedding budget"
-          description="Optional. The honeymoon and the new home, kept apart from the wedding budget."
+          label={hx("Pranjal's post-wedding budget", 'Shaadi ke baad Pranjal ka budget')}
+          description={hx(
+            'Optional. The honeymoon and the new home, kept apart from the wedding budget.',
+            'Zaroori nahi. Honeymoon aur naya ghar alag hain.',
+          )}
           prefix="₹"
-          thousandSeparator="," thousandsGroupStyle="lakh"
+          thousandSeparator=","
+          thousandsGroupStyle="lakh"
           min={0}
           value={postTotal}
           onChange={setPostTotal}
         />
         <NumberInput
-          label="Pranjal's funds available"
-          description="The money Pranjal has ready for the wedding, as it stands on the date below."
+          label={hx("Pranjal's funds available", 'Pranjal ke paas paise')}
+          description={hx(
+            'The money Pranjal has ready for the wedding, as it stands on the date below.',
+            'Neeche ki tareekh par Pranjal ke paas shaadi ke liye taiyaar rakam.',
+          )}
           prefix="₹"
-          thousandSeparator="," thousandsGroupStyle="lakh"
+          thousandSeparator=","
+          thousandsGroupStyle="lakh"
           min={0}
           value={funds}
           onChange={setFunds}
         />
         <Group grow align="flex-start">
-          <TextInput label="Funds as of" type="date" value={asOf} onChange={(e) => setAsOf(e.currentTarget.value)} disabled={funds === '' && pFunds === ''} />
+          <TextInput
+            label={hx('Funds as of', 'Kis tareekh tak')}
+            type="date"
+            value={asOf}
+            onChange={(e) => setAsOf(e.currentTarget.value)}
+            disabled={funds === '' && pFunds === ''}
+          />
           <NumberInput
-            label="Pranjal adds each month"
-            description="Optional"
+            label={hx('Pranjal adds each month', 'Pranjal har mahine jodta hai')}
+            description={hx('Optional', 'Zaroori nahi')}
             prefix="₹"
-            thousandSeparator="," thousandsGroupStyle="lakh"
+            thousandSeparator=","
+            thousandsGroupStyle="lakh"
             min={0}
             value={monthly}
             onChange={setMonthly}
@@ -371,27 +555,34 @@ export function SettingsEditor({ settings, opened, onClose, onSaved }: { setting
           />
         </Group>
         <NumberInput
-          label="Paridhi's funds available"
-          description="The money Paridhi has ready for the wedding, as of the same date. Optional."
+          label={hx("Paridhi's funds available", 'Paridhi ke paas paise')}
+          description={hx(
+            'The money Paridhi has ready for the wedding, as of the same date. Optional.',
+            'Usi tareekh par Paridhi ke paas shaadi ke liye taiyaar rakam. Zaroori nahi.',
+          )}
           prefix="₹"
-          thousandSeparator="," thousandsGroupStyle="lakh"
+          thousandSeparator=","
+          thousandsGroupStyle="lakh"
           min={0}
           value={pFunds}
           onChange={setPFunds}
         />
         <NumberInput
-          label="Paridhi adds each month"
-          description="Optional"
+          label={hx('Paridhi adds each month', 'Paridhi har mahine jodti hai')}
+          description={hx('Optional', 'Zaroori nahi')}
           prefix="₹"
-          thousandSeparator="," thousandsGroupStyle="lakh"
+          thousandSeparator=","
+          thousandsGroupStyle="lakh"
           min={0}
           value={pMonthly}
           onChange={setPMonthly}
           disabled={pFunds === ''}
         />
         <Text size="xs" c="dimmed">
-          Payments you record after the "as of" date come off the funds automatically. The monthly amount is added at the start of each month after that
-          date, so the month-by-month view shows a running balance.
+          {hx(
+            'Payments you record after the "as of" date come off the funds automatically. The monthly amount is added at the start of each month after that date, so the month-by-month view shows a running balance.',
+            'Is tareekh ke baad ki payments apne aap ghatti hain. Agle mahine se har mahine ki shuruaat mein nayi rakam judti hai.',
+          )}
         </Text>
         {error && (
           <Text c="red" size="sm">
@@ -399,7 +590,7 @@ export function SettingsEditor({ settings, opened, onClose, onSaved }: { setting
           </Text>
         )}
         <Button onClick={save} loading={saving} disabled={!valid}>
-          Save
+          {hx('Save', 'Save karein')}
         </Button>
       </Stack>
     </Modal>
@@ -420,8 +611,10 @@ export function AreaBudgetEditor({
   onClose: () => void;
   onSaved: () => void;
 }) {
+  const hx = useHinglish();
+
   const [values, setValues] = useState<Record<string, number | string>>(() =>
-    Object.fromEntries(topics.map((t) => [t.id, areas.find((a) => a.topic_id === t.id)?.allocation ?? '']))
+    Object.fromEntries(topics.map((t) => [t.id, areas.find((a) => a.topic_id === t.id)?.allocation ?? ''])),
   );
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -453,7 +646,7 @@ export function AreaBudgetEditor({
   const total = topics.reduce((a, t) => a + (Number(values[t.id]) || 0), 0);
 
   return (
-    <Modal opened={opened} onClose={onClose} title="Budget for each area" centered>
+    <Modal opened={opened} onClose={onClose} title={hx('Budget for each area', 'Har mad ka budget')} centered>
       <Stack>
         <ScrollArea.Autosize mah={420} offsetScrollbars>
           <Stack gap="xs">
@@ -461,10 +654,11 @@ export function AreaBudgetEditor({
               <Group key={t.id} justify="space-between" wrap="nowrap" gap="sm">
                 <Text size="sm">{t.label}</Text>
                 <NumberInput
-                  aria-label={`Budget for ${t.label}`}
-                  placeholder="None"
+                  aria-label={hx(`Budget for ${t.label}`, `${t.label} ka budget`)}
+                  placeholder={hx('None', 'Koi nahi')}
                   prefix="₹"
-                  thousandSeparator="," thousandsGroupStyle="lakh"
+                  thousandSeparator=","
+                  thousandsGroupStyle="lakh"
                   min={0}
                   w={150}
                   value={values[t.id]}
@@ -475,7 +669,7 @@ export function AreaBudgetEditor({
           </Stack>
         </ScrollArea.Autosize>
         <Text size="sm">
-          Added up: <b>₹{total.toLocaleString('en-IN')}</b>
+          {hx('Added up:', 'Kul')} <b>₹{total.toLocaleString('en-IN')}</b>
         </Text>
         {error && (
           <Text c="red" size="sm">
@@ -483,7 +677,7 @@ export function AreaBudgetEditor({
           </Text>
         )}
         <Button onClick={save} loading={saving}>
-          Save
+          {hx('Save', 'Save karein')}
         </Button>
       </Stack>
     </Modal>

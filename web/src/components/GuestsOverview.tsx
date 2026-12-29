@@ -1,3 +1,4 @@
+import { useHinglish } from '../hooks/useLanguage';
 import { Box, Group, Stack, Text, Title, UnstyledButton } from '@mantine/core';
 import { Icon, type IconName } from './Icon';
 import { RsvpBar } from './RsvpBar';
@@ -8,21 +9,47 @@ import { roomsAvailable, roomsWanted, type StayNight, type StaySite } from '../l
 import { checkoutOf } from '../lib/rooms';
 import { foodForDay, foodLine, type Food } from '../lib/food';
 
-type GuestRooms = { id: string; persons: number; rooms_inside: number | string; rooms_outside: number | string; food?: Food | null; kids?: number };
+type GuestRooms = {
+  id: string;
+  persons: number;
+  rooms_inside: number | string;
+  rooms_outside: number | string;
+  food?: Food | null;
+  kids?: number;
+};
 
 const rooms = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(1));
-const dayLabel = (d: string) => new Date(d + 'T00:00:00').toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' });
+const dayLabel = (d: string) =>
+  new Date(d + 'T00:00:00').toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' });
 
 // Whether the rooms we have cover what the invited households need: from those who have said yes to everyone who
 // has not said no.
-function verdict(have: number, least: number, most: number): { color: string; text: string } | null {
+function verdict(
+  say: ReturnType<typeof useHinglish>,
+  have: number,
+  least: number,
+  most: number,
+): { color: string; text: string } | null {
   if (most <= 0) return null;
-  if (most <= have) return { color: 'teal', text: 'Enough' };
-  if (least <= have) return { color: 'yellow', text: `Up to ${Math.ceil(most - have)} short` };
-  return { color: 'red', text: `${Math.ceil(least - have)} short` };
+  if (most <= have) return { color: 'teal', text: say('Enough', 'Kaafi hain') };
+  if (least <= have)
+    return { color: 'yellow', text: say(`Up to ${Math.ceil(most - have)} short`, `${Math.ceil(most - have)} tak kam pad sakte hain`) };
+  return { color: 'red', text: say(`${Math.ceil(least - have)} short`, `${Math.ceil(least - have)} kam hain`) };
 }
 
-function NeedRow({ n, label, action, icon, onClick }: { n: number; label: string; action: string; icon: IconName; onClick: () => void }) {
+function NeedRow({
+  n,
+  label,
+  action,
+  icon,
+  onClick,
+}: {
+  n: number;
+  label: string;
+  action: string;
+  icon: IconName;
+  onClick: () => void;
+}) {
   return (
     <UnstyledButton className="need-row" onClick={onClick}>
       <Icon name={icon} />
@@ -70,16 +97,60 @@ export function GuestsOverview({
   const firstDay = [...dayDates].sort()[0] ?? '';
   // Each place checks out the day after its last booked night.
   const checkouts = sites
-    .map((s) => ({ s, last: nights.filter((n) => n.site_id === s.id).map((n) => n.night).sort().pop() }))
+    .map((s) => ({
+      s,
+      last: nights
+        .filter((n) => n.site_id === s.id)
+        .map((n) => n.night)
+        .sort()
+        .pop(),
+    }))
     .filter((x): x is { s: StaySite; last: string } => !!x.last)
     .map((x) => `${x.s.name.split(',')[0]} ${dayLabel(checkoutOf([x.last])!)}`)
     .join(', ');
 
+  const say = useHinglish();
+  const status = (key: keyof typeof STATUS_LABEL) =>
+    say(
+      STATUS_LABEL[key],
+      {
+        coming: 'Aayenge',
+        maybe: 'Shaayad',
+        declined: 'Nahi aayenge',
+        waiting: 'Jawaab baaki',
+        to_send: 'Nyota bhejna hai',
+        not_invited: 'Nyota nahi',
+      }[key],
+    );
   const waits = [
-    { n: counts.to_send.households, label: 'with an invite to send', action: 'See them', icon: 'mail' as const, onClick: () => onStatus('to_send') },
-    { n: counts.waiting.households, label: 'waiting for a reply', action: 'Review replies', icon: 'wait' as const, onClick: () => onStatus('waiting') },
-    { n: counts.not_invited.households, label: 'not invited to a day', action: 'Invite them', icon: 'mail' as const, onClick: () => onStatus('not_invited') },
-    { n: toPlace, label: 'room plans to check', action: 'Review rooms', icon: 'stay' as const, onClick: onRooms },
+    {
+      n: counts.to_send.households,
+      label: say('with an invite to send', 'parivaar ko nyota bhejna hai'),
+      action: say('See them', 'Dekhein'),
+      icon: 'mail' as const,
+      onClick: () => onStatus('to_send'),
+    },
+    {
+      n: counts.waiting.households,
+      label: say('waiting for a reply', 'parivaar ke jawaab baaki'),
+      action: say('Review replies', 'Jawaab dekhein'),
+      icon: 'wait' as const,
+      onClick: () => onStatus('waiting'),
+    },
+    {
+      n: counts.not_invited.households,
+      label: say('not invited to a day', 'parivaar ka din tay nahi'),
+      action: say('Invite them', 'Nyota dein'),
+      icon: 'mail' as const,
+      onClick: () => onStatus('not_invited'),
+    },
+    {
+      n: toPlace,
+      label: say('room plans to check', 'kamron ki planning dekhni hai'),
+      action: say('Review rooms', 'Kamre dekhein'),
+      icon: 'stay' as const,
+      onClick: onRooms,
+    },
   ].filter((w) => w.n > 0);
 
   return (
@@ -87,7 +158,7 @@ export function GuestsOverview({
       {waits.length > 0 && (
         <section>
           <Title order={2} size="h3" mb="xs">
-            What needs you
+            {say('What needs you', 'Kya karna baaki hai')}
           </Title>
           <div className="ruled">
             {waits.map((w) => (
@@ -100,12 +171,19 @@ export function GuestsOverview({
       <section>
         <Stack gap="md">
           <Group justify="space-between" align="baseline" gap="xs">
-            <Title order={2} size="h3">Replies so far</Title>
+            <Title order={2} size="h3">
+              {say('Replies so far', 'Ab tak ke jawaab')}
+            </Title>
             <Text size="sm" c="dimmed">
-              {people} people in {households} households
+              {say(`${people} people in ${households} households`, `${households} parivaar · ${people} log`)}
             </Text>
           </Group>
-          <Group gap={3} wrap="nowrap" role="img" aria-label={STATUS_ORDER.map((s) => `${counts[s].households} ${STATUS_LABEL[s].toLowerCase()}`).join(', ')}>
+          <Group
+            gap={3}
+            wrap="nowrap"
+            role="img"
+            aria-label={STATUS_ORDER.map((s) => `${counts[s].households} ${status(s).toLowerCase()}`).join(', ')}
+          >
             {STATUS_ORDER.filter((s) => counts[s].households > 0).map((s) => (
               <Box key={s} h={16} style={{ flex: counts[s].households, borderRadius: 4, background: shade(s) }} />
             ))}
@@ -117,7 +195,7 @@ export function GuestsOverview({
                   {counts[s].households}
                 </Text>
                 <Text size="sm" span>
-                  <span className="dot" style={{ background: shade(s) }} aria-hidden /> {STATUS_LABEL[s]}
+                  <span className="dot" style={{ background: shade(s) }} aria-hidden /> {status(s)}
                 </Text>
               </UnstyledButton>
             ))}
@@ -126,33 +204,43 @@ export function GuestsOverview({
       </section>
 
       <Stack gap="sm">
-        <Title order={2} size="h3">Day by day</Title>
+        <Title order={2} size="h3">
+          {say('Day by day', 'Har din ka hisaab')}
+        </Title>
         <div className="ruled-cols">
           {days.map((d) => {
             const t = totals[d.date];
             const have = roomsAvailable(sites, nights, d.date);
             const least = roomsWanted(guests, invites, d.date, 'least');
             const most = roomsWanted(guests, invites, d.date, 'most');
-            const main = verdict(have.main, least.main, most.main);
-            const other = verdict(have.other, least.other, most.other);
+            const main = verdict(say, have.main, least.main, most.main);
+            const other = verdict(say, have.other, least.other, most.other);
             const upTo = t ? t.confirmed + t.maybe + t.invited : 0;
             const eats = foodForDay(guests, invites, d.date);
             return (
               <div key={d.date}>
                 <Stack gap="md">
                   <div>
-                    <Title order={3} size="h4">{dayLabel(d.date)}</Title>
+                    <Title order={3} size="h4">
+                      {dayLabel(d.date)}
+                    </Title>
                     <Text size="sm" c="dimmed">
                       {d.functions.join(', ')}
                     </Text>
                   </div>
-                  {t ? <RsvpBar totals={t} compact /> : <Text size="sm" c="dimmed">No one invited yet</Text>}
+                  {t ? (
+                    <RsvpBar totals={t} compact />
+                  ) : (
+                    <Text size="sm" c="dimmed">
+                      {say('No one invited yet', 'Abhi koi nyota nahi')}
+                    </Text>
+                  )}
                   <Box style={{ display: 'grid', gridTemplateColumns: '88px minmax(0, 1fr)', gap: '10px 14px', alignItems: 'center' }}>
                     <Text size="sm" c="dimmed">
-                      Food
+                      {say('Food', 'Khaana')}
                     </Text>
                     <Text size="sm">
-                      <b>{t?.confirmed ?? 0}</b> confirmed, up to <b>{upTo}</b>
+                      <b>{t?.confirmed ?? 0}</b> {say('confirmed, up to', 'pakke, zyaada se zyaada')} <b>{upTo}</b>
                       {eats.people > 0 && (
                         <Text span size="xs" c="dimmed" display="block">
                           {foodLine(eats)}
@@ -160,25 +248,41 @@ export function GuestsOverview({
                       )}
                     </Text>
                     <Text size="sm" c="dimmed">
-                      Main stay
+                      {say('Main stay', 'Mukhya jagah')}
                     </Text>
                     <Group gap="xs">
                       <Text size="sm">
-                        <b>{have.main}</b> rooms{most.main > 0 ? `, need ${rooms(least.main)} to ${rooms(most.main)}` : ''}
+                        <b>{have.main}</b> {say('rooms', 'kamre')}
+                        {most.main > 0
+                          ? say(
+                              `, need ${rooms(least.main)} to ${rooms(most.main)}`,
+                              `, zaroorat ${rooms(least.main)} se ${rooms(most.main)}`,
+                            )
+                          : ''}
                       </Text>
                       {main && (
-                        <Text size="sm" fw={600} c={main.color}>{main.text}</Text>
+                        <Text size="sm" fw={600} c={main.color}>
+                          {main.text}
+                        </Text>
                       )}
                     </Group>
                     <Text size="sm" c="dimmed">
-                      Elsewhere
+                      {say('Elsewhere', 'Doosri jagah')}
                     </Text>
                     <Group gap="xs">
                       <Text size="sm">
-                        <b>{have.other}</b> rooms{most.other > 0 ? `, need ${rooms(least.other)} to ${rooms(most.other)}` : ''}
+                        <b>{have.other}</b> {say('rooms', 'kamre')}
+                        {most.other > 0
+                          ? say(
+                              `, need ${rooms(least.other)} to ${rooms(most.other)}`,
+                              `, zaroorat ${rooms(least.other)} se ${rooms(most.other)}`,
+                            )
+                          : ''}
                       </Text>
                       {other && (
-                        <Text size="sm" fw={600} c={other.color}>{other.text}</Text>
+                        <Text size="sm" fw={600} c={other.color}>
+                          {other.text}
+                        </Text>
                       )}
                     </Group>
                   </Box>
@@ -189,10 +293,15 @@ export function GuestsOverview({
         </div>
         {extraNights.length > 0 && (
           <Text size="sm" c="dimmed">
-            {extraNights.map((n) => {
-              const h = roomsAvailable(sites, nights, n);
-              return `${dayLabel(n)}, the night ${n < firstDay ? 'before' : 'after'}: ${h.bySite.map((x) => `${x.rooms} rooms at ${x.site.name.split(',')[0]}`).join(', ')}, no function`;
-            }).join('. ')}
+            {extraNights
+              .map((n) => {
+                const h = roomsAvailable(sites, nights, n);
+                return say(
+                  `${dayLabel(n)}, the night ${n < firstDay ? 'before' : 'after'}: ${h.bySite.map((x) => `${x.rooms} rooms at ${x.site.name.split(',')[0]}`).join(', ')}, no function`,
+                  `${dayLabel(n)}, ${n < firstDay ? 'pehle' : 'baad'} ki raat · ${h.bySite.map((x) => `${x.site.name.split(',')[0]} mein ${x.rooms} kamre`).join(', ')} · koi function nahi`,
+                );
+              })
+              .join('. ')}
             . Checkout: {checkouts}.
           </Text>
         )}

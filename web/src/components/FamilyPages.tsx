@@ -32,6 +32,9 @@ export function FamilyMenu() {
           {label}
         </Button>
       ))}
+      <Button component="a" variant="light" href="../">
+        {t('Classic planner · v1', 'Purana planner · v1', 'पुराना प्लानर · v1')}
+      </Button>
       <PinGateButton />
       <Button color="red" variant="subtle" onClick={() => supabase.auth.signOut()}>
         {t('Sign out', 'Sign out karein', 'साइन आउट करें')}

@@ -31,7 +31,7 @@ const inNodeModules = (pkgs: string) => new RegExp(`[\\\\/]node_modules[\\\\/]($
 
 // https://vite.dev/config/
 export default defineConfig({
-  base: '/pwp-wedding-app/',
+  base: '/pwp-wedding-app/v2/',
   plugins: [react(), swVersion()],
   // amazon-cognito-identity-js (via its buffer dependency) expects a Node-style `global`.
   define: { global: 'globalThis' },

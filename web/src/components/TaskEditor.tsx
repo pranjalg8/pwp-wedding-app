@@ -1,3 +1,5 @@
+import { plannerTerm } from '../lib/plannerTerms';
+import { useHinglish } from '../hooks/useLanguage';
 import { useState } from 'react';
 import { Group, Select, Textarea, TextInput } from '@mantine/core';
 import { supabase, type Task, type Topic } from '../lib/supabase';
@@ -18,6 +20,7 @@ export function TaskEditor({
   onClose: () => void;
   onSaved: (id: string) => void;
 }) {
+  const h = useHinglish();
   const [title, setTitle] = useState(task?.title ?? '');
   const [summary, setSummary] = useState(task?.summary ?? '');
   const [topicId, setTopicId] = useState<string | null>(task?.topic_id ?? null);
@@ -46,7 +49,7 @@ export function TaskEditor({
       : await supabase.from('tasks').insert(payload).select('id').single();
     setSaving(false);
     if (res.error || !res.data) {
-      setError(res.error?.message ?? 'Could not save');
+      setError(res.error?.message ?? h('Could not save', 'Save nahi hua'));
       return false;
     }
     onSaved(res.data.id);
@@ -58,40 +61,50 @@ export function TaskEditor({
     <FormModal
       opened={opened}
       onClose={onClose}
-      title={task ? 'Edit task' : 'New task'}
+      title={task ? h('Edit task', 'Kaam badlein') : h('New task', 'Naya kaam')}
       onSubmit={save}
       canSubmit={!!title.trim()}
       submitting={saving}
       dirty={dirty}
       error={error}
-      successMessage={() => (task ? `Task "${title.trim()}" saved` : `Task "${title.trim()}" added`)}
+      successMessage={() =>
+        task
+          ? h(`Task "${title.trim()}" saved`, `Kaam "${title.trim()}" save hua`)
+          : h(`Task "${title.trim()}" added`, `Kaam "${title.trim()}" jud gaya`)
+      }
     >
-      <TextInput label="Task" value={title} onChange={(e) => setTitle(e.currentTarget.value)} required />
-      <Textarea label="Summary" value={summary} onChange={(e) => setSummary(e.currentTarget.value)} minRows={2} autosize />
+      <TextInput label={h('Task', 'Kaam')} value={title} onChange={(e) => setTitle(e.currentTarget.value)} required />
+      <Textarea
+        label={h('Summary', 'Chhoti jaankari')}
+        value={summary}
+        onChange={(e) => setSummary(e.currentTarget.value)}
+        minRows={2}
+        autosize
+      />
       <Select
-        label="Area"
+        label={h('Area', 'Hissa')}
         clearable
-        placeholder="None"
+        placeholder={h('None', 'Koi nahi')}
         data={topics.map((t) => ({ value: t.id, label: t.label }))}
         value={topicId}
         onChange={setTopicId}
       />
       <Group grow align="flex-start">
         <Select
-          label="Who is on it?"
+          label={h('Who is on it?', 'Kaun karega?')}
           clearable
-          placeholder="Not assigned"
-          data={Object.entries(OWNER_LABEL).map(([value, label]) => ({ value, label }))}
+          placeholder={h('Not assigned', 'Kisi ko nahi diya')}
+          data={Object.entries(OWNER_LABEL).map(([value, label]) => ({ value, label: plannerTerm(h, label) }))}
           value={owner}
           onChange={setOwner}
         />
         <Select
-          label="Priority"
+          label={h('Priority', 'Zaroorat')}
           allowDeselect={false}
           data={[
-            { value: 'high', label: 'High' },
-            { value: 'normal', label: 'Normal' },
-            { value: 'low', label: 'Low' },
+            { value: 'high', label: h('High', 'Zaroori') },
+            { value: 'normal', label: h('Normal', 'Aam') },
+            { value: 'low', label: h('Low', 'Kam') },
           ]}
           value={priority}
           onChange={(v) => v && setPriority(v)}
@@ -99,13 +112,18 @@ export function TaskEditor({
       </Group>
       <Group grow align="flex-start">
         <Select
-          label="Status"
+          label={h('Status', 'Haalaat')}
           allowDeselect={false}
-          data={Object.entries(STATUS_LABEL).map(([value, label]) => ({ value, label }))}
+          data={Object.entries(STATUS_LABEL).map(([value, label]) => ({ value, label: plannerTerm(h, label) }))}
           value={status}
           onChange={(v) => v && setStatus(v)}
         />
-        <TextInput label="Due date" type="date" value={dueDate} onChange={(e) => setDueDate(e.currentTarget.value)} />
+        <TextInput
+          label={h('Due date', 'Aakhri tareekh')}
+          type="date"
+          value={dueDate}
+          onChange={(e) => setDueDate(e.currentTarget.value)}
+        />
       </Group>
     </FormModal>
   );

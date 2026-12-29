@@ -1,3 +1,5 @@
+import { plannerTerm } from '../lib/plannerTerms';
+import { useHinglish } from '../hooks/useLanguage';
 import { useState } from 'react';
 import { Select, Textarea, TextInput } from '@mantine/core';
 import { supabase, type TaskOption } from '../lib/supabase';
@@ -23,6 +25,7 @@ export function OptionEditor({
   onClose: () => void;
   onSaved: () => void;
 }) {
+  const h = useHinglish();
   const [name, setName] = useState(option?.name ?? '');
   const [status, setStatus] = useState<string>(option?.status ?? 'considering');
   const [summary, setSummary] = useState(option?.summary ?? '');
@@ -63,31 +66,56 @@ export function OptionEditor({
     <FormModal
       opened={opened}
       onClose={onClose}
-      title={option ? 'Edit option' : 'New option'}
+      title={option ? h('Edit option', 'Vikalp badlein') : h('New option', 'Naya vikalp')}
       onSubmit={save}
       canSubmit={!!name.trim()}
       submitting={saving}
       dirty={dirty}
       error={error}
-      successMessage={() => `${name.trim()} saved`}
+      successMessage={() => h(`${name.trim()} saved`, `${name.trim()} save hua`)}
     >
-      <TextInput label="Name (vendor or candidate)" value={name} onChange={(e) => setName(e.currentTarget.value)} required />
+      <TextInput
+        label={h('Name (vendor or candidate)', 'Naam (vendor ya vyakti)')}
+        value={name}
+        onChange={(e) => setName(e.currentTarget.value)}
+        required
+      />
       <Select
-        label="Status"
+        label={h('Status', 'Haalaat')}
         allowDeselect={false}
-        data={OPTION_STATUS_ORDER.map((s) => ({ value: s, label: OPTION_STATUS_LABEL[s] }))}
+        data={OPTION_STATUS_ORDER.map((s) => ({ value: s, label: plannerTerm(h, OPTION_STATUS_LABEL[s]) }))}
         value={status}
         onChange={(v) => v && setStatus(v)}
       />
-      <Textarea label="Summary" value={summary} onChange={(e) => setSummary(e.currentTarget.value)} minRows={2} autosize />
+      <Textarea
+        label={h('Summary', 'Chhoti jaankari')}
+        value={summary}
+        onChange={(e) => setSummary(e.currentTarget.value)}
+        minRows={2}
+        autosize
+      />
       <TextInput
-        label="Why parked or rejected (optional)"
+        label={h('Why parked or rejected (optional)', 'Kyun roka ya mana kiya (zaroori nahi)')}
         value={whyNote}
         onChange={(e) => setWhyNote(e.currentTarget.value)}
       />
-      <TextInput label="Contact person" value={person} onChange={(e) => setPerson(e.currentTarget.value)} />
-      <TextInput label="Phone" type="tel" inputMode="tel" autoComplete="tel" value={phone} onChange={(e) => setPhone(e.currentTarget.value)} />
-      <TextInput label="Email" type="email" inputMode="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.currentTarget.value)} />
+      <TextInput label={h('Contact person', 'Kis se baat karein')} value={person} onChange={(e) => setPerson(e.currentTarget.value)} />
+      <TextInput
+        label="Phone"
+        type="tel"
+        inputMode="tel"
+        autoComplete="tel"
+        value={phone}
+        onChange={(e) => setPhone(e.currentTarget.value)}
+      />
+      <TextInput
+        label="Email"
+        type="email"
+        inputMode="email"
+        autoComplete="email"
+        value={email}
+        onChange={(e) => setEmail(e.currentTarget.value)}
+      />
     </FormModal>
   );
 }

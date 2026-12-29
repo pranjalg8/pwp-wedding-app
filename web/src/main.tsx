@@ -26,7 +26,7 @@ createRoot(document.getElementById('root')!).render(
 if ('serviceWorker' in navigator && import.meta.env.PROD) {
   // A new version took over this tab. Only offer a reload when an older version was in charge before
   // (the very first install also fires this) and never reload by itself, so there is no reload loop.
-  let hadController = !!navigator.serviceWorker.controller;
+  let hadController = navigator.serviceWorker.controller?.scriptURL === new URL(import.meta.env.BASE_URL + 'sw.js', location.origin).href;
   navigator.serviceWorker.addEventListener('controllerchange', () => {
     if (!hadController) {
       hadController = true;

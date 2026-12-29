@@ -1,7 +1,8 @@
+import {WeekSchedule} from '../components/WeekSchedule';
 import { JourneyEditor, type JourneyEdit } from '../components/JourneyEditor';
 import { useLookupTravel } from '../hooks/useLookupTravel';
 import { activeJourneys, type Pickup, type Journey } from '../lib/transport';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, Navigate, useSearchParams } from 'react-router-dom';
 import { useLanguage } from '../hooks/useLanguage';
 import { useCallback, useEffect, useState } from 'react';
 import { Alert, Button, Group, NumberInput, Paper, Select, Stack, Text, TextInput, Title } from '@mantine/core';
@@ -32,7 +33,9 @@ type Rsvp = { declined?: number; guest_id: string; event_date: string; coming: n
 export function WeddingWeek() {
   const { t } = useLanguage();
   const [params, setParams] = useSearchParams();
-  const photos = params.get('view') === 'photos';
+  const tab = params.get('tab') ?? params.get('view');
+  const photos = tab === 'photos';
+  const schedule = tab === 'schedule';
   const [album, setAlbum] = useState<string | null>(null);
   const [loaded, setLoaded] = useState(false);
   const [loadError, setLoadError] = useState(false);
@@ -44,21 +47,30 @@ export function WeddingWeek() {
     if (!result.error) setAlbum(result.data?.photo_album_url ?? null);
   }, []);
   useRealtime(['invite_settings'], load, { immediate: true, enabled: photos });
+  if(tab==='checkin') {
+    const next=new URLSearchParams(params);
+    next.delete('tab');
+    next.delete('view');
+    return <Navigate replace to={{pathname:'/check-in',search:next.toString()}} />;
+  }
   return (
     <Stack gap="md">
       <PageHeader title={t('Wedding week', 'Shaadi ka hafta', 'शादी का हफ़्ता')} />
       <Group gap="xs">
-        <Button aria-pressed={!photos} variant={photos ? 'default' : 'filled'} onClick={() => setParams({})}>
+        <Button size="md" aria-pressed={!photos&&!schedule} variant={photos||schedule ? 'default' : 'filled'} onClick={() => setParams({})}>
           {t('Transport', 'Gaadi', 'गाड़ी')}
         </Button>
-        <Button component={Link} to="/check-in" variant="default">
+        <Button size="md" aria-pressed={schedule} variant={schedule?'filled':'default'} onClick={()=>setParams({tab:'schedule'})}>
+          {t('Schedule','Kab kya hoga?','कब क्या होगा?')}
+        </Button>
+        <Button size="md" component={Link} to="/check-in"  variant="default">
           {t('Check-in', 'Kaun aa gaya?', 'कौन आ गया?')}
         </Button>
-        <Button aria-pressed={photos} variant={photos ? 'filled' : 'default'} onClick={() => setParams({ view: 'photos' })}>
+        <Button size="md" aria-pressed={photos} variant={photos ? 'filled' : 'default'} onClick={() => setParams({ view: 'photos' })}>
           {t('Photos', 'Photos', 'तस्वीरें')}
         </Button>
       </Group>
-      {!photos ? (
+      {schedule ? <WeekSchedule/> : !photos ? (
         <TransportPage embedded />
       ) : loadError ? (
         <LoadError message={t('Could not open album', 'Album nahi khula', 'एल्बम नहीं खुला')} onRetry={() => void load(() => true)} />

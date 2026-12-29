@@ -1,3 +1,4 @@
+import { useHinglish } from '../hooks/useLanguage';
 import { useState } from 'react';
 import { Anchor, Collapse, Group, Paper, Stack, Text } from '@mantine/core';
 import { supabase, type ChatMessage } from '../lib/supabase';
@@ -17,6 +18,7 @@ export function MessageThread({
   editMode: boolean;
   onChanged: () => void;
 }) {
+  const h = useHinglish();
   const [open, setOpen] = useState(false);
   const rows = msgIds
     .map((id) => messages[id])
@@ -33,7 +35,7 @@ export function MessageThread({
   return (
     <Stack gap={6}>
       <Anchor component="button" type="button" size="xs" c="rose" ta="left" onClick={() => setOpen((o) => !o)}>
-        {open ? 'Hide' : 'Show'} {label} ({rows.length})
+        {open ? h('Hide', 'Chhupaayein') : h('Show', 'Dikhaayein')} {label} ({rows.length})
       </Anchor>
       <Collapse expanded={open}>
         <Stack gap={6}>
@@ -42,7 +44,7 @@ export function MessageThread({
               <Group justify="space-between" wrap="nowrap" align="flex-start" gap="xs">
                 <div style={{ minWidth: 0 }}>
                   <Text size="xs" c="dimmed">
-                    {m.from_me ? 'Pranjal' : (m.sender_name ?? 'Someone')},{' '}
+                    {m.from_me ? 'Pranjal' : (m.sender_name ?? h('Someone', 'Kisi ne'))},{' '}
                     {new Date(m.timestamp).toLocaleString('en-IN', {
                       day: 'numeric',
                       month: 'short',
@@ -57,7 +59,7 @@ export function MessageThread({
                 </div>
                 {editMode && (
                   <Anchor component="button" type="button" size="xs" c="dimmed" onClick={() => markNoise(m.msg_id)}>
-                    Not relevant
+                    {h('Not relevant', 'Zaroorat nahi')}
                   </Anchor>
                 )}
               </Group>

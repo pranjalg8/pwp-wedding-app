@@ -238,9 +238,18 @@ function Shell({ children }: { children: React.ReactNode }) {
                   </Button>
                 </Menu.Target>
                 <Menu.Dropdown>
-                  <Menu.Label>{nickname ? `This device: ${nickname}` : 'This device is unnamed'}</Menu.Label>
-                  <Menu.Item onClick={nameHandlers.open}>{nickname ? 'Rename this device' : 'Name this device'}</Menu.Item>
+                  <Menu.Label>
+                    {nickname ? nickname : t('Unnamed device', 'Device ka naam nahi hai', 'डिवाइस का नाम नहीं है')}
+                  </Menu.Label>
+                  <Menu.Item onClick={nameHandlers.open}>
+                    {nickname
+                      ? t('Rename this device', 'Device ka naam badlein', 'डिवाइस का नाम बदलें')
+                      : t('Name this device', 'Device ka naam dein', 'डिवाइस का नाम दें')}
+                  </Menu.Item>
                   <Menu.Item onClick={tour.start}>{t('Take the tour', 'Tour dekhein', 'परिचय देखें')}</Menu.Item>
+                  <Menu.Item component="a" href="../">
+                    {t('Classic planner · v1', 'Purana planner · v1', 'पुराना प्लानर · v1')}
+                  </Menu.Item>
                   <Menu.Divider />
                   <Menu.Item color="red" onClick={() => supabase.auth.signOut()}>
                     {t('Sign out', 'Sign out karein', 'साइन आउट करें')}
@@ -284,7 +293,10 @@ function Shell({ children }: { children: React.ReactNode }) {
               {t('Take the tour', 'Tour dekhein', 'परिचय देखें')}
             </Button>
             <Button variant="subtle" color="gray" onClick={nameHandlers.open}>
-              {nickname ? `Device: ${nickname}` : 'Name this device'}
+              {nickname ? nickname : t('Name this device', 'Device ka naam dein', 'डिवाइस का नाम दें')}
+            </Button>
+            <Button component="a" variant="light" href="../">
+              {t('Classic planner · v1', 'Purana planner · v1', 'पुराना प्लानर · v1')}
             </Button>
             <PinGateButton />
           </Stack>
@@ -363,6 +375,11 @@ function FamilyApp() {
 }
 function LegacyTransport() {
   const { search } = useLocation();
+  const params = new URLSearchParams(search);
+  if (params.get('tab') === 'checkin') {
+    params.delete('tab');
+    return <Navigate replace to={'/check-in?' + params.toString()} />;
+  }
   return <Navigate replace to={'/transport' + search} />;
 }
 function WeekRoute() {
@@ -377,9 +394,15 @@ function NotAllowed() {
         <Title order={1}>
           <Names />
         </Title>
-        <Text mt="md">Your account isn't on the allowed list yet.</Text>
+        <Text mt="md">
+          {t("Your account isn't on the allowed list yet.", 'Abhi aapko access nahi mila hai.', 'अभी आपको अनुमति नहीं मिली है।')}
+        </Text>
         <Text size="sm" c="dimmed" mt={4}>
-          Ask Pranjal to add your profile in Supabase, then sign in again.
+          {t(
+            'Ask Pranjal to add your profile in Supabase, then sign in again.',
+            'Pranjal se profile judwaakar phir sign in karein.',
+            'प्रांजल से प्रोफ़ाइल जुड़वाकर फिर साइन इन करें।',
+          )}
         </Text>
         <Button variant="subtle" color="gray" mt="lg" onClick={() => supabase.auth.signOut()}>
           {t('Sign out', 'Sign out karein', 'साइन आउट करें')}
@@ -458,6 +481,17 @@ function AuthedApp() {
   );
 }
 
+function PublicReader({ children }: { children: React.ReactNode }) {
+  return (
+    <LanguageProvider account="public" family={false}>
+      <Group justify="flex-end" p="xs">
+        <ReadingMenu />
+      </Group>
+      {children}
+    </LanguageProvider>
+  );
+}
+
 export default function App() {
   const { session, loading } = useAuth();
   const { profile } = useProfile();
@@ -470,9 +504,23 @@ export default function App() {
         <Suspense fallback={pageLoader}>
           <Routes>
             {/* Opened from a share link: no planner login, and it must not wait for one. */}
-            <Route path="/s/:token" element={<SharedView />} />
+            <Route
+              path="/s/:token"
+              element={
+                <PublicReader>
+                  <SharedView />
+                </PublicReader>
+              }
+            />
             {/* The gift wishlist friends open from a link: public, no planner login. */}
-            <Route path="/gifts" element={<GiftWishlist />} />
+            <Route
+              path="/gifts"
+              element={
+                <PublicReader>
+                  <GiftWishlist />
+                </PublicReader>
+              }
+            />
             <Route
               path="*"
               element={
