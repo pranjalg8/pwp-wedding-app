@@ -30,7 +30,7 @@ self.addEventListener('fetch', (e) => {
   const req = e.request;
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
-  if (url.origin !== self.location.origin) return;
+  if (url.origin !== self.location.origin || url.pathname.startsWith(scopePath + 'v2/')) return;
 
   // Pages: network first, fall back to the cached shell when offline.
   if (req.mode === 'navigate') {

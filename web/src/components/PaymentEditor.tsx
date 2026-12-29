@@ -47,7 +47,7 @@ export function PaymentEditor({
   defaults?: { payee?: string; amount?: number; purpose?: string | null; topic_id?: string | null; paridhi_amount?: number; vendor_id?: string | null };
   opened: boolean;
   onClose: () => void;
-  onSaved: (id?: string, amount?: number) => void;
+  onSaved: (id?: string, amount?: number, paridhiPaid?: number) => void;
 }) {
   const { profile } = useProfile();
   const today = () => new Date().toLocaleDateString('en-CA');
@@ -106,7 +106,7 @@ export function PaymentEditor({
       setError(failure);
       return false;
     }
-    onSaved(savedId, amountNum);
+    onSaved(savedId, amountNum, paridhiNum);
     onClose();
     return true;
   }

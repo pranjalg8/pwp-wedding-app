@@ -270,12 +270,12 @@ export function Budget() {
 
   // Marking a payment as paid records it in the ledger first. If less than the scheduled amount was paid, the rest
   // stays on the schedule as still to pay; otherwise the scheduled payment is marked paid and linked to the ledger entry.
-  async function afterPaid(p: Scheduled, paymentId?: string, amountPaid?: number) {
+  async function afterPaid(p: Scheduled, paymentId?: string, amountPaid?: number, paridhiPaid?: number) {
     if (!paymentId) return reload();
     const remaining = p.amount - (amountPaid ?? p.amount);
     const { error } =
       remaining > 0.005
-        ? await supabase.from('payment_schedule').update(afterPartPayment(p, amountPaid ?? p.amount)).eq('id', p.id)
+        ? await supabase.from('payment_schedule').update(afterPartPayment(p, amountPaid ?? p.amount, paridhiPaid)).eq('id', p.id)
         : await supabase.from('payment_schedule').update({ status: 'paid', paid_payment_id: paymentId }).eq('id', p.id);
     if (error) {
       notifications.show({ color: 'red', title: 'Payment saved, schedule not updated', message: error.message });
@@ -493,7 +493,7 @@ export function Budget() {
           defaults={{ payee: markPaid.payee, amount: markPaid.amount, purpose: markPaid.note, topic_id: markPaid.topic_id, paridhi_amount: markPaid.paridhi_amount, vendor_id: markPaid.vendor_id }}
           opened
           onClose={() => setMarkPaid(null)}
-          onSaved={(id, amount) => afterPaid(markPaid, id, amount)}
+          onSaved={(id, amount, share) => afterPaid(markPaid, id, amount, share)}
         />
       )}
       {isUnlocked && fixPayment && (

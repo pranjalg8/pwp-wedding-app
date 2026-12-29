@@ -1,6 +1,6 @@
 // Check-in writes made with poor signal are kept in a queue (in localStorage) and sent when the connection is back.
 // Only the latest value per household and day matters, so a later tick replaces an earlier queued one.
-export type CheckinWrite = { guest_id: string; event_date: string; people: number };
+export type CheckinWrite = { account?: string; revision?: number; guest_id: string; event_date: string; people: number };
 
 const KEY = 'pwp-checkin-queue';
 const same = (a: CheckinWrite, b: CheckinWrite) => a.guest_id === b.guest_id && a.event_date === b.event_date;
@@ -12,7 +12,12 @@ export function enqueue(queue: CheckinWrite[], w: CheckinWrite): CheckinWrite[] 
 export function loadQueue(): CheckinWrite[] {
   try {
     const v = JSON.parse(localStorage.getItem(KEY) ?? '[]');
-    return Array.isArray(v) ? v.filter((x) => x && typeof x.guest_id === 'string' && typeof x.event_date === 'string' && Number.isInteger(x.people) && x.people >= 0) : [];
+    return Array.isArray(v)
+      ? v.filter(
+          (x) =>
+            x && typeof x.guest_id === 'string' && typeof x.event_date === 'string' && Number.isInteger(x.people) && x.people >= 0,
+        )
+      : [];
   } catch {
     return [];
   }

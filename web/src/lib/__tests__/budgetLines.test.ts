@@ -69,6 +69,19 @@ describe('vendor payments from the ledger', () => {
 });
 
 describe('afterPartPayment', () => {
+  it('respects a recorded share including zero instead of counting it twice', () => {
+    const line = {amount: 100, paridhi_amount: 40, adjustment: 0};
+    expect(afterPartPayment(line, 30, 0).paridhi_amount).toBe(40);
+    expect(afterPartPayment(line, 30, 25).paridhi_amount).toBe(15);
+    expect(afterPartPayment(line, 90, 0).paridhi_amount).toBe(10);
+  });
+  it('keeps dated instalments within the remaining share without mutating the schedule', () => {
+    const paridhi_plan = [{on:'2027-02-15', amount:20},{on:'2027-02-14',amount:20}];
+    expect(afterPartPayment({amount:100,paridhi_amount:40,adjustment:0,paridhi_plan},30,25)).toMatchObject({
+      amount:70, paridhi_amount:15, paridhi_plan:[{on:'2027-02-15',amount:15}],
+    });
+    expect(paridhi_plan[0].amount).toBe(20);
+  });
   it('leaves the balance, keeps the share in proportion, and moves the payment into the adjustment', () => {
     expect(afterPartPayment({ amount: 35000, paridhi_amount: 7000, adjustment: -5000 }, 10000)).toEqual({ amount: 25000, paridhi_amount: 5000, adjustment: -15000 });
   });
