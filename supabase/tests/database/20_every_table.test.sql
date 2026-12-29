@@ -1,6 +1,6 @@
 -- Sweeps every table in public, so a table added by a later migration is checked without editing this file.
 --   anon:   reads nothing and cannot insert anywhere.
---   family: cannot insert into any table outside the guest and invite tables (couple-only is the default).
+--   family: cannot insert into any table outside the family allow-list (couple-only is the default).
 -- An insert is expected to stop at the row security check (SQLSTATE 42501), which Postgres runs before NOT NULL and
 -- other constraints. Any other outcome means the row security check let the insert through, or something broke before
 -- it, and is listed in the failure message.
@@ -11,10 +11,10 @@ select plan(4);
 create schema rls_t;
 grant usage on schema rls_t to anon, authenticated;
 
--- Tables the family role may write to. Keep in step with migrations 0066, 0084 and 0085 (and its README entry).
+-- Tables the family role may write to. Keep in step with migrations 0066 and 0084–0087 (and its README entry).
 create function rls_t.family_tables() returns text[] language sql immutable as $$
   select array['guests', 'guest_rsvps', 'guest_contacts', 'guest_pickups', 'guest_journeys', 'guest_checkins', 'invite_codes', 'invite_responses',
-               'reply_receipts', 'invite_sends', 'invite_settings', 'wedding_functions']
+               'family_actions', 'reply_receipts', 'invite_sends', 'invite_settings', 'wedding_functions']
 $$;
 
 -- '' when the insert is refused by row security, otherwise "table (what happened)".
@@ -68,7 +68,7 @@ select is(rls_t.leaks(array[]::text[]), '', 'anon cannot insert into any public 
 reset role;
 set local role authenticated;
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-0000000000f2","role":"authenticated"}', true);
-select is(rls_t.leaks(rls_t.family_tables()), '', 'family cannot insert outside the guest and invite tables');
+select is(rls_t.leaks(rls_t.family_tables()), '', 'family cannot insert outside the family allow-list');
 select is(
   (select count(*) from unnest(rls_t.family_tables()) t(name)
     where not exists (select 1 from pg_tables where schemaname = 'public' and tablename = t.name)),

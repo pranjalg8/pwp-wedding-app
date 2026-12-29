@@ -1,3 +1,6 @@
+import { EventDetails } from './EventDetails';
+import type { ScheduleSite } from '../lib/schedule';
+import { useLanguage, type Translate } from '../hooks/useLanguage';
 import { Link } from 'react-router-dom';
 import { Badge, Box, Button, Group, Paper, Stack, Text } from '@mantine/core';
 import { OPTION_STATUS_LABEL, daysToDue } from '../lib/topicMeta';
@@ -31,7 +34,6 @@ export type WeddingFunction = {
 
 const STATUS_LEVEL = { open: 1, in_progress: 2, decided: 3 } as const;
 
-
 // Groom outfit options are named after the function they are for (Tilak, Haldi, Varmala...).
 const OUTFIT_OPTION_NAMES: Record<string, string[]> = {
   tilak: ['tilak'],
@@ -42,20 +44,41 @@ const OUTFIT_OPTION_NAMES: Record<string, string[]> = {
 
 export type OutfitOption = { name: string; status: string };
 
-function outfitLine(fn: WeddingFunction, options: OutfitOption[]) {
+function outfitLine(fn: WeddingFunction, options: OutfitOption[], t: Translate) {
   const names = OUTFIT_OPTION_NAMES[fn.key];
   if (!names) return null;
   const mine = options.filter((o) => names.includes(o.name.toLowerCase()));
   if (mine.length === 0) return null;
   const chosen = mine.filter((o) => o.status === 'chosen').length;
-  if (mine.length === 1) return `Groom outfit: ${OPTION_STATUS_LABEL[mine[0].status] ?? mine[0].status}`;
-  return `Groom outfits: ${chosen} of ${mine.length} chosen`;
+  if (mine.length === 1) {
+    const translations: Record<string, string> = {
+      chosen: t('Chosen', 'Tay ho gaya', 'तय हो गया'),
+      shortlisted: t('Shortlisted', 'Pasand aaya', 'पसंद आया'),
+      considering: t('Considering', 'Soch rahe hain', 'सोच रहे हैं'),
+      on_hold: t('On hold', 'Abhi roka hai', 'फ़िलहाल रुका है'),
+      rejected: t('Rejected', 'Pasand nahi aaya', 'पसंद नहीं आया'),
+    };
+    const key = mine[0].status;
+    return t('Groom outfit', 'Dulhe ke kapde', 'दूल्हे के कपड़े') + ' · ' + (translations[key] ?? OPTION_STATUS_LABEL[key] ?? key);
+  }
+  return t(
+    `Groom outfits · ${chosen} of ${mine.length} chosen`,
+    `Dulhe ke kapde · ${mine.length} mein se ${chosen} tay`,
+    `दूल्हे के कपड़े · ${mine.length} में से ${chosen} तय`,
+  );
 }
 
 function StatusTrack({ status }: { status: WeddingFunction['status'] }) {
+  const { t } = useLanguage();
   const level = STATUS_LEVEL[status];
+  const label =
+    {
+      open: t(FUNCTION_STATUS_LABEL.open, 'Baaki', 'बाकी'),
+      in_progress: t(FUNCTION_STATUS_LABEL.in_progress, 'Kaam chal raha hai', 'काम चल रहा है'),
+      decided: t(FUNCTION_STATUS_LABEL.decided, 'Tay ho gaya', 'तय हो गया'),
+    }[status] ?? t('Status unknown', 'Pata nahi', 'पता नहीं');
   return (
-    <Box role="img" aria-label={`Status: ${FUNCTION_STATUS_LABEL[status]}`}>
+    <Box role="img" aria-label={label}>
       <Group gap={4} wrap="nowrap">
         {[1, 2, 3].map((n) => (
           <Box
@@ -71,7 +94,7 @@ function StatusTrack({ status }: { status: WeddingFunction['status'] }) {
         ))}
       </Group>
       <Text size="xs" c="dimmed" mt={4}>
-        {FUNCTION_STATUS_LABEL[status]}
+        {label}
       </Text>
     </Box>
   );
@@ -85,6 +108,7 @@ export function FunctionCard({
   showRsvp = false,
   rsvp,
   venue,
+  site,
   to,
   onEdit,
 }: {
@@ -94,19 +118,22 @@ export function FunctionCard({
   detailed?: boolean;
   showRsvp?: boolean;
   rsvp?: RsvpTotals;
+  site?: ScheduleSite;
   venue?: string | null;
   to?: string;
   onEdit?: () => void;
 }) {
+  const { t, lang } = useLanguage();
   const date = new Date(fn.event_date + 'T00:00:00');
   const d = daysToDue(fn.event_date);
-  const countdown = d < 0 ? 'Past' : d === 0 ? 'Today' : `in ${d} d`;
-  const outfit = outfitLine(fn, outfits);
+  const countdown =
+    d < 0 ? t('Past', 'Beet gaya', 'बीत गया') : d === 0 ? t('Today', 'Aaj', 'आज') : t(`in ${d} d`, `${d} din`, `${d} दिन`);
+  const outfit = outfitLine(fn, outfits, t);
 
   const body = (
     <Stack gap="sm">
-      <Group justify="space-between" align="flex-start" wrap="nowrap">
-        <Group gap="sm" wrap="nowrap" align="center">
+      <Group justify="space-between" align="flex-start">
+        <Group gap="sm" wrap="nowrap" align="center" style={{ minWidth: 0 }}>
           <Box
             ta="center"
             px="sm"
@@ -117,16 +144,18 @@ export function FunctionCard({
               {date.getDate()}
             </Text>
             <Text size="xs" c="dimmed">
-              {date.toLocaleDateString('en-IN', { month: 'short' })}
+              {date.toLocaleDateString(lang === 'hi' ? 'hi-IN' : 'en-IN', { month: 'short' })}
             </Text>
           </Box>
           <div style={{ minWidth: 0 }}>
             <Text fw={600} style={{ overflowWrap: 'anywhere' }}>
               {fn.name}
             </Text>
-            <Text size="xs" c="dimmed">
-              {[whenLabel(fn), venue].filter(Boolean).join(', ')}
-            </Text>
+            {!detailed && (
+              <Text size="xs" c="dimmed">
+                {[whenLabel(fn), venue].filter(Boolean).join(', ')}
+              </Text>
+            )}
           </div>
         </Group>
         <Badge variant="light" color={d <= 14 && d >= 0 ? 'orange' : 'gray'} style={{ flexShrink: 0 }}>
@@ -134,13 +163,14 @@ export function FunctionCard({
         </Badge>
       </Group>
 
+      {detailed && !to && <EventDetails event={fn} site={site} />}
       <StatusTrack status={fn.status} />
 
       {fn.theme ? (
         <Text size="sm">{fn.theme}</Text>
       ) : (
         <Text size="sm" c="dimmed">
-          Theme not decided yet
+          {t('Theme not decided yet', 'Theme tay nahi hui', 'थीम तय नहीं हुई')}
         </Text>
       )}
       {outfit && (
@@ -160,7 +190,7 @@ export function FunctionCard({
           ))}
           {fn.avoid_colours.map((c) => (
             <Badge key={c} color="red" variant="light">
-              avoid {c}
+              {t('Avoid', 'Na pehnein', 'न पहनें')} {c}
             </Badge>
           ))}
         </Group>
@@ -172,8 +202,8 @@ export function FunctionCard({
       )}
       {onEdit && (
         <Group justify="flex-end">
-          <Button variant="light" size="compact-sm" onClick={onEdit}>
-            Edit
+          <Button variant="light" size="md" onClick={onEdit}>
+            {t('Edit', 'Badlein', 'बदलें')}
           </Button>
         </Group>
       )}
@@ -181,7 +211,14 @@ export function FunctionCard({
   );
 
   return to ? (
-    <Paper component={Link} to={to} p="md" className="topic-card fn-card" data-tint={tint} style={{ textDecoration: 'none', color: 'inherit', display: 'block' }}>
+    <Paper
+      component={Link}
+      to={to}
+      p="md"
+      className="topic-card fn-card"
+      data-tint={tint}
+      style={{ textDecoration: 'none', color: 'inherit', display: 'block' }}
+    >
       {body}
     </Paper>
   ) : (

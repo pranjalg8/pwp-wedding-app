@@ -58,6 +58,12 @@ export function Welcome({ family }: { family: boolean }) {
       hint: t('How many people will eat?', 'Kitne log khaayenge?', 'कितने लोग खाएँगे?'),
     },
     {
+      to: '/family-actions',
+      icon: 'outfits',
+      title: t('Family tasks and outfits', 'Kaam aur kapde', 'काम और कपड़े'),
+      hint: t('Who’s doing what and what to wear', 'Kiska kya kaam hai? Kya pehnein?', 'किसका क्या काम है? क्या पहनें?'),
+    },
+    {
       to: '/guests?tab=replies',
       icon: 'mailbox',
       title: t('Replies', 'Jawaab', 'जवाब'),
@@ -76,6 +82,13 @@ export function Welcome({ family }: { family: boolean }) {
       hint: t('Dates, times and venues', 'Kab aur kahaan jaana hai?', 'कब और कहाँ जाना है?'),
     },
   ];
+  if (!family)
+    actions.push({
+      to: '/shagun',
+      icon: 'gift',
+      title: t('Shagun', 'Shagun', 'शगुन'),
+      hint: t('Private gift register', 'Sirf aap dono ke liye', 'सिर्फ़ आप दोनों के लिए'),
+    });
   const search = t('Search', 'Dhoondhein', 'खोजें');
   return (
     <section className="wedding-welcome" aria-labelledby="welcome-title">

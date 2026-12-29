@@ -1,3 +1,5 @@
+import { EventDetails } from './EventDetails';
+import type { ScheduleSite } from '../lib/schedule';
 import { useState } from 'react';
 import { MealForecast, MealLink } from './MealForecast';
 import type { MealEvent } from '../lib/mealForecast';
@@ -19,6 +21,7 @@ export function FamilyMenu() {
         ['/guests?tab=invites', t('Invitations', 'Nyota bhejein', 'न्योता भेजें')],
         ['/guests?tab=replies', t('Guest replies', 'Mehmaanon ke jawaab', 'मेहमानों के जवाब')],
         ['/functions?view=meals', t('Meal estimates', 'Khaane ka andaaza', 'खाने का अनुमान')],
+        ['/family-actions', t('Tasks and outfits', 'Kaam aur kapde', 'काम और कपड़े')],
         ['/functions', t('Function schedule', 'Kab kya hoga?', 'कब क्या होगा?')],
         ['/guests?tab=households', t('Guest list', 'Mehmaanon ki list', 'मेहमानों की सूची')],
         ['/rooms', t('Rooms', 'Kamre', 'कमरे')],
@@ -36,6 +39,8 @@ export function FamilyMenu() {
   );
 }
 type EventRow = MealEvent & {
+  end_time: string | null;
+  invite_part: string | null;
   start_time: string | null;
   show_time: boolean;
   venue_text: string | null;
@@ -46,20 +51,22 @@ export function FamilySchedule() {
   const { t, lang } = useLanguage();
   const [params] = useSearchParams();
   const [events, setEvents] = useState<EventRow[]>();
-  const [venues, setVenues] = useState<Record<string, string>>({});
+  const [venues, setVenues] = useState<Record<string, ScheduleSite>>({});
   const [failed, setFailed] = useState(false);
   async function load(active: () => boolean) {
     const [e, v] = await Promise.all([
       supabase
         .from('wedding_functions')
-        .select('id,name,event_date,key,family_only,sort_order,start_time,show_time,venue_text,venue_site_id,dress')
+        .select(
+          'id,name,event_date,key,family_only,sort_order,start_time,end_time,invite_part,show_time,venue_text,venue_site_id,dress',
+        )
         .order('sort_order'),
-      supabase.from('family_stay_sites').select('id,name'),
+      supabase.from('family_stay_sites').select('id,name,maps_query,maps_url'),
     ]);
     if (!active()) return;
     setFailed(!!e.error || !!v.error);
     if (e.data) setEvents(e.data);
-    if (v.data) setVenues(Object.fromEntries(v.data.map((x) => [x.id, x.name])));
+    if (v.data) setVenues(Object.fromEntries(v.data.map((x) => [x.id, x])));
   }
   useRealtime(['wedding_functions', 'stay_sites'], load, { immediate: true });
   if (params.get('view') === 'meals' && !failed) return events ? <MealForecast events={events} /> : <PageSkeleton />;
@@ -78,18 +85,18 @@ export function FamilySchedule() {
         <Text>{t('No functions listed yet.', 'Abhi koi function nahi hai.', 'अभी कोई कार्यक्रम नहीं है।')}</Text>
       ) : (
         events.map((e) => (
-          <Paper key={e.id} withBorder p="md">
-            <Text c="rose" fw={600}>
-              {new Date(e.event_date + 'T12:00:00').toLocaleDateString(lang === 'hi' ? 'hi-IN' : 'en-IN', {
-                weekday: 'long',
-                day: 'numeric',
-                month: 'long',
-              })}{' '}
-              {e.show_time && e.start_time?.slice(0, 5)}
-            </Text>
-            <Title order={2}>{e.name}</Title>
-            <Text>{venues[e.venue_site_id ?? ''] || e.venue_text || t('Venue pending', 'Jagah tay nahi hui', 'स्थान तय नहीं हुआ')}</Text>
-            {e.dress && <Text>{e.dress}</Text>}
+          <Paper key={e.id} withBorder p="md" style={{ overflowWrap: 'anywhere' }}>
+            <Stack gap="xs">
+              <Text c="rose" fw={600}>
+                {new Date(e.event_date + 'T12:00:00').toLocaleDateString(lang === 'hi' ? 'hi-IN' : 'en-IN', {
+                  weekday: 'long',
+                  day: 'numeric',
+                  month: 'long',
+                })}
+              </Text>
+              <Title order={2}>{e.name}</Title>
+              <EventDetails family event={e} site={venues[e.venue_site_id ?? '']} />
+            </Stack>
           </Paper>
         ))
       )}

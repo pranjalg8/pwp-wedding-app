@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { clock, publicSchedule, type FunctionRow } from '../../../../supabase/functions/invite-schedule/rules';
-import { whenLabel } from '../schedule';
+import { eventTime, venueMap, whenLabel } from '../schedule';
 import { mealCost, mealLineChecks, mealsByDay, type Meal } from '../meals';
 
 const row = (over: Partial<FunctionRow>): FunctionRow => ({
@@ -53,7 +53,11 @@ describe('publicSchedule', () => {
     expect(publicSchedule(rows, sites).map((d) => d.date)).toEqual(['2027-02-14']);
     const off = publicSchedule(rows, sites, ['2027-02-13']);
     expect(off.map((d) => d.date)).toEqual(['2027-02-13']);
-    expect(off[0].functions[0].venue).toEqual({ name: 'Shri Kanth Hotel', query: 'Shri Kanth Hotel', maps: 'https://www.google.com/maps?cid=1' });
+    expect(off[0].functions[0].venue).toEqual({
+      name: 'Shri Kanth Hotel',
+      query: 'Shri Kanth Hotel',
+      maps: 'https://www.google.com/maps?cid=1',
+    });
   });
 
   it('keeps a time off the invite until it is switched on', () => {
@@ -72,7 +76,11 @@ describe('publicSchedule', () => {
       ],
       SITES,
     );
-    expect(d.functions[0]).toMatchObject({ name: 'Sagai', part: 'Evening', venue: { name: 'Royal Pepper', query: 'Royal Pepper Bawal', maps: '' } });
+    expect(d.functions[0]).toMatchObject({
+      name: 'Sagai',
+      part: 'Evening',
+      venue: { name: 'Royal Pepper', query: 'Royal Pepper Bawal', maps: '' },
+    });
     expect(d.functions[1].venue).toEqual({ name: 'Bride’s home', query: 'Bride’s home', maps: '' });
     expect(d.functions[2].venue).toBeNull();
   });
@@ -131,5 +139,24 @@ describe('whenLabel', () => {
     expect(whenLabel({ slot: 'first_half' })).toBe('First half');
     expect(whenLabel({ slot: 'first_half', start_time: '09:00:00' })).toBe('9:00 am');
     expect(whenLabel({ slot: 'second_half', start_time: '19:00:00', end_time: '00:00:00' })).toBe('7:00 pm to 12:00 am');
+  });
+});
+
+describe('internal schedule cues', () => {
+  it('preserves invite time privacy for family and never guesses a time', () => {
+    const draft = row({ start_time: '19:00', end_time: '21:00', invite_part: 'Evening' });
+    expect(eventTime(draft, true)).toBe('Evening');
+    expect(eventTime(draft, false)).toBe('7:00 pm – 9:00 pm');
+    expect(eventTime({ ...draft, show_time: true }, true)).toBe('7:00 pm – 9:00 pm');
+    expect(eventTime(row({}), true)).toBeNull();
+  });
+  it('uses explicit maps or saved search only, without guessing a pin', () => {
+    const saved = { ...SITES[0], maps_url: 'https://maps.google.com/?q=example' };
+    expect(venueMap(saved)).toBe(saved.maps_url);
+    expect(venueMap({ ...saved, maps_url: 'javascript:alert(1)' })).toBe(
+      'https://www.google.com/maps/search/?api=1&query=Royal%20Pepper%20Bawal',
+    );
+    expect(venueMap({ id: 'v', name: 'Home' })).toBeNull();
+    expect(venueMap()).toBeNull();
   });
 });

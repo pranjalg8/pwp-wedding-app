@@ -47,6 +47,8 @@ The Anvaya link is dropped from this phase: it adds risk and nothing depends on 
 
 ## Phase 3: one schedule
 
+The [local Phase 3 branch](family-experience.md) links each function to shared tasks and outfits, shows saved venue details and keeps the couple’s shagun register private. The open items below still require real wedding decisions.
+
 Done (21 Nov):
 
 - Function times and venues, and the invite's words (name, part of the day, short line, dress code), edited under Functions.

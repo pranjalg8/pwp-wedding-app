@@ -1,6 +1,6 @@
 # Family experience from Phase 1.5 onward
 
-Use this checklist for every new planner feature. Phases 1.5 and 2 are local pending review. Later phases describe design intent.
+Use this checklist for every new planner feature. Phases 1.5, 2 and 3 are local pending review. Later phases describe design intent.
 
 ## Phase 2 decisions
 
@@ -8,6 +8,13 @@ Use this checklist for every new planner feature. Phases 1.5 and 2 are local pen
 - Home → Khaana uses daily replies. Function numbers are estimates, never cumulative. Keep family-only and evening-only invitations separate from unrestricted invitations. Staff counts stay separate from guest counts.
 - Staff and driver bookings are couple-only. Each selected meal on each selected day uses the same count and price. Use separate bookings for differing counts. Budget linking compares costs without changing the payment ledger.
 - Migration 0086 creates an empty journeys table. Future rollout must install it before enabling the client. If journeys fail to load, show an error instead of showing outdated driver details.
+
+## Phase 3 decisions
+
+- Home → Kaam aur kapde shows the shared family list. Function cards open just that event’s tasks or outfits. Filter by person and progress, then mark items done, ready or pending. Filters survive reload and Back. Names are labels, not sign-in identities. Every family planner account can see and update every shared item. Only the couple can delete one.
+- Existing private tasks and outfit options remain private. Do not automatically copy them into the shared list. Use the same separation for wedding-day responsibilities. Deleting a function keeps shared items and clears their event link.
+- Home → Shagun is only for couple accounts with edit mode unlocked. Cash given and received are totaled separately for the matching entries. Physical gifts need no amount. Keep this register out of the payment ledger, family lists and check-in screens.
+- Migrations 0087 and 0088 create empty tables. No tasks or gifts are seeded. Before release, repeat the permissions tests and ask a parent to open Sangeet, find their outfit and mark it ready using a test record.
 
 ## Keep the main tasks easy to find
 

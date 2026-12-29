@@ -33,6 +33,8 @@ function lazyPage<M, K extends keyof M>(load: () => Promise<M>, name: K): LazyEx
   return lazy(async () => ({ default: (await load())[name] as PageOf<M, K> }));
 }
 
+const FamilyActions = lazy(() => import('./pages/FamilyActions'));
+const Shagun = lazy(() => import('./pages/Shagun'));
 const Lookup = lazyPage(() => import('./pages/Lookup'), 'Lookup');
 const TransportPage = lazyPage(() => import('./pages/WeddingWeek'), 'TransportPage');
 const Login = lazyPage(() => import('./pages/Login'), 'Login');
@@ -92,6 +94,7 @@ const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
       { to: '/find', label: 'Find a guest', icon: 'search' },
       { to: '/transport', label: 'Transport', icon: 'car' },
       { to: '/rooms', label: 'Rooms', icon: 'stay' },
+      { to: '/family-actions', label: 'Family tasks and outfits', icon: 'outfits' },
       { to: '/tasks', label: 'Tasks', icon: 'tasks' },
       { to: '/areas', label: 'Areas', icon: 'areas' },
       { to: '/functions', label: 'Functions', icon: 'functions' },
@@ -103,6 +106,7 @@ const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
     label: 'Money and people',
     items: [
       { to: '/budget', label: 'Budget', icon: 'budget' },
+      { to: '/shagun', label: 'Shagun', icon: 'gift' },
       { to: '/vendors', label: 'Vendors', icon: 'vendors' },
       { to: '/knowledge', label: 'Knowledge', icon: 'knowledge' },
       { to: '/honeymoon', label: 'Honeymoon', icon: 'honeymoon' },
@@ -137,6 +141,8 @@ function NavLinks({ onNavigate, pending = 0 }: { onNavigate?: () => void; pendin
     Home: ['Home', 'होम'],
     Tasks: ['Baaki kaam', 'बाकी काम'],
     Areas: ['Kaam ke hisse', 'काम के भाग'],
+    'Family tasks and outfits': ['Kaam aur kapde', 'काम और कपड़े'],
+    Shagun: ['Shagun', 'शगुन'],
     Functions: ['Functions', 'कार्यक्रम'],
     Guests: ['Mehmaan', 'मेहमान'],
     Transport: ['Gaadi', 'गाड़ी'],
@@ -333,6 +339,7 @@ function FamilyApp() {
               <Routes>
                 <Route path="/" element={<Welcome family />} />
                 <Route path="/menu" element={<FamilyMenu />} />
+                <Route path="/family-actions" element={<FamilyActions />} />
                 <Route path="/functions" element={<FamilySchedule />} />
                 <Route path="/rooms" element={<Lookup rooms />} />
                 <Route path="/find" element={<Lookup />} />
@@ -411,11 +418,13 @@ function AuthedApp() {
                 <Route path="/tasks/:taskId" element={<TaskDetail />} />
                 <Route path="/areas" element={<Dashboard />} />
                 <Route path="/topics/:topicKey" element={<TopicDetail />} />
+                <Route path="/shagun" element={<Shagun />} />
                 <Route path="/budget" element={<Budget />} />
                 <Route path="/share" element={<ShareLinks />} />
                 <Route path="/wishlist" element={<Wishlist />} />
                 <Route path="/vendors" element={<Vendors />} />
                 <Route path="/knowledge" element={<Knowledge />} />
+                <Route path="/family-actions" element={<FamilyActions />} />
                 <Route path="/functions" element={<Functions />} />
                 <Route path="/guests" element={<Guests />} />
                 <Route path="/guests/cards" element={<InviteCards />} />

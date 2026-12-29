@@ -148,7 +148,7 @@
 }
 .wedding-nav-count {
   position: absolute;
-  left: calc(50% + .5em);
+  right: 2px;
   top: .25em;
   padding: .08em .35em;
   border-radius: 2em;
