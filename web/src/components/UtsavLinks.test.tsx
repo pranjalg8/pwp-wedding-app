@@ -14,5 +14,5 @@ it('offers both wedding orders and only the Paridhi reception', () => {
   expect(links).toEqual([
     'tilak-paridhi', 'haldi-paridhi', 'wedding-paridhi', 'reception-paridhi',
     'tilak-pranjal', 'haldi-pranjal', 'wedding-pranjal',
-  ].map(route => 'https://paridhi-weds-pranjal.pages.dev/utsav-' + route + '/'));
+  ].map(route => 'https://paridhi-weds-pranjal.online/utsav-' + route + '/'));
 });

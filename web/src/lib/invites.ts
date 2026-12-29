@@ -1,3 +1,4 @@
+import { utsavLink } from './utsav';
 // Invite tracker: who handles each household, what has been sent, and who still needs a nudge. Pure functions, so
 // the screen, the counters and the tests agree. Nothing here sends anything: WhatsApp opens with the text filled in
 // and a person presses send.
@@ -149,15 +150,10 @@ export function inviteMessage({
 }
 
 // Reusable invitation links are shared by guests; replies need manual matching in the planner.
-export function sharedInviteLink(site: string | null, kind: InviteKind, side: string | undefined): string | null {
-  if (!site || !['both', 'day2', 'wedding'].includes(kind)) return null;
-  try {
-    const u = new URL(site);
-    if (u.protocol !== 'https:') return null;
-    const base = u.pathname.replace(/\/(seal-v3|jharokha|next)\/?$/, '').replace(/\/$/, '');
-    const route = { both: 'invite-pwp-tilak', day2: 'invite-pwp-haldi', wedding: 'invite-pwp-wedding' }[kind as 'both' | 'day2' | 'wedding'];
-    return `${u.origin}${base}/next/${route}/?order=${side === 'bride' ? 'paridhi' : 'pranjal'}`;
-  } catch { return null; }
+export function sharedInviteLink(kind: InviteKind, side: string | undefined): string | null {
+  if (kind !== 'both' && kind !== 'day2' && kind !== 'wedding') return null;
+  const variant = { both: 'tilak', day2: 'haldi', wedding: 'wedding' } as const;
+  return utsavLink(variant[kind], side === 'bride' ? 'paridhi' : 'pranjal');
 }
 
 // wa.me with the text filled in. With no usable number WhatsApp opens its own "send to" picker.

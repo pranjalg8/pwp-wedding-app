@@ -150,7 +150,6 @@ export function InviteTracker({
   days,
   sends,
   replies,
-  siteUrl,
   contacts,
   isUnlocked,
   onAnswer,
@@ -162,7 +161,6 @@ export function InviteTracker({
   days: RsvpDay[];
   sends: InviteSend[];
   replies: InviteReply[];
-  siteUrl: string | null;
   contacts: GuestContact[];
   isUnlocked: boolean;
   onAnswer: (guestId: string) => void;
@@ -479,7 +477,6 @@ export function InviteTracker({
           guest={sending}
           track={tracks[sending.id]}
           sender={sender}
-          siteUrl={siteUrl}
           phones={phonesOf.get(sending.id) ?? []}
           onClose={() => setSending(null)}
           onSent={(kind) => void logSend(sending, { kind, channel: 'whatsapp' })}
@@ -505,7 +502,6 @@ function SendModal({
   guest,
   track,
   sender,
-  siteUrl,
   phones,
   onClose,
   onSent,
@@ -514,7 +510,6 @@ function SendModal({
   guest: TrackedGuest;
   track: HouseholdTrack;
   sender: Owner;
-  siteUrl: string | null;
   phones: GuestContact[];
   onClose: () => void;
   onSent: (kind: SendKind) => void;
@@ -533,7 +528,7 @@ function SendModal({
   }
   const [phone, setPhone] = useState<string | null>(phones[0]?.value ?? null);
   const hasExtraDay = track.days.some((d) => !['2027-02-14', '2027-02-15'].includes(d.date));
-  const link = hasExtraDay ? null : sharedInviteLink(siteUrl, track.kind, guest.side);
+  const link = hasExtraDay ? null : sharedInviteLink(track.kind, guest.side);
   const [roman, setRomanState] = useState(() => readLocal(ROMAN_KEY) === '1');
   const make = (l: Lang, lk: string | null, r = roman) => inviteMessage({ lang: l === 'hi' && r ? 'hinglish' : l, kind, name: guest.name, days: track.days.map((d) => d.date), link: lk, sender, weddingOnly: track.kind === 'wedding' && guest.side !== 'bride' });
   const [text, setText] = useState(() => make(lang, link));
@@ -641,7 +636,7 @@ function SendModal({
           </Text>
         )}
         {link ? <Text size="sm" c="dimmed">This reusable link does not identify a household. Match replies to guests in the planner.</Text> : (
-          <Alert color="yellow" variant="light">{!siteUrl ? 'Set the invite site address in Guests, Replies first.' : hasExtraDay ? 'This household has an additional day that is not included in the three reusable links. Arrange its invitation separately.' : 'Choose a supported invitation day before sending a reusable link.'}</Alert>
+          <Alert color="yellow" variant="light">{hasExtraDay ? 'This household has an additional day that is not included in the three reusable links. Arrange its invitation separately.' : 'Choose a supported invitation day before sending a reusable link.'}</Alert>
         )}
         {!MESSAGE_APPROVED && (
           <Alert color="orange" variant="light" title="Wording not approved yet">

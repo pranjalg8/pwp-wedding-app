@@ -3,16 +3,15 @@ import { sharedInviteLink } from '../invites';
 import { inviteCsv, type InviteExportRow } from '../inviteExport';
 
 describe('reusable invitation links', () => {
-  const site = 'https://example.com/pwp-wedding-invite/next/';
-  it('selects the correct fixed version and name order', () => {
-    expect(sharedInviteLink(site, 'both', 'bride')).toBe('https://example.com/pwp-wedding-invite/next/invite-pwp-tilak/?order=paridhi');
-    expect(sharedInviteLink(site, 'day2', 'groom')).toBe('https://example.com/pwp-wedding-invite/next/invite-pwp-haldi/?order=pranjal');
-    expect(sharedInviteLink(site, 'wedding', 'bride')).toBe('https://example.com/pwp-wedding-invite/next/invite-pwp-wedding/?order=paridhi');
+  it.each([
+    ['both', 'tilak'], ['day2', 'haldi'], ['wedding', 'wedding'],
+  ] as const)('selects the correct %s invitation for both sides', (kind, route) => {
+    expect(sharedInviteLink(kind, 'bride')).toBe(`https://paridhi-weds-pranjal.online/utsav-${route}-paridhi/`);
+    expect(sharedInviteLink(kind, 'groom')).toBe(`https://paridhi-weds-pranjal.online/utsav-${route}-pranjal/`);
   });
-  it('does not create a misleading link for unsupported days or an invalid site', () => {
-    expect(sharedInviteLink(site, 'day1', 'groom')).toBeNull();
-    expect(sharedInviteLink(site, 'none', 'groom')).toBeNull();
-    expect(sharedInviteLink('http://example.com', 'both', 'bride')).toBeNull();
+  it('does not create a misleading link for unsupported days', () => {
+    expect(sharedInviteLink('day1', 'groom')).toBeNull();
+    expect(sharedInviteLink('none', 'groom')).toBeNull();
   });
 });
 describe('tracker CSV', () => {
