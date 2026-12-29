@@ -211,7 +211,7 @@ export function InviteReplies({
         <Stack gap="sm">
           <Group justify="space-between" wrap="wrap" gap="sm">
             <div>
-              <Text fw={600}>Replies from the invite site are {settings.open ? 'open' : 'closed'}</Text>
+              <Text fw={600}>Personal household links are {settings.open ? 'open' : 'closed'}</Text>
               <Text size="sm" c="dimmed">
                 {settings.open
                   ? 'Households can answer from their personal link. Each reply waits below until you apply it.'

@@ -1,5 +1,5 @@
-export const cards = { both: '14–15 Feb', '15feb': '15 Feb', baraat: 'Baraat onwards' } as const;
-export const answers = { both: 'Both days', '14': '14 Feb', '15': '15 Feb', no: 'Declined' } as const;
+export const cards = { reception: 'Kolkata reception', both: '14–15 Feb', '15feb': '15 Feb', baraat: 'Baraat onwards' } as const;
+export const answers = { yes: '26 Feb', both: 'Both days', '14': '14 Feb', '15': '15 Feb', no: 'Declined' } as const;
 export type Item = { id: string; createdAt: string; data: { name: string; phone?: string; arrivalDate?: string; arrivalTime?: string; card: keyof typeof cards; order: string; answer: keyof typeof answers; headcount: number; status: string; householdId?: string; note?: string } };
 export function ReplyDetails({data}: {data: Item['data']}) {
  return <span>Phone: {data.phone || '—'} · Arrival date: {data.arrivalDate || '—'} · Arrival time: {data.arrivalTime || '—'}</span>

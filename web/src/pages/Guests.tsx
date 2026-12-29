@@ -220,7 +220,7 @@ export function Guests() {
     { value: 'households', label: 'Households', badge: String(guests.length) },
     { value: 'invites', label: 'Invites' },
     { value: 'rooms', label: 'Rooms', badge: toPlace > 0 ? `${toPlace} to place` : undefined, hot: toPlace > 0 },
-    { value: 'replies', label: 'Replies', badge: repliesToReview > 0 ? `${repliesToReview} new` : undefined, hot: repliesToReview > 0 },
+    { value: 'replies', label: 'Replies', badge: repliesToReview > 0 ? `${repliesToReview} personal` : undefined, hot: repliesToReview > 0 },
   ];
   if (family) tabs.sort((a, b) => Number(b.value === 'invites') - Number(a.value === 'invites'));
 
