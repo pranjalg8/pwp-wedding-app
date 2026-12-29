@@ -1,3 +1,5 @@
+import { useSearchParams } from 'react-router-dom';
+import { WeekSchedule } from '../components/WeekSchedule';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, Badge, Button, Checkbox, Group, NumberInput, Paper, SegmentedControl, Select, Stack, Text, TextInput, Title } from '@mantine/core';
 import { notifications } from '@mantine/notifications';
@@ -16,7 +18,7 @@ import { TextShare } from '../components/TextShare';
 import { useEditMode } from '../hooks/useEditMode';
 import { enqueue, flush, loadQueue, saveQueue, type CheckinWrite } from '../lib/checkinQueue';
 
-type Tab = 'transport' | 'checkin' | 'photos';
+type Tab = 'schedule' | 'transport' | 'checkin' | 'photos';
 type Fn = { id: string; name: string; event_date: string; family_only: boolean; sort_order: number };
 type Rsvp = { guest_id: string; event_date: string; coming: number };
 type Checkin = { guest_id: string; event_date: string; people: number };
@@ -24,7 +26,9 @@ type Checkin = { guest_id: string; event_date: string; people: number };
 const dayLabel = (d: string) => new Date(d + 'T00:00:00').toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' });
 
 export function WeddingWeek() {
-  const [tab, setTab] = useState<Tab>('transport');
+  const [params,setParams] = useSearchParams();
+  const selected = params.get('tab');
+  const tab: Tab = selected === 'transport' || selected === 'checkin' || selected === 'photos' ? selected : 'schedule';
   const [guests, setGuests] = useState<(TransportGuest & { arrive_on: string | null })[]>([]);
   const [travel, setTravel] = useState<{ guest_id: string; travel: string | null }[]>([]);
   const [fns, setFns] = useState<Fn[]>([]);
@@ -65,18 +69,19 @@ export function WeddingWeek() {
 
   return (
     <Stack gap="md">
-      <PageHeader title="Wedding week" subtitle="Arrivals and pickups, check-in at each function, and the photo album" />
-      <SegmentedControl aria-label="Wedding week section"
+      <PageHeader title="Wedding week" subtitle="Daily schedule, pickups, check-in and photos" />
+      <SegmentedControl fullWidth size="xs" styles={{label:{paddingInline:2}}} aria-label="Wedding week section"
         value={tab}
-        onChange={(v) => setTab(v as Tab)}
+        onChange={(v) => setParams(v === 'schedule' ? {} : {tab:v})}
         data={[
+          { value: 'schedule', label: 'Schedule' },
           { value: 'transport', label: 'Transport' },
           { value: 'checkin', label: 'Check-in' },
           { value: 'photos', label: 'Photos' },
         ]}
       />
-      {loadError && <LoadError message={loadError} onRetry={() => load(() => true)} />}
-      {!loaded ? (
+      {tab !== 'schedule' && loadError && <LoadError message={loadError} onRetry={() => load(() => true)} />}
+      {tab === 'schedule' ? <WeekSchedule /> : !loaded ? (
         <PageSkeleton cards={3} />
       ) : tab === 'transport' ? (
         <Transport guests={guests} travel={travel} pickups={pickups} onSaved={() => load(() => true)} />

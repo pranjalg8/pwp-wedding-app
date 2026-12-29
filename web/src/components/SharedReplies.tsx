@@ -731,7 +731,7 @@ export function SharedReplies({
               <Button component={Link} to="/guests?tab=rooms" variant="light">
                 Plan rooms
               </Button>
-              <Button component={Link} to="/week" variant="light">
+              <Button component={Link} to="/week?tab=transport" variant="light">
                 Plan transport
               </Button>
               <Button
