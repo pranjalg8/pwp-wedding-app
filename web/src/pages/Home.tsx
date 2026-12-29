@@ -189,6 +189,7 @@ export function Home() {
           <Paper style={{ overflow: 'hidden' }}>
             <Group justify="space-between" p="md" wrap="nowrap">
               <Title order={2} size="h3">What needs you</Title>
+              <Anchor component={Link} to="/guests" size="sm">Guest readiness</Anchor>
               <Anchor component={Link} to="/tasks" size="sm">All tasks</Anchor>
             </Group>
             {needs.length === 0 ? (

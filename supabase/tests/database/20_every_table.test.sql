@@ -11,10 +11,10 @@ select plan(4);
 create schema rls_t;
 grant usage on schema rls_t to anon, authenticated;
 
--- Tables the family role may write to. Keep in step with migration 0066 (and its README entry).
+-- Tables the family role may write to. Keep in step with migrations 0066 and 0084 (and its README entry).
 create function rls_t.family_tables() returns text[] language sql immutable as $$
   select array['guests', 'guest_rsvps', 'guest_contacts', 'guest_checkins', 'invite_codes', 'invite_responses',
-               'invite_sends', 'invite_settings', 'wedding_functions']
+               'reply_receipts', 'invite_sends', 'invite_settings', 'wedding_functions']
 $$;
 
 -- '' when the insert is refused by row security, otherwise "table (what happened)".

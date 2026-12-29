@@ -1,3 +1,4 @@
+import { DailyCash } from '../components/Readiness';
 import { useMemo, useState } from 'react';
 import { useRealtime } from '../hooks/useRealtime';
 import { Link } from 'react-router-dom';
@@ -334,6 +335,7 @@ export function Budget() {
             Funds are one pool, so funds available, the month balances and "left after paying all" count all of them together.
           </Text>
         )}
+        <DailyCash key={side} opening={plan.fundsNow} today={today} items={scheduleForSide(schedule, side)} />
         <BudgetSummary side={side} plan={plan} settings={viewSettings} notScheduled={notScheduled} outsideBudget={outsideBudget} today={today} onEditSettings={() => setSettingsOpen(true)} />
         {side !== 'paridhi' && <ParidhiShare summary={herShare} settlements={settlements} isUnlocked={isUnlocked} onSaved={reload} />}
         <BudgetReview input={reviewInput} stored={storedFlags} onFix={(f) => void fix(f)} />

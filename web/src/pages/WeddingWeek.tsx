@@ -1,3 +1,4 @@
+import { useSearchParams } from 'react-router-dom';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, Badge, Button, Checkbox, Group, NumberInput, Paper, SegmentedControl, Select, Stack, Text, TextInput, Title } from '@mantine/core';
 import { notifications } from '@mantine/notifications';
@@ -10,7 +11,7 @@ import { useProfile } from '../hooks/useProfile';
 import { useRealtime } from '../hooks/useRealtime';
 import { fetchAll } from '../lib/fetchAll';
 import { firstError } from '../lib/loadState';
-import { arrivalsByDay, departuresByDay, departureList, driverList, howLabel, timeLabel, type Pickup, type TransportGuest } from '../lib/transport';
+import { passengerForecast, arrivalsByDay, departuresByDay, departureList, driverList, howLabel, timeLabel, type Pickup, type TransportGuest } from '../lib/transport';
 import { PickupEditor } from '../components/PickupEditor';
 import { TextShare } from '../components/TextShare';
 import { useEditMode } from '../hooks/useEditMode';
@@ -18,7 +19,7 @@ import { enqueue, flush, loadQueue, saveQueue, type CheckinWrite } from '../lib/
 
 type Tab = 'transport' | 'checkin' | 'photos';
 type Fn = { id: string; name: string; event_date: string; family_only: boolean; sort_order: number };
-type Rsvp = { guest_id: string; event_date: string; coming: number };
+type Rsvp = { declined?: number; guest_id: string; event_date: string; coming: number };
 type Checkin = { guest_id: string; event_date: string; people: number };
 
 const dayLabel = (d: string) => new Date(d + 'T00:00:00').toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' });
@@ -40,11 +41,11 @@ export function WeddingWeek() {
       fetchAll((from, to) => supabase.from('guests').select('id, name, persons, needs_lift, arrive_on, leave_on').order('id').range(from, to)),
       supabase.from('invite_responses').select('guest_id, travel, submitted_at').neq('status', 'dismissed').not('travel', 'is', null).order('submitted_at', { ascending: false }),
       supabase.from('wedding_functions').select('id, name, event_date, family_only, sort_order').order('sort_order'),
-      fetchAll((from, to) => supabase.from('guest_rsvps').select('guest_id, event_date, coming').gt('coming', 0).order('id').range(from, to)),
+      fetchAll((from, to) => supabase.from('guest_rsvps').select('guest_id, event_date, coming, declined').order('id').range(from, to)),
       fetchAll((from, to) => supabase.from('guest_checkins').select('guest_id, event_date, people').order('id').range(from, to)),
       supabase.from('invite_settings').select('photo_album_url').maybeSingle(),
       // couple-only table: family profiles get no rows back, which simply shows no pickup details
-      supabase.from('guest_pickups').select('guest_id, pickup, arrive_at, mode, ref, place, driver, vehicle, notes, done, venue_checkin_at, venue_checkout_at, departure_at, dropoff, dropoff_place, dropoff_driver, dropoff_vehicle'),
+      supabase.from('guest_pickups').select('guest_id, journey_date, passengers, return_passengers, pickup, arrive_at, mode, ref, place, driver, vehicle, notes, done, venue_checkin_at, venue_checkout_at, departure_at, dropoff, dropoff_place, dropoff_driver, dropoff_vehicle'),
     ]);
     if (!isActive()) return;
     const failed = firstError(g, t, f, r, c, s, p);
@@ -79,9 +80,9 @@ export function WeddingWeek() {
       {!loaded ? (
         <PageSkeleton cards={3} />
       ) : tab === 'transport' ? (
-        <Transport guests={guests} travel={travel} pickups={pickups} onSaved={() => load(() => true)} />
+        <Transport rsvps={rsvps} guests={guests} travel={travel} pickups={pickups} onSaved={() => load(() => true)} />
       ) : tab === 'checkin' ? (
-        <CheckIn guests={guests} fns={fns} rsvps={rsvps} checkins={checkins} setCheckins={setCheckins} />
+        <CheckIn guests={guests} fns={fns} rsvps={rsvps.filter((r) => r.coming > 0)} checkins={checkins} setCheckins={setCheckins} />
       ) : (
         <Photos key={album ?? ''} album={album} />
       )}
@@ -89,17 +90,20 @@ export function WeddingWeek() {
   );
 }
 
-function Transport({ guests, travel, pickups, onSaved }: { guests: TransportGuest[]; travel: { guest_id: string; travel: string | null }[]; pickups: Pickup[]; onSaved: () => void }) {
+function Transport({ rsvps, guests, travel, pickups, onSaved }: { rsvps: Rsvp[]; guests: TransportGuest[]; travel: { guest_id: string; travel: string | null }[]; pickups: Pickup[]; onSaved: () => void }) {
   const { isUnlocked, requestUnlock } = useEditMode();
   const [seats, setSeats] = useState<number | string>(4);
   const [editing, setEditing] = useState<string | null>(null);
-  const [chosenGuest,setChosenGuest]=useState<string | null>(null);
-  const { days, undated } = arrivalsByDay(guests, travel, Number(seats) || 4, pickups);
-  const departures=departuresByDay(guests,pickups);
+  const [params] = useSearchParams();
+  const [chosenGuest,setChosenGuest]=useState<string | null>(params.get("guest"));
+  const forecast = passengerForecast(guests, rsvps);
+  const { days, undated } = arrivalsByDay(forecast, travel, Number(seats) || 4, pickups);
+  const departures=departuresByDay(forecast,pickups);
   const editGuest = editing ? guests.find((g) => g.id === editing) : undefined;
   return (
     <Stack gap="md">
       <Group align="flex-end">
+        <Text size="xs" c="dimmed">Seats use the journey count, then peak confirmed attendance, then household size. Confirm both journeys before assigning cars.</Text>
         <Select searchable clearable label="Find a household" placeholder="Search for a guest" value={chosenGuest} onChange={setChosenGuest} data={guests.map(g=>({value:g.id,label:`${g.name} · ${g.persons} people`}))} style={{flex:'1 1 240px'}} />
         <Button disabled={!chosenGuest} onClick={()=>chosenGuest&&requestUnlock(()=>setEditing(chosenGuest))}>Plan travel and stay</Button>
       </Group>

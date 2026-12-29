@@ -30,8 +30,9 @@ import { GuestsOverview } from '../components/GuestsOverview';
 import { HouseholdList, type GuestContact } from '../components/HouseholdList';
 import { useStay } from '../hooks/useStay';
 import { daysFromFunctions, splitOf } from '../lib/rsvp';
-import { guestNightsOf } from '../lib/stay';
-import { householdsNeedingRooms } from '../lib/rooms';
+import { Readiness } from '../components/Readiness';
+import type { Pickup } from '../lib/transport';
+import { readiness } from '../lib/readiness';
 import { STATUS_LABEL, countByStatus, type HouseholdStatus } from '../lib/guestStatus';
 import { confirmDanger } from '../lib/confirm';
 import { useRealtime } from '../hooks/useRealtime';
@@ -51,7 +52,7 @@ const sum = (xs: number[]) => xs.reduce((a, b) => a + b, 0);
 // (the list, with each household's answers and room) and Rooms (who sleeps where). Dropped households are one click
 // away in the More menu.
 export function Guests() {
-  const { isUnlocked } = useEditMode();
+  const { isUnlocked, requestUnlock } = useEditMode();
   const family = useProfile().profile?.role === 'family';
   const [params, setParams] = useSearchParams();
   const tab: Tab = (['overview', 'households', 'invites', 'rooms', 'replies', 'dropped'] as const).find((t) => t === params.get('tab')) ?? 'overview';
@@ -72,9 +73,9 @@ export function Guests() {
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [droppedCount, setDroppedCount] = useState(0);
   const [contacts, setContacts] = useState<GuestContact[]>([]);
-  const { invites, totals, loadError: invitesError, reload: reloadInvites } = useGuestInvites();
-  const { sites, nights, loadError: stayError, reload: reloadStay } = useStay();
-  const { rooms: stayRooms, roomStays, loadError: roomsError, reload: reloadRoomBoard } = useRoomBoard();
+  const { invites, totals, loaded: invitesLoaded, loadError: invitesError, reload: reloadInvites } = useGuestInvites();
+  const { sites, nights, loaded: stayLoaded, loadError: stayError, reload: reloadStay } = useStay();
+  const { rooms: stayRooms, roomStays, loaded: roomsLoaded, loadError: roomsError, reload: reloadRoomBoard } = useRoomBoard();
   const inviteReplies = useInviteReplies();
   const inviteSends = useInviteSends();
   const repliesToReview = useMemo(() => latestNew(inviteReplies.replies).length, [inviteReplies.replies]);
@@ -145,13 +146,17 @@ export function Guests() {
     [guests, group, priority, deferredQuery, view, statusById, contactText]
   );
 
-  // Households that need rooms and are not fully placed yet: the number on the Rooms tab and the Overview.
-  // Counted the same way as the room board: whole rooms on the board against whole rooms needed.
-  const toPlace = useMemo(() => {
-    const placed = new Map<string, number>();
-    for (const s of roomStays) placed.set(s.guest_id, (placed.get(s.guest_id) ?? 0) + 1);
-    return householdsNeedingRooms(guests, invites, guestNightsOf(nights, invites)).filter((h) => (placed.get(h.g.id) ?? 0) < h.roomsNeeded).length;
-  }, [guests, invites, nights, roomStays]);
+  const [rides, setRides] = useState<Pickup[] | null>(null);
+  useRealtime(['guest_pickups'], async (active) => {
+    const { data, error } = await supabase.from('guest_pickups').select('*');
+    if (active()) setRides(error ? null : data as Pickup[]);
+  }, { immediate: true, enabled: !family });
+  const profiles = useMemo(
+    () => readiness(guests, invites, sites, nights, stayRooms, roomStays, family ? [] : rides ?? []),
+    [guests, invites, sites, nights, stayRooms, roomStays, rides, family]
+  );
+  const ready = roomsLoaded && stayLoaded && invitesLoaded && !roomsError && !stayError && !invitesError;
+  const toPlace = ready ? profiles.filter((p) => p.roomGap).length : 0;
 
   const guestIds = new Set(guests.map((g) => g.id));
   const selectedIds = [...selected].filter((id) => guestIds.has(id));
@@ -219,7 +224,7 @@ export function Guests() {
     { value: 'overview', label: 'Overview' },
     { value: 'households', label: 'Households', badge: String(guests.length) },
     { value: 'invites', label: 'Invites' },
-    { value: 'rooms', label: 'Rooms', badge: toPlace > 0 ? `${toPlace} to place` : undefined, hot: toPlace > 0 },
+    { value: 'rooms', label: 'Rooms', badge: toPlace > 0 ? `${toPlace} to check` : undefined, hot: toPlace > 0 },
     { value: 'replies', label: 'Replies', badge: repliesToReview > 0 ? `${repliesToReview} new` : undefined, hot: repliesToReview > 0 },
   ];
   if (family) tabs.sort((a, b) => Number(b.value === 'invites') - Number(a.value === 'invites'));
@@ -295,6 +300,19 @@ export function Guests() {
           </nav>
 
           {tab === 'overview' && (
+            <>
+              {ready && guests.length > 0 && (
+                <Readiness
+                  profiles={profiles}
+                  contacts={contacts}
+                  sends={inviteSends.sends}
+                  replies={inviteReplies.replies}
+                  family={family}
+                  travelReady={!!rides}
+                  edit={(g) => requestUnlock(() => setEditing(g))}
+                  answer={(g) => requestUnlock(() => setRsvpFor(g))}
+                />
+              )}
             <GuestsOverview
               counts={counts}
               households={guests.length}
@@ -309,6 +327,7 @@ export function Guests() {
               onStatus={goStatus}
               onRooms={() => setTab('rooms')}
             />
+            </>
           )}
 
           {tab === 'households' && (

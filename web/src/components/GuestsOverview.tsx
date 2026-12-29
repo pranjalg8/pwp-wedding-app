@@ -79,7 +79,7 @@ export function GuestsOverview({
     { n: counts.to_send.households, label: 'with an invite to send', action: 'See them', icon: 'mail' as const, onClick: () => onStatus('to_send') },
     { n: counts.waiting.households, label: 'waiting for a reply', action: 'Review replies', icon: 'wait' as const, onClick: () => onStatus('waiting') },
     { n: counts.not_invited.households, label: 'not invited to a day', action: 'Invite them', icon: 'mail' as const, onClick: () => onStatus('not_invited') },
-    { n: toPlace, label: 'without a room', action: 'Place rooms', icon: 'stay' as const, onClick: onRooms },
+    { n: toPlace, label: 'room plans to check', action: 'Review rooms', icon: 'stay' as const, onClick: onRooms },
   ].filter((w) => w.n > 0);
 
   return (

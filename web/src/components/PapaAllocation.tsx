@@ -5,7 +5,7 @@ import type { StayNight, StaySite } from '../lib/stay';
 
 const nightLabel = (d: string) => new Date(d + 'T00:00:00').toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' });
 const rooms = (n: number) => String(Math.round(n * 10) / 10);
-const PLACE: Record<PapaSiteKey, string> = { shri_kanth: 'Shri Kanth', royal_pepper: 'Royal Pepper' };
+const PLACE: Record<PapaSiteKey, string> = { shri_kanth: 'Shri Kanth', hotel_sai:'Hotel Sai', royal_pepper: 'Royal Pepper' };
 
 // Papa's room allocation of 24 Nov, night by night: how many rooms his plan uses at each place against the rooms
 // booked there, and which households are where on a night. Read-only; the room board is unchanged.
@@ -26,12 +26,12 @@ export function PapaAllocation({ guests, sites, nights }: { guests: PapaGuest[];
       <Text size="sm" c="dimmed">
         Papa's room allocation of 24 Nov 2026, family only. Half rooms are shared. This is his plan as sent; it does not place anyone on the room board.
       </Text>
-      <Paper p="sm">
+      <Paper p="sm" style={{overflowX:"auto"}}>
         <Table verticalSpacing="sm">
           <Table.Thead>
             <Table.Tr>
               <Table.Th>Night</Table.Th>
-              {(['shri_kanth', 'royal_pepper'] as const).map((k) => (
+              {(['shri_kanth', 'royal_pepper','hotel_sai'] as const).map((k) => (
                 <Table.Th key={k} ta="right">
                   {PLACE[k]}: used / booked
                 </Table.Th>
@@ -66,7 +66,7 @@ export function PapaAllocation({ guests, sites, nights }: { guests: PapaGuest[];
 
       <SegmentedControl aria-label="Night" className="wide-control" value={shown.night} onChange={setPicked} data={byNight.map((n) => ({ value: n.night, label: nightLabel(n.night) }))} />
 
-      {(['shri_kanth', 'royal_pepper'] as const).map((k) => {
+      {(['shri_kanth', 'royal_pepper','hotel_sai'] as const).map((k) => {
         const there = shown.households.filter((h) => h.at[k] > 0);
         const row = shown.sites.find((s) => s.key === k);
         if (there.length === 0) return null;

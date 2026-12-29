@@ -2,11 +2,21 @@
 //
 // needs_lift on guests means "cannot manage stairs" (rooms with a lift). It is shown as a reminder for the driver, but
 // it no longer counts as needing a car: a pickup row with pickup = true does that.
-export type TransportGuest = { id: string; name: string; persons: number; needs_lift: boolean; arrive_on: string | null; leave_on?: string | null };
+export type TransportGuest = {
+  id: string;
+  name: string;
+  persons: number;
+  needs_lift: boolean;
+  arrive_on: string | null;
+  leave_on?: string | null;
+};
 export type TravelNote = { guest_id: string; travel: string | null };
 export type PickupMode = 'train' | 'flight' | 'bus' | 'car' | 'other';
 export type Pickup = {
   guest_id: string;
+  journey_date?: string | null;
+  passengers?: number | null;
+  return_passengers?: number | null;
   pickup: boolean;
   arrive_at: string | null; // "07:30" or "07:30:00"
   mode: PickupMode | null;
@@ -61,27 +71,42 @@ export function howLabel(p: Pickup | null) {
   return [head, place ? `to ${place}` : null].filter(Boolean).join(' ');
 }
 
-export function arrivalsByDay(guests: TransportGuest[], notes: TravelNote[], seatsPerVehicle = 4, pickups: Pickup[] = []): { days: ArrivalDay[]; undated: number } {
+export function arrivalsByDay(
+  guests: TransportGuest[],
+  notes: TravelNote[],
+  seatsPerVehicle = 4,
+  pickups: Pickup[] = [],
+): { days: ArrivalDay[]; undated: number } {
   const note = new Map(notes.filter((n) => n.travel && n.travel.trim()).map((n) => [n.guest_id, n.travel!.trim()]));
   const pick = new Map(pickups.map((p) => [p.guest_id, p]));
   const seats = Math.max(1, Math.floor(seatsPerVehicle) || 1);
   const byDate = new Map<string, ArrivalDay>();
   let undated = 0;
   for (const g of guests) {
-    if (!g.arrive_on) {
+    const p = pick.get(g.id) ?? null;
+    const date = p?.journey_date ?? g.arrive_on;
+    const count = p?.passengers ?? g.persons;
+    if (!date) {
       undated += 1;
       continue;
     }
-    const p = pick.get(g.id) ?? null;
     const needsRide = !!p?.pickup;
-    const day = byDate.get(g.arrive_on) ?? { date: g.arrive_on, households: [], people: 0, ridePeople: 0, vehicles: 0, unassigned: 0 };
-    day.households.push({ id: g.id, name: g.name, persons: g.persons, stairs: g.needs_lift, needsRide, travel: note.get(g.id) ?? null, pickup: p });
-    day.people += g.persons;
+    const day = byDate.get(date) ?? { date: date, households: [], people: 0, ridePeople: 0, vehicles: 0, unassigned: 0 };
+    day.households.push({
+      id: g.id,
+      name: g.name,
+      persons: count,
+      stairs: g.needs_lift,
+      needsRide,
+      travel: note.get(g.id) ?? null,
+      pickup: p,
+    });
+    day.people += count;
     if (needsRide) {
-      day.ridePeople += g.persons;
+      day.ridePeople += count;
       if (!p?.driver?.trim()) day.unassigned += 1;
     }
-    byDate.set(g.arrive_on, day);
+    byDate.set(date, day);
   }
   const days = [...byDate.values()].sort((a, b) => a.date.localeCompare(b.date));
   const t = (h: ArrivalHousehold) => h.pickup?.arrive_at?.slice(0, 5) ?? '99:99';
@@ -114,20 +139,44 @@ export function driverList(day: ArrivalDay, dayText: string): string {
 }
 
 export function departuresByDay(guests: TransportGuest[], pickups: Pickup[]) {
- const byGuest = new Map(pickups.map(p => [p.guest_id, p]));
- const days = new Map<string, { guest: TransportGuest; pickup: Pickup | null }[]>();
- for (const guest of guests) {
-  if (!guest.leave_on) continue;
-  const list = days.get(guest.leave_on) ?? [];
-  list.push({ guest, pickup: byGuest.get(guest.id) ?? null });
-  days.set(guest.leave_on, list);
- }
- return [...days].sort(([a],[b])=>a.localeCompare(b)).map(([date, rows])=>({
-  date, rows: rows.sort((a,b)=>(a.pickup?.departure_at ?? '99:99').localeCompare(b.pickup?.departure_at ?? '99:99') || a.guest.name.localeCompare(b.guest.name)),
- }));
+  const byGuest = new Map(pickups.map((p) => [p.guest_id, p]));
+  const days = new Map<string, { guest: TransportGuest; pickup: Pickup | null }[]>();
+  for (const guest of guests) {
+    if (!guest.leave_on) continue;
+    const list = days.get(guest.leave_on) ?? [];
+    const pickup = byGuest.get(guest.id) ?? null;
+    list.push({ guest: { ...guest, persons: pickup?.return_passengers ?? guest.persons }, pickup });
+    days.set(guest.leave_on, list);
+  }
+  return [...days]
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([date, rows]) => ({
+      date,
+      rows: rows.sort(
+        (a, b) =>
+          (a.pickup?.departure_at ?? '99:99').localeCompare(b.pickup?.departure_at ?? '99:99') ||
+          a.guest.name.localeCompare(b.guest.name),
+      ),
+    }));
 }
 export function departureList(day: ReturnType<typeof departuresByDay>[number], label: string) {
- const rows=day.rows.filter(r=>r.pickup?.dropoff);
- return [`Departures, ${label}`, `${rows.length} households, ${rows.reduce((n,r)=>n+r.guest.persons,0)} people`,
- ...rows.map(({guest,pickup:p})=>`\n${p?.departure_at ? timeLabel(p.departure_at) : 'Time not known'} · ${guest.name} (${guest.persons})\n${p?.venue_checkout_at ? 'Checkout: '+timeLabel(p.venue_checkout_at)+'\n' : ''}${p?.dropoff_place || 'Destination not set'}\nDriver: ${[p?.dropoff_driver,p?.dropoff_vehicle].filter(Boolean).join(', ') || 'not assigned'}`)].join('\n');
+  const rows = day.rows.filter((r) => r.pickup?.dropoff);
+  return [
+    `Departures, ${label}`,
+    `${rows.length} households, ${rows.reduce((n, r) => n + r.guest.persons, 0)} people`,
+    ...rows.map(
+      ({ guest, pickup: p }) =>
+        `\n${p?.departure_at ? timeLabel(p.departure_at) : 'Time not known'} · ${guest.name} (${guest.persons})\n${p?.venue_checkout_at ? 'Checkout: ' + timeLabel(p.venue_checkout_at) + '\n' : ''}${p?.dropoff_place || 'Destination not set'}\nDriver: ${[p?.dropoff_driver, p?.dropoff_vehicle].filter(Boolean).join(', ') || 'not assigned'}`,
+    ),
+  ].join('\n');
+}
+
+// Confirmed guests can attend more than one day. Never sum repeated days.
+export function passengerForecast(guests: TransportGuest[], answers: { guest_id: string; coming: number; declined?: number }[]) {
+  return guests.flatMap((g) => {
+    const rows = answers.filter((r) => r.guest_id === g.id);
+    if (rows.length && rows.every((r) => r.declined === g.persons)) return [];
+    const confirmed = Math.max(0, ...rows.map((r) => r.coming));
+    return [{ ...g, persons: confirmed || g.persons }];
+  });
 }
