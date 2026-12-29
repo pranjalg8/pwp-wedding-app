@@ -61,6 +61,10 @@ Still open:
 - Meals for 14 and 15 February at Royal Pepper, and the staff and driver meals (people, days, thali rate).
 - Exact map pins for the venues (`stay_sites.maps_url`).
 
+## Phase 4: wedding-day check-in
+
+The [local check-in branch](family-experience.md#phase-4-decisions) adds shared daily arrival counts, corrections, editor and time details, and manual review of pending changes. Test with two family phones before release. Confirm that a delayed correction cannot replace a newer count.
+
 ## Last: housekeeping
 
 Done (21 Nov):

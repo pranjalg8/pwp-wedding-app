@@ -46,6 +46,12 @@ export function Welcome({ family }: { family: boolean }) {
       hint: t('Who is staying where?', 'Kaun kahaan rukega?', 'कौन कहाँ रुकेगा?'),
     },
     {
+      to: '/check-in',
+      icon: 'check',
+      title: t('Check-in', 'Kaun aa gaya?', 'कौन आ गया?'),
+      hint: t('Find guests and record arrivals', 'Mehmaan dhoondhein aur ginti likhein', 'मेहमान खोजें और गिनती लिखें'),
+    },
+    {
       to: '/guests?tab=households',
       icon: 'guests',
       title: t('Guest list', 'Mehmaan', 'मेहमान'),

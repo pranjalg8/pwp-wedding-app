@@ -51,7 +51,13 @@ export function PinModal({ opened, onClose, onUnlocked }: { opened: boolean; onC
   }
 
   return (
-    <Modal opened={opened} onClose={close} title={t('Enter admin PIN', 'Badlaav ke liye PIN daalein', 'बदलाव के लिए पिन डालें')} centered>
+    <Modal
+      closeButtonProps={{ size: 'xl', 'aria-label': t('Close', 'Band karein', 'बंद करें') }}
+      opened={opened}
+      onClose={close}
+      title={t('Enter admin PIN', 'Badlaav ke liye PIN daalein', 'बदलाव के लिए पिन डालें')}
+      centered
+    >
       <form
         onSubmit={(e) => {
           e.preventDefault();

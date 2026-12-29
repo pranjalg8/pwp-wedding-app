@@ -1,3 +1,4 @@
+import { CheckinLink } from '../components/CheckinLink';
 import { GuestTravel } from '../components/GuestTravel';
 import { useLookupTravel } from '../hooks/useLookupTravel';
 import { useMemo, useState } from 'react';
@@ -222,11 +223,14 @@ export function Lookup({ rooms = false }: { rooms?: boolean }) {
                     ))}
                 {!rooms &&
                   r.rows.map((i) => (
-                    <Text key={i.id}>
-                      {fmt(i.event_date)} · {i.coming} {t('coming', 'aa rahe hain', 'आ रहे हैं')} · {i.maybe}{' '}
-                      {t('maybe', 'shayad', 'शायद')} · {i.declined} {t('declined', 'nahi aayenge', 'नहीं आएँगे')} ·{' '}
-                      {r.g.persons - i.coming - i.maybe - i.declined} {t('pending', 'baaki', 'जवाब बाकी')}
-                    </Text>
+                    <Stack key={i.id} gap={4}>
+                      <Text>
+                        {fmt(i.event_date)} · {i.coming} {t('coming', 'aa rahe hain', 'आ रहे हैं')} · {i.maybe}{' '}
+                        {t('maybe', 'shayad', 'शायद')} · {i.declined} {t('declined', 'nahi aayenge', 'नहीं आएँगे')} ·{' '}
+                        {r.g.persons - i.coming - i.maybe - i.declined} {t('pending', 'baaki', 'जवाब बाकी')}
+                      </Text>
+                      <CheckinLink date={i.event_date} guestId={r.g.id} name={r.g.name} />
+                    </Stack>
                   ))}
                 {!rooms && travel && <GuestTravel guestId={r.g.id} trips={r.trips} />}
                 {unavailable ? (

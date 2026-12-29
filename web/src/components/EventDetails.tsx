@@ -1,3 +1,4 @@
+import { CheckinLink } from './CheckinLink';
 import { Button, Group, Stack, Text } from '@mantine/core';
 import { Link } from 'react-router-dom';
 import { useLanguage } from '../hooks/useLanguage';
@@ -6,7 +7,7 @@ import type { WeddingFunction } from './FunctionCard';
 
 type EventDetailsRow = Pick<
   WeddingFunction,
-  'id' | 'name' | 'show_time' | 'start_time' | 'end_time' | 'invite_part' | 'dress' | 'venue_text' | 'family_only'
+  'id' | 'event_date' | 'name' | 'show_time' | 'start_time' | 'end_time' | 'invite_part' | 'dress' | 'venue_text' | 'family_only'
 >;
 
 export function EventDetails({ event, site, family = false }: { event: EventDetailsRow; site?: ScheduleSite; family?: boolean }) {
@@ -48,6 +49,7 @@ export function EventDetails({ event, site, family = false }: { event: EventDeta
         {event.dress?.trim() || t('Not specified', 'Bataya nahi gaya', 'निर्देश नहीं दिए गए')}
       </Text>
       <Group gap="xs">
+        {!event.family_only && <CheckinLink date={event.event_date} name={event.name} />}
         <Button variant="light" component={Link} to={actions + '&kind=task'} aria-label={task + ' · ' + event.name}>
           {task}
         </Button>

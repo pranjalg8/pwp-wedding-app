@@ -1,3 +1,4 @@
+import { CheckinLink } from './CheckinLink';
 import { GuestTravel } from './GuestTravel';
 import { useLanguage } from '../hooks/useLanguage';
 import { lookupIndex, lookupMatches } from '../lib/lookup';
@@ -184,10 +185,13 @@ export function Readiness({
                 )}
               </details>
               {p.rows.map((r) => (
-                <Text key={r.id} size="sm">
-                  {fmt(r.event_date)} · {r.coming} {t('yes', 'haan', 'हाँ')} · {r.maybe} {filters.uncertain} · {r.declined}{' '}
-                  {t('no', 'nahi', 'नहीं')} · {p.g.persons - r.coming - r.maybe - r.declined} {t('open', 'baaki', 'बाकी')}
-                </Text>
+                <Stack key={r.id} gap={4}>
+                  <Text size="sm">
+                    {fmt(r.event_date)} · {r.coming} {t('yes', 'haan', 'हाँ')} · {r.maybe} {filters.uncertain} · {r.declined}{' '}
+                    {t('no', 'nahi', 'नहीं')} · {p.g.persons - r.coming - r.maybe - r.declined} {t('open', 'baaki', 'बाकी')}
+                  </Text>
+                  <CheckinLink date={r.event_date} guestId={p.g.id} name={p.g.name} />
+                </Stack>
               ))}
               {travelReady && <GuestTravel guestId={p.g.id} trips={p.trips} />}
               {p.plan && (

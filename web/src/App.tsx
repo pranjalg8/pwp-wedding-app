@@ -33,6 +33,7 @@ function lazyPage<M, K extends keyof M>(load: () => Promise<M>, name: K): LazyEx
   return lazy(async () => ({ default: (await load())[name] as PageOf<M, K> }));
 }
 
+const CheckIn = lazy(() => import('./pages/CheckIn'));
 const FamilyActions = lazy(() => import('./pages/FamilyActions'));
 const Shagun = lazy(() => import('./pages/Shagun'));
 const Lookup = lazyPage(() => import('./pages/Lookup'), 'Lookup');
@@ -94,6 +95,7 @@ const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
       { to: '/find', label: 'Find a guest', icon: 'search' },
       { to: '/transport', label: 'Transport', icon: 'car' },
       { to: '/rooms', label: 'Rooms', icon: 'stay' },
+      { to: '/check-in', label: 'Check-in', icon: 'check' },
       { to: '/family-actions', label: 'Family tasks and outfits', icon: 'outfits' },
       { to: '/tasks', label: 'Tasks', icon: 'tasks' },
       { to: '/areas', label: 'Areas', icon: 'areas' },
@@ -145,6 +147,7 @@ function NavLinks({ onNavigate, pending = 0 }: { onNavigate?: () => void; pendin
     Shagun: ['Shagun', 'शगुन'],
     Functions: ['Functions', 'कार्यक्रम'],
     Guests: ['Mehmaan', 'मेहमान'],
+    'Check-in': ['Kaun aa gaya?', 'कौन आ गया?'],
     Transport: ['Gaadi', 'गाड़ी'],
     Rooms: ['Kamre', 'कमरे'],
     'Find a guest': ['Mehmaan dhoondhein', 'मेहमान खोजें'],
@@ -339,6 +342,7 @@ function FamilyApp() {
               <Routes>
                 <Route path="/" element={<Welcome family />} />
                 <Route path="/menu" element={<FamilyMenu />} />
+                <Route path="/check-in" element={<CheckIn />} />
                 <Route path="/family-actions" element={<FamilyActions />} />
                 <Route path="/functions" element={<FamilySchedule />} />
                 <Route path="/rooms" element={<Lookup rooms />} />
@@ -424,6 +428,7 @@ function AuthedApp() {
                 <Route path="/wishlist" element={<Wishlist />} />
                 <Route path="/vendors" element={<Vendors />} />
                 <Route path="/knowledge" element={<Knowledge />} />
+                <Route path="/check-in" element={<CheckIn />} />
                 <Route path="/family-actions" element={<FamilyActions />} />
                 <Route path="/functions" element={<Functions />} />
                 <Route path="/guests" element={<Guests />} />

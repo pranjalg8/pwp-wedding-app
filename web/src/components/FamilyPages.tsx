@@ -17,6 +17,7 @@ export function FamilyMenu() {
     <Stack>
       <Title>{t('Menu', 'Menu', 'मेन्यू')}</Title>
       {[
+        ['/check-in', t('Check-in', 'Kaun aa gaya?', 'कौन आ गया?')],
         ['/find', t('Find a guest', 'Mehmaan dhoondhein', 'मेहमान खोजें')],
         ['/guests?tab=invites', t('Invitations', 'Nyota bhejein', 'न्योता भेजें')],
         ['/guests?tab=replies', t('Guest replies', 'Mehmaanon ke jawaab', 'मेहमानों के जवाब')],

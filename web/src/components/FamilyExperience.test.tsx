@@ -33,6 +33,9 @@ for (const family of [true, false]) {
     expect(home).toContain('href="/family-actions"');
     expect(home.includes('href="/shagun"')).toBe(!family);
     if (lang === 'hinglish') expect(home).toContain('Kaam aur kapde');
+    expect(home).toContain('href="/check-in"');
+    expect(home.indexOf('href="/rooms"')).toBeLessThan(home.indexOf('href="/check-in"'));
+    if (lang === 'hinglish') expect(home).toContain('Kaun aa gaya?');
     expect(home).toContain(ride);
     expect(home).toContain(rooms);
     for (const feed of [true, false]) {

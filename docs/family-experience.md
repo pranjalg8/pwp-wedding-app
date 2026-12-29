@@ -1,6 +1,6 @@
 # Family experience from Phase 1.5 onward
 
-Use this checklist for every new planner feature. Phases 1.5, 2 and 3 are local pending review. Later phases describe design intent.
+Use this checklist for every new planner feature. Phases 1.5 through 4 are local pending review.
 
 ## Phase 2 decisions
 
@@ -15,6 +15,14 @@ Use this checklist for every new planner feature. Phases 1.5, 2 and 3 are local 
 - Existing private tasks and outfit options remain private. Do not automatically copy them into the shared list. Use the same separation for wedding-day responsibilities. Deleting a function keeps shared items and clears their event link.
 - Home → Shagun is only for couple accounts with edit mode unlocked. Cash given and received are totaled separately for the matching entries. Physical gifts need no amount. Keep this register out of the payment ledger, family lists and check-in screens.
 - Migrations 0087 and 0088 create empty tables. No tasks or gifts are seeded. Before release, repeat the permissions tests and ask a parent to open Sangeet, find their outfit and mark it ready using a test record.
+
+## Phase 4 decisions
+
+- Home → Kaun aa gaya? opens daily check-in for family and couple accounts. The same screen opens from a guest or a function. A household has one count for each date, shared by all functions on that date. Always verify the date and name before saving.
+- Enter the total present so far, including earlier arrivals. For example, if two people are here and a third arrives, enter 3. Enter 0 to undo. Extra arrivals are shown separately and never reduce another household’s remaining count. Neither arrival nor correction changes an RSVP.
+- The server records the latest editor and time. Previous entries may have no display name. Corrections check the previous revision. Review the latest count if another phone changed it.
+- With an already loaded list and edits unlocked, a failed connection can leave a pending count. Reopen the same account on that device to review and retry it. Pending counts stay out of the confirmed total. Older unassigned entries require manual comparison and are never sent automatically.
+- Migration 0089 replaces direct check-in writes with a checked save operation. Plan a coordinated update before rollout, since older clients cannot write after the migration. Review unsent work on each device and refresh open clients. Do not run a migration as part of a UI review.
 
 ## Keep the main tasks easy to find
 
