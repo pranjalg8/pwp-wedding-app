@@ -1,3 +1,5 @@
+import { useLanguage } from '../hooks/useLanguage';
+import { ReadingMenu } from '../components/Language';
 import { Names } from '../components/Names';
 import { useState } from 'react';
 import { Box, Button, Paper, Text, TextInput, Title } from '@mantine/core';
@@ -5,6 +7,7 @@ import { supabase } from '../lib/supabase';
 import { isNoAccount } from '../lib/signIn';
 
 export function Login() {
+  const { t } = useLanguage();
   const [email, setEmail] = useState('');
   const [sent, setSent] = useState(false);
   const [sending, setSending] = useState(false);
@@ -36,22 +39,31 @@ export function Login() {
     <Box className="brand-backdrop">
       <div className="brand-art" aria-hidden />
       <Paper className="brand-card" p={{ base: 24, sm: 32 }} maw={420} w="100%">
+        <ReadingMenu />
         <Title order={1} ta="center" fw={400}>
           <Names large />
         </Title>
         <Text c="dimmed" size="sm" ta="center" mt="sm">
-          Our wedding planner, 12 to 16 February 2027
+          {t(
+            'Our wedding planner, 12 to 16 February 2027',
+            'Hamari shaadi · 12 se 16 February 2027',
+            'हमारी शादी · 12 से 16 फ़रवरी 2027',
+          )}
         </Text>
 
         <Box mt="xl">
           {sent ? (
             <Text ta="center" role="status">
-              Check your email for a sign-in link.
+              {t(
+                'Check your email for a sign-in link.',
+                'Sign in karne ke liye apne email mein link dekhein.',
+                'साइन इन करने का लिंक ईमेल में देखें।',
+              )}
             </Text>
           ) : (
             <form onSubmit={handleSubmit}>
               <TextInput
-                label="Email"
+                label={t('Email', 'Email', 'ईमेल')}
                 type="email"
                 autoComplete="email"
                 placeholder="you@example.com"
@@ -65,7 +77,7 @@ export function Login() {
                 </Text>
               )}
               <Button type="submit" fullWidth mt="xl" loading={sending}>
-                Email me a sign-in link
+                {t('Email me a sign-in link', 'Email par link bhejein', 'ईमेल पर लिंक भेजें')}
               </Button>
             </form>
           )}

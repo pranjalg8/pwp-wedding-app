@@ -6,7 +6,7 @@ import { TourContext } from '../hooks/useTour';
 
 // A guided tour of the planner for someone new. Each stop opens a page and a card explains what it is for and how
 // it connects to the rest, in the order work flows: decide (tasks), organise (areas, functions, guests), pay
-// (budget), look things up (knowledge), then share and review. It is offered once per device; after that it can be
+// (budget), look things up (knowledge), then share and review. It can be
 // started again from the menu.
 
 type Stop = { to: string; icon: IconName; title: string; body: string };
@@ -82,41 +82,22 @@ const TOUR_STOPS: Stop[] = [
     to: '/',
     icon: 'lock',
     title: 'Reading is open, editing needs the PIN',
-    body: 'Anyone signed in can read everything. To add or change something, press an Add or Edit button or the lock in the header and enter the PIN. Editing locks itself after 30 minutes without activity. That is the tour; you can take it again from the menu.',
+    body: 'You can view the sections available to your account. To add or change something, press an Add or Edit button or the lock in the header and enter the PIN. Editing locks itself after 30 minutes without activity. That is the tour; you can take it again from the menu.',
   },
 ];
-
-const SEEN_KEY = 'pwp.tour.seen';
-
-function readSeen(): boolean {
-  try {
-    return localStorage.getItem(SEEN_KEY) === '1';
-  } catch {
-    return true; // storage blocked: do not nag on every load
-  }
-}
-
-function writeSeen() {
-  try {
-    localStorage.setItem(SEEN_KEY, '1');
-  } catch {
-    // storage blocked: nothing to remember
-  }
-}
 
 const cardStyle = {
   position: 'fixed',
   right: 16,
-  // Above the "Ask" button and, on phones, above the tab bar (--bottom-nav-height is 0 on desktop).
-  bottom: 'calc(76px + max(var(--bottom-nav-height, 0px), env(safe-area-inset-bottom)))',
-  width: 'min(380px, calc(100vw - 32px))',
+  // Clear the persistent tab bar.
+  bottom: 'calc(12px + max(var(--bottom-nav-height, 0px), env(safe-area-inset-bottom)))',
+  width: 'min(380px, calc(100vw - 32px))',maxHeight:'50dvh',overflowY:'auto',
   zIndex: 200,
 } as const;
 
 export function TourProvider({ children }: { children: ReactNode }) {
   const navigate = useNavigate();
   const [step, setStep] = useState<number | null>(null);
-  const [offer, setOffer] = useState(() => !readSeen());
 
   const go = useCallback(
     (i: number) => {
@@ -128,13 +109,10 @@ export function TourProvider({ children }: { children: ReactNode }) {
   );
 
   const start = useCallback(() => {
-    setOffer(false);
     go(0);
   }, [go]);
 
   const end = useCallback(() => {
-    writeSeen();
-    setOffer(false);
     setStep(null);
   }, []);
 
@@ -159,26 +137,6 @@ export function TourProvider({ children }: { children: ReactNode }) {
   return (
     <TourContext.Provider value={value}>
       {children}
-
-      {offer && step === null && (
-        <Paper shadow="lg" radius="md" p="md" withBorder style={cardStyle} role="dialog" aria-label="Take the tour">
-          <Group justify="space-between" align="flex-start" wrap="nowrap" gap="xs">
-            <Text fw={600}>New here?</Text>
-            <CloseButton size="sm" onClick={end} aria-label="Not now" />
-          </Group>
-          <Text size="sm" mt={4}>
-            A two-minute tour shows what each page is for and how they connect.
-          </Text>
-          <Group mt="sm" gap="xs">
-            <Button size="xs" color="rose" onClick={start}>
-              Take the tour
-            </Button>
-            <Button size="xs" variant="subtle" color="gray" onClick={end}>
-              Not now
-            </Button>
-          </Group>
-        </Paper>
-      )}
 
       {stop && step !== null && (
         <Paper shadow="xl" radius="md" p="md" withBorder style={cardStyle} role="dialog" aria-live="polite" aria-label={`Tour, stop ${step + 1} of ${TOUR_STOPS.length}`}>

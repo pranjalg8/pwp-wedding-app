@@ -1,100 +1,126 @@
-import { useMemo, useState } from 'react';
-import { Group, Paper, SegmentedControl, Stack, Table, Text } from '@mantine/core';
+import { useMemo } from 'react';
+import { Button, Group, Paper, SimpleGrid, Stack, Text, Title } from '@mantine/core';
+import { Link, useSearchParams } from 'react-router-dom';
+import { useLanguage } from '../hooks/useLanguage';
 import { papaByNight, type PapaGuest, type PapaSiteKey } from '../lib/papaAlloc';
 import type { StayNight, StaySite } from '../lib/stay';
 
-const nightLabel = (d: string) => new Date(d + 'T00:00:00').toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' });
-const rooms = (n: number) => String(Math.round(n * 10) / 10);
-const PLACE: Record<PapaSiteKey, string> = { shri_kanth: 'Shri Kanth', hotel_sai:'Hotel Sai', royal_pepper: 'Royal Pepper' };
-
-// Papa's room allocation of 24 Nov, night by night: how many rooms his plan uses at each place against the rooms
-// booked there, and which households are where on a night. Read-only; the room board is unchanged.
+// Read-only reference. A proposed hotel is not an assignment.
 export function PapaAllocation({ guests, sites, nights }: { guests: PapaGuest[]; sites: StaySite[]; nights: StayNight[] }) {
+  const { lang, t } = useLanguage();
+  const [params, setParams] = useSearchParams();
   const byNight = useMemo(() => papaByNight(guests, sites, nights), [guests, sites, nights]);
-  const [picked, setPicked] = useState<string | null>(null);
-  if (byNight.length === 0) {
+  const places: Record<PapaSiteKey, string> = {
+    shri_kanth: t('Shri Kanth', 'Shri Kanth', 'श्री कंठ'),
+    hotel_sai: t('Hotel Sai', 'Hotel Sai', 'होटल साई'),
+    royal_pepper: t('Royal Pepper', 'Royal Pepper', 'रॉयल पेपर'),
+  };
+  const nightLabel = (d: string) =>
+    new Date(d + 'T12:00:00').toLocaleDateString(lang === 'hi' ? 'hi-IN' : 'en-IN', {
+      weekday: 'short',
+      day: 'numeric',
+      month: 'short',
+    });
+  const shown =
+    byNight.find((n) => n.night === params.get('date')) ?? byNight.find((n) => n.sites.some((s) => s.over > 0)) ?? byNight[0];
+  const count = (n: number) => String(Math.round(n * 10) / 10);
+  if (!shown)
     return (
-      <Text size="sm" c="dimmed">
-        Papa's room allocation is not on the guest list yet.
+      <Text role="status">
+        {t(
+          'No family names recorded in Papa’s room plan yet.',
+          'Papa ke plan mein abhi koi naam nahi hai.',
+          'पापा की योजना में अभी कोई नाम नहीं है।',
+        )}
       </Text>
     );
-  }
-  const shown = byNight.find((n) => n.night === picked) ?? byNight.find((n) => n.sites.some((s) => s.over > 0)) ?? byNight[0];
-
   return (
-    <Stack gap="md">
-      <Text size="sm" c="dimmed">
-        Papa's room allocation of 24 Nov 2026, family only. Half rooms are shared. This is his plan as sent; it does not place anyone on the room board.
+    <Stack gap="md" style={{ overflowWrap: 'anywhere' }}>
+      <Title order={2}>{t('Papa’s plan', 'Papa ka plan', 'पापा की योजना')}</Title>
+      <Text>
+        {t(
+          'Family proposal from 24 November 2026. Check Rooms for actual assignments. Half a room means sharing.',
+          '24 November 2026 ka sujhaav. Tay kamre dekhne ke liye Kamre kholein. Aadha kamra matlab sharing.',
+          '24 नवंबर 2026 का सुझाव। तय कमरे देखने के लिए कमरे खोलें। आधा कमरा यानी साझा कमरा।',
+        )}
       </Text>
-      <Paper p="sm" style={{overflowX:"auto"}}>
-        <Table verticalSpacing="sm">
-          <Table.Thead>
-            <Table.Tr>
-              <Table.Th>Night</Table.Th>
-              {(['shri_kanth', 'royal_pepper','hotel_sai'] as const).map((k) => (
-                <Table.Th key={k} ta="right">
-                  {PLACE[k]}: used / booked
-                </Table.Th>
-              ))}
-            </Table.Tr>
-          </Table.Thead>
-          <Table.Tbody>
-            {byNight.map((n) => (
-              <Table.Tr key={n.night} bg={n.night === shown.night ? 'var(--mantine-color-default-hover)' : undefined} onClick={() => setPicked(n.night)} style={{ cursor: 'pointer' }}>
-                <Table.Td>{nightLabel(n.night)}</Table.Td>
-                {n.sites.map((s) => (
-                  <Table.Td key={s.key} ta="right">
-                    {s.used === 0 && s.available == null ? (
-                      '–'
-                    ) : (
-                      <>
-                        {rooms(s.used)} / {s.available ?? '?'}
-                        {s.over > 0 && (
-                          <Text span size="sm" fw={600} c="red" ml={8}>
-                            {rooms(s.over)} over
-                          </Text>
-                        )}
-                      </>
-                    )}
-                  </Table.Td>
-                ))}
-              </Table.Tr>
-            ))}
-          </Table.Tbody>
-        </Table>
-      </Paper>
-
-      <SegmentedControl aria-label="Night" className="wide-control" value={shown.night} onChange={setPicked} data={byNight.map((n) => ({ value: n.night, label: nightLabel(n.night) }))} />
-
-      {(['shri_kanth', 'royal_pepper','hotel_sai'] as const).map((k) => {
-        const there = shown.households.filter((h) => h.at[k] > 0);
-        const row = shown.sites.find((s) => s.key === k);
-        if (there.length === 0) return null;
+      <SimpleGrid
+        cols={{ base: 1, sm: 2, md: 3 }}
+        spacing="xs"
+        role="group"
+        aria-label={t('Choose a night', 'Raat chunein', 'रात चुनें')}
+      >
+        {byNight.map((n) => (
+          <Button
+            key={n.night}
+            size="md"
+            mih={52}
+            variant={n === shown ? 'filled' : 'light'}
+            aria-pressed={n === shown}
+            onClick={() => {
+              const next = new URLSearchParams(params);
+              next.set('date', n.night);
+              setParams(next, { replace: true });
+            }}
+          >
+            {nightLabel(n.night)} {n.sites.some((s) => s.over > 0) && t('· Shortfall', '· Kami', '· कमी')}
+          </Button>
+        ))}
+      </SimpleGrid>
+      <Text role="status" fw={700}>
+        {nightLabel(shown.night)} · {shown.households.length} {t('families', 'parivaar', 'परिवार')} ·{' '}
+        {shown.households.reduce((n, h) => n + h.people, 0)} {t('people', 'log', 'लोग')}
+      </Text>
+      <Button component={Link} variant="default" size="md" to={'/rooms?date=' + shown.night}>
+        {t('See assigned rooms', 'Tay kamre dekhein', 'तय कमरे देखें')}
+      </Button>
+      {shown.sites.map((site) => {
+        const there = shown.households.filter((h) => h.at[site.key] > 0);
         return (
-          <Paper key={k} p="md">
-            <Group justify="space-between" mb={6}>
-              <Text fw={600}>
-                {PLACE[k]}, {nightLabel(shown.night)}
+          <Paper component="section" withBorder p="md" key={site.key}>
+            <Stack gap="xs">
+              <Title order={3}>{places[site.key]}</Title>
+              <Text>
+                {t('Planned rooms', 'Plan mein kamre', 'योजना में कमरे')} · {count(site.used)}
               </Text>
-              <Text size="sm" c={row && row.over > 0 ? 'red' : 'dimmed'}>
-                {rooms(row?.used ?? 0)} rooms used of {row?.available ?? '?'} booked
+              <Text>
+                {t('Booked rooms', 'Book kiye kamre', 'बुक किए कमरे')} · {site.available ?? t('Unknown', 'Pata nahi', 'पता नहीं')}
               </Text>
-            </Group>
-            <Table verticalSpacing="xs">
-              <Table.Tbody>
-                {there.map((h) => (
-                  <Table.Tr key={h.id}>
-                    <Table.Td>{h.name}</Table.Td>
-                    <Table.Td ta="right" c="dimmed">
-                      {h.people} {h.people === 1 ? 'person' : 'people'}
-                    </Table.Td>
-                    <Table.Td ta="right" w={70}>
-                      {rooms(h.at[k])} {h.at[k] === 1 ? 'room' : 'rooms'}
-                    </Table.Td>
-                  </Table.Tr>
-                ))}
-              </Table.Tbody>
-            </Table>
+              {site.over > 0 && (
+                <Text fw={700}>
+                  {t('Extra rooms needed', 'Aur kamre chahiye', 'अतिरिक्त कमरे चाहिए')} · {count(site.over)}
+                </Text>
+              )}
+              {there.map((h) => (
+                <Group
+                  key={h.id}
+                  justify="space-between"
+                  py="xs"
+                  style={{ borderTop: '1px solid var(--mantine-color-default-border)' }}
+                >
+                  <Stack gap={2}>
+                    <Text fw={600}>{h.name}</Text>
+                    <Text>
+                      {h.people} {t(h.people === 1 ? 'person' : 'people', 'log', 'लोग')} · {count(h.at[site.key])}{' '}
+                      {t(
+                        h.at[site.key] === 1 ? 'room' : 'rooms',
+                        h.at[site.key] === 1 ? 'kamra' : 'kamre',
+                        h.at[site.key] === 1 ? 'कमरा' : 'कमरे',
+                      )}
+                    </Text>
+                  </Stack>
+                  <Button
+                    component={Link}
+                    variant="light"
+                    size="md"
+                    aria-label={t('See assigned room', 'Tay kamra dekhein', 'तय कमरा देखें') + ' · ' + h.name}
+                    to={'/rooms?guest=' + h.id + '&date=' + shown.night}
+                  >
+                    {t('See room', 'Kamra dekhein', 'कमरा देखें')}
+                  </Button>
+                </Group>
+              ))}
+            </Stack>
           </Paper>
         );
       })}

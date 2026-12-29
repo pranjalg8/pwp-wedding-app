@@ -1,5 +1,7 @@
 # Planner roadmap
 
+For every upcoming phase, follow the [family experience checklist](family-experience.md). The older delivery history below uses separate phase numbers.
+
 Updated 18 November 2026. The wedding starts on 12 February 2027.
 
 The order changed: safety and accuracy now come before new features, and the backup moved up from the final cleanup.

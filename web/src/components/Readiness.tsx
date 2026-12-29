@@ -1,5 +1,7 @@
-import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { useLanguage } from '../hooks/useLanguage';
+import { lookupIndex, lookupMatches } from '../lib/lookup';
+import { useState, useMemo } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
 import { Button, Group, Paper, Stack, Text, Title, SimpleGrid, TextInput, Table } from '@mantine/core';
 import { liquidity, type readiness } from '../lib/readiness';
 import { formatInr } from '../lib/topicMeta';
@@ -7,23 +9,11 @@ import type { Guest } from './GuestEditor';
 import type { GuestContact } from './HouseholdList';
 import type { InviteReply } from '../lib/replies';
 import type { InviteSend } from '../lib/invites';
-const filters = {
-  unanswered: 'Awaiting answers',
-  uncertain: 'Maybe',
-  roomGap: 'Check rooms',
-  mismatch: 'Compare with Papa',
-  travel: 'Dates missing',
-  driver: 'Driver needed',
-  food: 'Diet unknown',
-  noDates: 'No invite dates',
-};
-type Filter = keyof typeof filters;
 export function Readiness({
   profiles,
   contacts,
   sends,
   replies,
-  family,
   edit,
   answer,
   travelReady,
@@ -32,58 +22,69 @@ export function Readiness({
   contacts: GuestContact[];
   sends: InviteSend[];
   replies: InviteReply[];
-  family: boolean;
   edit: (g: Guest) => void;
   answer: (g: Guest) => void;
   travelReady: boolean;
 }) {
-  const [filter, setFilter] = useState<Filter | null>(null);
-  const [query, setQuery] = useState('');
-  const [id, select] = useState('');
-  const visible = profiles.filter(
-    (p) =>
-      (!filter || p[filter]) &&
-      [p.g.name, p.g.family_members, p.g.list_group, p.g.location].join(' ').toLowerCase().includes(query.trim().toLowerCase()),
-  );
-  const p = visible.find((x) => x.g.id === id) ?? visible[0];
+  const { t, lang } = useLanguage();
+  const filters = {
+    unanswered: t('Awaiting answers', 'Jawaab baaki', 'जवाब बाकी'),
+    uncertain: t('Maybe', 'Shayad', 'शायद'),
+    roomGap: t('Check rooms', 'Kamre jaanchein', 'कमरे जाँचें'),
+    mismatch: t('Compare with Papa', 'Papa se milaayein', 'पापा से मिलाएँ'),
+    travel: t('Dates missing', 'Tareekh baaki', 'तारीख बाकी'),
+    driver: t('Driver needed', 'Driver chahiye', 'ड्राइवर चाहिए'),
+    food: t('Diet unknown', 'Khaana poochhein', 'खाना पूछें'),
+    noDates: t('No invite dates', 'Nyote ki tareekh baaki', 'न्योते की तारीख बाकी'),
+  };
+  type Filter = keyof typeof filters;
+  const [params, setParams] = useSearchParams();
+  const filter = (Object.keys(filters) as Filter[]).find((k) => k === params.get('filter'));
+  const query = params.get('q') || '';
+  const id = params.get('guest');
+  const indexes = useMemo(() => new Map(profiles.map(({ g }) => [g.id, lookupIndex(g, contacts)])), [profiles, contacts]);
+  const visible = profiles.filter((p) => (!filter || p[filter]) && lookupMatches(indexes.get(p.g.id)!, query));
+  const p = id ? visible.find((x) => x.g.id === id) : visible[0];
+  const unknown = t('Unknown', 'Pata nahi', 'पता नहीं');
+  const fmt = (day: string) =>
+    new Date(day + 'T12:00:00').toLocaleDateString(lang === 'hi' ? 'hi-IN' : 'en-IN', { day: 'numeric', month: 'short' });
   return (
     <Paper withBorder p="md" radius="lg">
       <Stack gap="sm">
         <Group justify="space-between">
-          <Title order={3}>Guest readiness</Title>
+          <Title order={3}>{t('Guest readiness', 'Mehmaan ki taiyaari', 'मेहमानों की तैयारी')}</Title>
           <Button
-            size="xs"
+            size="sm"
             variant="subtle"
             onClick={() => {
-              setFilter(null);
-              setQuery('');
+              setParams({}, { replace: true });
             }}
           >
-            All households · {profiles.length}
+            {t('All households', 'Sabhi parivaar', 'सभी परिवार')} · {profiles.length}
           </Button>
         </Group>
         <Text size="sm" c="dimmed">
-          Recorded answers only. Review shared replies separately. Travel dates and diets include households still deciding.
+          {t(
+            'Recorded answers only. Review shared replies separately.',
+            'Shared link ke jawaab alag se dekhein.',
+            'साझा लिंक के जवाब अलग से देखें।',
+          )}
         </Text>
-        {!family && !travelReady && <Text c="orange">Transport unavailable. Check Wedding week before following up.</Text>}
+        {!travelReady && (
+          <Text c="orange">{t('Transport details unavailable.', 'Gaadi ki jaankari nahi mili.', 'गाड़ी की जानकारी नहीं मिली।')}</Text>
+        )}
         <SimpleGrid cols={{ base: 2, sm: 4 }} spacing="xs">
           {(Object.keys(filters) as Filter[])
-            .filter(
-              (k) =>
-                !(family && (k === 'roomGap' || k === 'mismatch')) &&
-                !((family || !travelReady) && (k === 'driver' || k === 'travel')),
-            )
+            .filter((k) => travelReady || (k !== 'driver' && k !== 'travel'))
             .map((k) => (
               <Button
                 key={k}
-                size="compact-sm"
-                h={56}
+                size="md"
+                mih={64}
                 variant={filter === k ? 'filled' : 'light'}
                 aria-pressed={filter === k}
                 onClick={() => {
-                  setFilter(filter === k ? null : k);
-                  setQuery('');
-                  select('');
+                  setParams(filter === k ? {} : { filter: k }, { replace: true });
                 }}
               >
                 <span>
@@ -95,10 +96,10 @@ export function Readiness({
             ))}
         </SimpleGrid>
         <TextInput
-          label={'Find household · ' + visible.length}
+          label={t('Find household', 'Parivaar dhoondhein', 'परिवार खोजें') + ' · ' + visible.length}
           value={query}
-          onChange={(e) => setQuery(e.currentTarget.value)}
-          placeholder="Name, family member, group or city"
+          onChange={(e) => setParams({ ...(filter ? { filter } : {}), q: e.currentTarget.value }, { replace: true })}
+          placeholder={t('Name, phone or city', 'Naam, phone ya shehar', 'नाम, फ़ोन या शहर')}
         />
         {p ? (
           <SimpleGrid cols={{ base: 1, md: 2 }}>
@@ -109,7 +110,12 @@ export function Readiness({
                   justify="start"
                   variant={p.g.id === g.id ? 'light' : 'subtle'}
                   style={{ flexShrink: 0 }}
-                  onClick={() => select(g.id)}
+                  aria-pressed={p.g.id === g.id}
+                  onClick={() => {
+                    const next = new URLSearchParams(params);
+                    next.set('guest', g.id);
+                    setParams(next, { replace: true });
+                  }}
                 >
                   {g.name} · {g.persons} · {g.list_group || g.side}
                 </Button>
@@ -117,10 +123,15 @@ export function Readiness({
             </Stack>
             <Stack gap={6}>
               <Title order={4}>
-                {p.g.name} · {p.g.persons} people
+                {p.g.name} · {p.g.persons} {t('people', 'log', 'लोग')}
               </Title>
               <Text size="sm">
-                {[p.g.family_members, p.g.location, p.g.food || 'Diet unknown', p.g.needs_lift ? 'Lift required' : '']
+                {[
+                  p.g.family_members,
+                  p.g.location,
+                  p.g.food || filters.food,
+                  p.g.needs_lift ? t('Lift required', 'Lift chahiye', 'लिफ़्ट चाहिए') : '',
+                ]
                   .filter(Boolean)
                   .join(' · ')}
               </Text>
@@ -131,13 +142,14 @@ export function Readiness({
                     {c.person} · {c.value}
                   </Text>
                 ))}
-              <Text size="xs" c="dimmed">
-                {sends.filter((x) => x.guest_id === p.g.id).length} sends ·{' '}
-                {replies.filter((x) => x.guest_id === p.g.id && x.status === 'new').length} new personal replies
+              <Text size="sm" c="dimmed">
+                {sends.filter((x) => x.guest_id === p.g.id).length} {t('sends', 'bheje', 'भेजे')} ·{' '}
+                {replies.filter((x) => x.guest_id === p.g.id && x.status === 'new').length}{' '}
+                {t('new personal replies', 'naye jawaab', 'नए जवाब')}
               </Text>
               {p.g.invite_note && <Text size="sm">{p.g.invite_note}</Text>}
               <details>
-                <summary>Invitation history</summary>
+                <summary>{t('Invitation history', 'Nyote ki jaankari', 'न्योते की जानकारी')}</summary>
                 {sends
                   .filter((x) => x.guest_id === p.g.id)
                   .map((x) => (
@@ -153,70 +165,80 @@ export function Readiness({
                     </Text>
                   ))}
                 {!sends.some((x) => x.guest_id === p.g.id) && !replies.some((x) => x.guest_id === p.g.id) && (
-                  <Text size="sm">No personal invitation activity recorded.</Text>
+                  <Text size="sm">
+                    {t('No personal invitation activity recorded.', 'Koi niji nyota darj nahi hai.', 'कोई निजी न्योता दर्ज नहीं है।')}
+                  </Text>
                 )}
               </details>
               {p.rows.map((r) => (
                 <Text key={r.id} size="sm">
-                  {r.event_date} · {r.coming} yes · {r.maybe} maybe · {r.declined} no · {p.g.persons - r.coming - r.maybe - r.declined}{' '}
-                  open
+                  {fmt(r.event_date)} · {r.coming} {t('yes', 'haan', 'हाँ')} · {r.maybe} {filters.uncertain} · {r.declined}{' '}
+                  {t('no', 'nahi', 'नहीं')} · {p.g.persons - r.coming - r.maybe - r.declined} {t('open', 'baaki', 'बाकी')}
                 </Text>
               ))}
               <Text size="sm">
-                Arrival {p.arrival || 'unknown'} {p.pickup?.arrive_at?.slice(0, 5)} · Departure {p.g.leave_on || 'unknown'}
+                {t('Arrival', 'Aana', 'आना')} {p.arrival ? fmt(p.arrival) : unknown} {p.pickup?.arrive_at?.slice(0, 5)} ·{' '}
+                {t('Departure', 'Jaana', 'जाना')} {p.g.leave_on ? fmt(p.g.leave_on) : unknown}
               </Text>
               {p.pickup?.pickup && (
                 <Text size="sm">
-                  Pickup · {p.pickup.driver || 'Unassigned'} {p.pickup.vehicle}
+                  {t('Pickup', 'Pickup', 'पिकअप')} · {p.pickup.driver || t('Unassigned', 'Tay nahi', 'तय नहीं')} {p.pickup.vehicle}
                 </Text>
               )}
               {p.pickup?.dropoff && (
                 <Text size="sm">
-                  Drop-off · {p.pickup.dropoff_driver || 'Unassigned'} {p.pickup.dropoff_vehicle}
+                  {t('Drop-off', 'Drop', 'ड्रॉप')} · {p.pickup.dropoff_driver || t('Unassigned', 'Tay nahi', 'तय नहीं')}{' '}
+                  {p.pickup.dropoff_vehicle}
                 </Text>
               )}
               {p.plan && (
                 <Text fw={600} size="sm">
-                  Papa’s 24 Nov plan · {p.plan.people} people
+                  {t('Papa’s 24 Nov plan', 'Papa ka 24 Nov ka plan', 'पापा की 24 नवंबर की योजना')} · {p.plan.people}{' '}
+                  {t('people', 'log', 'लोग')}
                 </Text>
               )}
-              {!family &&
-                p.days.map((d) => (
-                  <Paper withBorder key={d.date} p="xs">
-                    <Text size="sm" fw={600}>
-                      {d.date} ·{' '}
-                      {d.required ? d.required.people + ' people / ' + d.required.roomsNeeded + ' rooms' : 'No recorded need'}
-                    </Text>
-                    <Text size="sm">Papa · {d.reference || '—'}</Text>
-                    <Text size="sm">
-                      Board ·{' '}
-                      {d.board.map((a) => (a.site?.name || '?') + ' ' + a.room.label + ' (' + a.people + ')').join(', ') ||
-                        'Unassigned'}
-                    </Text>
-                    <Text size="xs" c="orange">
-                      {[
-                        d.gap && 'Coverage missing',
-                        d.differs && 'Plan differs',
-                        d.board.some((a) => a.issue) && 'Check capacity, dates or access',
-                      ]
-                        .filter(Boolean)
-                        .join(' · ')}
-                    </Text>
-                  </Paper>
-                ))}
+              {p.days.map((d) => (
+                <Paper withBorder key={d.date} p="xs">
+                  <Text size="sm" fw={600}>
+                    {fmt(d.date)} ·{' '}
+                    {d.required
+                      ? d.required.people +
+                        t(' people / ', ' log / ', ' लोग / ') +
+                        d.required.roomsNeeded +
+                        t(' rooms', ' kamre', ' कमरे')
+                      : t('No recorded need', 'Zaroorat darj nahi', 'ज़रूरत दर्ज नहीं')}
+                  </Text>
+                  <Text size="sm">Papa · {d.reference || '—'}</Text>
+                  <Text size="sm">
+                    {t('Assigned', 'Kamra', 'कमरा')} ·{' '}
+                    {d.board.map((a) => (a.site?.name || '?') + ' ' + a.room.label + ' (' + a.people + ')').join(', ') ||
+                      t('Unassigned', 'Tay nahi', 'तय नहीं')}
+                  </Text>
+                  <Text size="sm" c="orange">
+                    {[
+                      d.gap && t('Coverage missing', 'Kamre kam hain', 'कमरे कम हैं'),
+                      d.differs && t('Plan differs', 'Plan alag hai', 'योजना अलग है'),
+                      d.board.some((a) => a.issue) &&
+                        t('Check capacity, dates or access', 'Jagah, tareekh ya lift jaanchein', 'जगह, तारीख या लिफ़्ट जाँचें'),
+                    ]
+                      .filter(Boolean)
+                      .join(' · ')}
+                  </Text>
+                </Paper>
+              ))}
               <Group gap="xs">
-                <Button size="xs" onClick={() => answer(p.g)}>
-                  Attendance
+                <Button size="sm" onClick={() => answer(p.g)}>
+                  {t('Attendance', 'Haazri', 'उपस्थिति')}
                 </Button>
-                <Button size="xs" variant="light" onClick={() => edit(p.g)}>
-                  Edit household
+                <Button size="sm" variant="light" onClick={() => edit(p.g)}>
+                  {t('Edit household', 'Parivaar badlein', 'परिवार बदलें')}
                 </Button>
                 {[
-                  ['Replies', '/guests?tab=replies'],
-                  ['Room board', '/guests?tab=rooms&view=board'],
-                  ...(family ? [] : [['Transport', '/week?guest=' + p.g.id]]),
+                  [t('Replies', 'Jawaab', 'जवाब'), '/guests?tab=replies'],
+                  [t('Rooms', 'Kamre', 'कमरे'), '/rooms?guest=' + p.g.id],
+                  [t('Transport', 'Gaadi', 'गाड़ी'), '/transport?guest=' + p.g.id],
                 ].map(([name, to]) => (
-                  <Button component={Link} key={name} size="xs" variant="subtle" to={to}>
+                  <Button component={Link} key={name} size="md" variant="light" to={to}>
                     {name}
                   </Button>
                 ))}
@@ -224,7 +246,7 @@ export function Readiness({
             </Stack>
           </SimpleGrid>
         ) : (
-          <Text>No matching households</Text>
+          <Text>{t('No matching households', 'Koi parivaar nahi mila', 'कोई परिवार नहीं मिला')}</Text>
         )}
       </Stack>
     </Paper>
@@ -301,7 +323,7 @@ export function DailyCash({
             </Table.Tbody>
           </Table>
         </Table.ScrollContainer>
-        <Text size="xs" c="dimmed">
+        <Text size="sm" c="dimmed">
           ¹ Balance before top-ups. Receipts are available before payments on the same date.
         </Text>
       </Stack>

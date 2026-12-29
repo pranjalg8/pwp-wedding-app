@@ -1,47 +1,59 @@
+import { VisuallyHidden } from '@mantine/core';
 import { NavLink } from 'react-router-dom';
 import { Icon, type IconName } from './Icon';
-import { Box, Indicator } from '@mantine/core';
+import { useLanguage } from '../hooks/useLanguage';
+import './welcome.css';
 
-const TABS: { to: string; label: string; icon: IconName; end?: boolean }[] = [
-  { to: '/', label: 'Home', icon: 'home', end: true },
-  { to: '/tasks', label: 'Tasks', icon: 'tasks' },
-  { to: '/guests', label: 'Guests', icon: 'guests' },
-  { to: '/budget', label: 'Budget', icon: 'budget' },
-];
+type Tab = { to: string; label: string; icon: IconName };
 
-// Tab bar along the bottom on phones and tablets (below the lg breakpoint). "More" opens the full menu drawer.
 export function BottomNav({
   onMore,
   moreActive,
   pending = 0,
-  showFeed = false,
+  family = false,
 }: {
-  onMore: () => void;
+  onMore?: () => void;
   moreActive?: boolean;
   pending?: number;
   showFeed?: boolean;
+  family?: boolean;
 }) {
-  // My feed takes the Guests slot for whoever has it; Guests stays in the More drawer.
-  const tabs = showFeed ? [TABS[0], { to: '/feed', label: 'Feed', icon: 'feed' as const }, ...TABS.filter((t) => t.to !== '/' && t.to !== '/guests')] : TABS;
+  const { t } = useLanguage();
+  // Keep core destinations in the same order even when a personal feed is enabled.
+  const menu = t('Menu', 'Menu', 'मेन्यू');
+  const tabs: Tab[] = [
+    { to: '/', label: t('Home', 'Home', 'होम'), icon: 'home' },
+    { to: '/guests', label: t('Guests', 'Mehmaan', 'मेहमान'), icon: 'guests' },
+    { to: '/transport', label: t('Transport', 'Gaadi', 'गाड़ी'), icon: 'car' },
+    family
+      ? { to: '/rooms', label: t('Rooms', 'Kamre', 'कमरे'), icon: 'stay' }
+      : { to: '/budget', label: t('Budget', 'Kharcha', 'खर्चा'), icon: 'budget' },
+  ];
+  if (family) tabs.push({ to: '/menu', label: menu, icon: 'more' });
   return (
-    <Box component="nav" className="bottom-nav app-chrome" hiddenFrom="lg" aria-label="Main">
-      {tabs.map((t) => (
-        // NavLink marks the current tab with aria-current="page", which the CSS styles.
-        <NavLink key={t.to} to={t.to} end={t.end} className="bottom-nav-item">
-          <span className="bottom-nav-icon" aria-hidden>
-            <Icon name={t.icon} size={22} />
-          </span>
-          {t.label}
+    <nav
+      className={'bottom-nav app-chrome wedding-nav ' + (family ? 'family-nav' : 'couple-nav')}
+      aria-label={t('Main', 'Main menu', 'मुख्य मेन्यू')}
+    >
+      {tabs.map((item) => (
+        <NavLink className="bottom-nav-item" key={item.to} to={item.to} end={item.to === '/'}>
+          <Icon name={item.icon} size={24} />
+          <span>{item.label}</span>
         </NavLink>
       ))}
-      <button type="button" className="bottom-nav-item" onClick={onMore} data-active={moreActive || undefined} aria-label={pending > 0 ? `More, ${pending} new` : 'More'}>
-        <Indicator disabled={pending === 0} size={8} color="rose" offset={2}>
-          <span className="bottom-nav-icon" aria-hidden>
-            <Icon name="more" size={22} />
+      {!family && (
+        <button type="button" className="bottom-nav-item" onClick={onMore} data-active={moreActive || undefined} aria-haspopup="dialog">
+          <Icon name="more" size={24} />
+          <span>
+            {menu}
+            {pending > 0 && (
+              <span className="wedding-nav-count">
+                {pending > 99 ? '99+' : pending} <VisuallyHidden>{t('new', 'naye', 'नए')}</VisuallyHidden>
+              </span>
+            )}
           </span>
-        </Indicator>
-        More
-      </button>
-    </Box>
+        </button>
+      )}
+    </nav>
   );
 }

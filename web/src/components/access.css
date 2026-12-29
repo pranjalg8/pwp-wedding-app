@@ -1,0 +1,160 @@
+html[data-reader] {
+  scroll-padding-top: 78px;
+}
+html[data-reader='extra'] {
+  --mantine-font-size-xs: 1.0625rem;
+  --mantine-font-size-sm: 1.1875rem;
+  --mantine-font-size-md: 1.3125rem;
+  --mantine-font-size-lg: 1.5rem;
+  --mantine-font-size-xl: 1.625rem;
+}
+html[data-reader] .mantine-Menu-item,
+html[data-reader] .mantine-Drawer-body .nav-row,
+html[data-reader] .mantine-Button-root:not([data-compact]),
+html[data-reader] .mantine-Input-input:not(textarea),
+html[data-reader] .mantine-Combobox-option {
+  min-height: 48px;
+}
+html[data-reader] .mantine-Button-root {
+  height: auto;
+  max-width: 100%;
+  padding-block: 6px;
+}
+html[data-reader] .mantine-Button-label {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.3;
+  padding-block: 2px;
+}
+html[data-reader] .mantine-Button-inner {
+  min-width: 0;
+}
+html[data-reader] .mantine-Input-input {
+  font-size: max(1rem, var(--mantine-font-size-sm));
+}
+html[data-reader] .mantine-Modal-content {
+  max-width: 100%;
+}
+html[data-reader] .app-main {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+html[data-reader] .reader-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 0 14px;
+  height: 100%;
+}
+.reader-header .reading-choice {
+  padding-inline: 10px;
+  font-size: 1rem;
+  white-space: nowrap;
+}
+.reader-header .reader-tools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.reader-logo {
+  text-decoration: none;
+  color: inherit;
+  min-width: 0;
+}
+.reader-logo strong {
+  display: none;
+}
+.reader-header .mantine-Burger-root {
+  min-width: 48px;
+  min-height: 48px;
+}
+.reader-header .mantine-ActionIcon-root {
+  width: 48px;
+  height: 48px;
+}
+.quick-back {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  margin-bottom: 8px;
+}
+.quick-back .mantine-Button-root {
+  padding-inline: 8px;
+}
+html[data-reader] .page-tabs {
+  flex-wrap: wrap;
+  overflow: visible;
+  gap: 4px 14px;
+  justify-content: flex-start;
+}
+html[data-reader] .page-tab {
+  min-height: 48px;
+  white-space: normal;
+}
+html[data-reader] .page-tab span[data-hot] {
+  height: auto;
+  width: auto;
+  text-indent: 0;
+  border-radius: 8px;
+  background: var(--mantine-color-rose-light);
+  padding: 3px 6px;
+  color: var(--mantine-color-text);
+}
+@media (max-width: 36em) {
+  html[data-reader] .reader-header {
+    padding-inline: 6px;
+    gap: 2px;
+  }
+  .reader-logo .names {
+    display: none;
+  }
+  .reader-logo strong {
+    display: inline;
+    font:
+      600 20px Georgia,
+      serif;
+    color: var(--mantine-color-rose-text);
+  }
+  .reader-header .reader-tools {
+    gap: 3px;
+  }
+  .reader-header .reading-choice {
+    padding-inline: 7px;
+  }
+  html[data-reader] .mantine-Modal-body {
+    padding-inline: 12px;
+  }
+}
+@media (max-width: 21em) {
+  .reader-logo {
+    display: none;
+  }
+  .reader-header .reading-choice .mantine-Button-section {
+    display: none;
+  }
+}
+@media print {
+  .quick-back {
+    display: none;
+  }
+}
+html[data-reader][data-mantine-color-scheme='light']
+  :is(.wedding-nav .bottom-nav-item[aria-current], .wedding-nav .bottom-nav-item[data-active], .chip[aria-pressed='true']) {
+  color: #782043;
+}
+html[data-reader][data-mantine-color-scheme='dark']
+  :is(.wedding-nav .bottom-nav-item[aria-current], .wedding-nav .bottom-nav-item[data-active], .chip[aria-pressed='true']) {
+  color: #ffcadc;
+}
+html[data-reader] .chip {
+  min-height: 48px;
+}
+html[data-reader] .mantine-PinInput-root {
+  flex-wrap: nowrap;
+  max-width: 100%;
+}
+html[data-reader] .mantine-PinInput-root input {
+  max-width: 15vw;
+}

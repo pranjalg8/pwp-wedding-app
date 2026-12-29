@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { ActionIcon, Box, Button, Checkbox, Group, Menu, Paper, Stack, Text } from '@mantine/core';
 import type { Guest } from './GuestEditor';
-import { KIND_LABEL } from '../lib/guestKind';
+import { useLanguage, type Translate } from '../hooks/useLanguage';
 import type { RsvpDay } from './RsvpEditor';
 import { splitOf, type Invite } from '../lib/rsvp';
 import { guestNightsOf, householdNeed, type StayNight, type StaySite } from '../lib/stay';
@@ -30,7 +30,7 @@ function ContactList({ contacts }: { contacts: GuestContact[] }) {
             )}
             {mine.map((c) => (
               <Text key={c.id} size="sm">
-                <a href={c.kind === 'phone' ? `tel:${c.value.replace(/[^+\d]/g, '')}` : `mailto:${c.value}`}>{c.value}</a>
+                <a style={{display:"inline-flex",minHeight:48,alignItems:"center",overflowWrap:"anywhere",maxWidth:"100%"}} href={c.kind === 'phone' ? `tel:${c.value.replace(/[^+\d]/g, '')}` : `mailto:${c.value}`}>{c.value}</a>
               </Text>
             ))}
           </div>
@@ -41,10 +41,12 @@ function ContactList({ contacts }: { contacts: GuestContact[] }) {
 }
 
 function ContactsToggle({ count, open, onToggle, name }: { count: number; open: boolean; onToggle: () => void; name: string }) {
+  const { t } = useLanguage();
+  const title = open ? t('Hide contacts', 'Number chhupaayein', 'नंबर छिपाएँ') : t('Contacts','Phone aur email','फ़ोन और ईमेल');
   if (count === 0) return null;
   return (
-    <Button size="compact-xs" variant="subtle" onClick={onToggle} aria-expanded={open} aria-label={`${open ? 'Hide' : 'Show'} contacts for ${name}`}>
-      {open ? 'Hide contacts' : `Contacts (${count})`}
+    <Button size="sm" variant="subtle" onClick={onToggle} aria-expanded={open} aria-label={title+' · '+name}>
+      {title} ({count})
     </Button>
   );
 }
@@ -52,15 +54,15 @@ const rooms = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(1));
 
 // One day's answer as a small pill: who is coming, unsure, not coming and still to reply. The colour follows the
 // most important thing: anyone still to reply is blue, otherwise teal if anyone is coming, yellow if unsure, red.
-function answerPill(invite: Invite | undefined, persons: number): { text: string; color: string } {
-  if (!invite) return { text: 'Not invited', color: 'gray' };
+function answerPill(t:Translate, invite: Invite | undefined, persons: number): { text: string; color: string } {
+  if (!invite) return { text: t('Not invited','Nyota nahi hai','न्योता नहीं है'), color: 'gray' };
   const s = splitOf({ ...invite, guests: { persons } });
-  if (s.coming === 0 && s.maybe === 0 && s.declined === 0) return { text: `Waiting for ${s.noReply}`, color: 'blue' };
+  if (s.coming === 0 && s.maybe === 0 && s.declined === 0) return { text: t('Waiting for '+s.noReply,s.noReply+' jawaab baaki',s.noReply+' जवाब बाकी'), color: 'blue' };
   const parts = [
-    s.coming > 0 ? `${s.coming} coming` : null,
-    s.maybe > 0 ? `${s.maybe} maybe` : null,
-    s.declined > 0 ? `${s.declined} no` : null,
-    s.noReply > 0 ? `${s.noReply} waiting` : null,
+    s.coming > 0 ? s.coming+' '+t('coming','haan','हाँ') : null,
+    s.maybe > 0 ? s.maybe+' '+t('maybe','shaayad','शायद') : null,
+    s.declined > 0 ? s.declined+' '+t('no','nahi','नहीं') : null,
+    s.noReply > 0 ? s.noReply+' '+t('waiting','jawaab baaki','जवाब बाकी') : null,
   ].filter(Boolean);
   const color = s.noReply > 0 ? 'blue' : s.coming > 0 ? 'teal' : s.maybe > 0 ? 'yellow' : 'red';
   return { text: parts.join(', '), color };
@@ -107,6 +109,9 @@ export function HouseholdList({
   onEdit: (g: Guest) => void;
   onDelete: (g: Guest) => void;
 }) {
+  const { t, lang } = useLanguage();
+  const kind = (k:'family'|'staff')=>k==='family'?t('Family','Parivaar','परिवार'):t('Staff','Staff','स्टाफ');
+  const dateLabel=(d:RsvpDay,short=false)=>lang==='hi'?new Date(d.date+'T00:00:00').toLocaleDateString('hi-IN',{day:'numeric',month:'short'}):short?d.label.replace(/^\w+, /, ''):d.label;
   const [limit, setLimit] = useState(PAGE);
   const [openContacts, setOpenContacts] = useState<string | null>(null);
   const contactsOf = useMemo(() => {
@@ -140,12 +145,12 @@ export function HouseholdList({
         const placed = placedOf.get(g.id);
         let room: { text: string; color: string };
         if (placed && placed.size > 0) room = { text: [...placed].map(([site, n]) => `${siteName[site]} ${rooms(n)}`).join(', '), color: 'teal' };
-        else if (!need) room = { text: 'None', color: 'dimmed' };
-        else if (need.main + need.other === 0) room = { text: 'None needed', color: 'dimmed' };
-        else room = { text: 'Not placed', color: 'orange' };
-        return { g, d: days.map((d) => ({ d, pill: answerPill(mine.find((i) => i.event_date === d.date), g.persons) })), room };
+        else if (!need) room = { text: t('None','Koi nahi','कोई नहीं'), color: 'dimmed' };
+        else if (need.main + need.other === 0) room = { text: t('None needed','Kamra nahi chahiye','कमरा नहीं चाहिए'), color: 'dimmed' };
+        else room = { text: t('Not assigned','Kamra baaki hai','कमरा बाकी है'), color: 'orange' };
+        return { g, d: days.map((d) => ({ d, pill: answerPill(t,mine.find((i) => i.event_date === d.date), g.persons) })), room };
       }),
-    [shown, invites, days, placedOf, allNights, siteName]
+    [shown, invites, days, placedOf, allNights, siteName,t]
   );
 
   const allTicked = shown.length > 0 && shown.every((g) => selected.has(g.id));
@@ -162,11 +167,11 @@ export function HouseholdList({
     onSelect(next);
   };
 
-  const columns = `${isUnlocked ? '36px ' : ''}minmax(200px, 2.2fr) 64px ${days.map(() => 'minmax(140px, 1.2fr)').join(' ')} minmax(130px, 1fr)${isUnlocked ? ' 120px' : ''}`;
+  const columns = `${isUnlocked ? '36px ' : ''}minmax(200px, 2.2fr) 64px ${days.map(() => 'minmax(140px, 1.2fr)').join(' ')} minmax(130px, 1fr)${isUnlocked ? ' 170px' : ''}`;
 
   if (guests.length === 0) {
     return (
-      <EmptyState icon="search" title="No households match" hint="Try another search or filter." />
+      <EmptyState icon="search" title={t('No households match','Koi parivaar nahi mila','कोई परिवार नहीं मिला')} hint={t('Try another search or filter.', 'Doosra naam ya filter chunein.', 'दूसरा नाम या फ़िल्टर चुनें।')} />
     );
   }
 
@@ -177,20 +182,20 @@ export function HouseholdList({
           <Box
             style={{ display: 'grid', gridTemplateColumns: columns, gap: 12, alignItems: 'center', padding: '10px 20px', borderBottom: '1px solid var(--hairline)' }}
           >
-            {isUnlocked && <Checkbox aria-label="Tick all households shown" checked={allTicked} onChange={toggleAll} />}
+            {isUnlocked && <Checkbox aria-label={t('Select all households shown','Sabhi dikhaaye gaye parivaar chunein','सभी दिखाए गए परिवार चुनें')} checked={allTicked} onChange={toggleAll} />}
             <Text size="xs" fw={600} c="dimmed">
-              Household
+              {t('Household','Parivaar','परिवार')}
             </Text>
             <Text size="xs" fw={600} c="dimmed" ta="right">
-              People
+              {t('People','Log','लोग')}
             </Text>
             {days.map((d) => (
               <Text key={d.date} size="xs" fw={600} c="dimmed">
-                {d.label}
+                {dateLabel(d)}
               </Text>
             ))}
             <Text size="xs" fw={600} c="dimmed">
-              Room
+              {t('Room','Kamra','कमरा')}
             </Text>
             {isUnlocked && <span />}
           </Box>
@@ -207,13 +212,13 @@ export function HouseholdList({
                 background: selected.has(g.id) ? 'var(--mantine-color-rose-light)' : undefined,
               }}
             >
-              {isUnlocked && <Checkbox aria-label={`Tick ${g.name}`} checked={selected.has(g.id)} onChange={() => toggle(g.id)} />}
+              {isUnlocked && <Checkbox aria-label={t('Select','Chunein','चुनें')+' · '+g.name} checked={selected.has(g.id)} onChange={() => toggle(g.id)} />}
               <div style={{ minWidth: 0 }}>
-                <Text fw={600} size="sm" truncate title={g.name}>
+                <Text fw={600} size="sm" title={g.name}>
                   {g.name}
                 </Text>
                 <Text size="xs" c="dimmed" truncate>
-                  {[g.kind && g.kind !== 'guest' ? KIND_LABEL[g.kind] : null, g.list_group, g.location].filter(Boolean).join(', ') || g.family_members || ' '}
+                  {[g.kind && g.kind !== 'guest' ? kind(g.kind) : null, g.list_group, g.location].filter(Boolean).join(', ') || g.family_members || ' '}
                 </Text>
                 <ContactsToggle count={contactsOf.get(g.id)?.length ?? 0} open={openContacts === g.id} onToggle={() => setOpenContacts(openContacts === g.id ? null : g.id)} name={g.name} />
                 {openContacts === g.id && <ContactList contacts={contactsOf.get(g.id) ?? []} />}
@@ -231,8 +236,8 @@ export function HouseholdList({
               </Text>
               {isUnlocked && (
                 <Group gap={4} wrap="nowrap" justify="flex-end">
-                  <Button size="compact-sm" variant="default" onClick={() => onAnswer(g)}>
-                    Answer
+                  <Button size="sm" variant="default" onClick={() => onAnswer(g)}>
+                    {t('Answer','Jawaab','जवाब')}
                   </Button>
                   <RowMenu g={g} onEdit={onEdit} onDelete={onDelete} />
                 </Group>
@@ -249,14 +254,14 @@ export function HouseholdList({
             p="md"
             style={{ borderBottom: '1px solid var(--hairline)', background: selected.has(g.id) ? 'var(--mantine-color-rose-light)' : undefined }}
           >
-            <Group justify="space-between" align="flex-start" wrap="nowrap" gap="sm">
+            <Group justify="space-between" align="flex-start" wrap="wrap" gap="sm">
               <Group gap="sm" wrap="nowrap" align="flex-start" style={{ minWidth: 0 }}>
-                {isUnlocked && <Checkbox mt={2} aria-label={`Tick ${g.name}`} checked={selected.has(g.id)} onChange={() => toggle(g.id)} />}
+                {isUnlocked && <Checkbox size="xl" mt={2} aria-label={t('Select','Chunein','चुनें')+' · '+g.name} checked={selected.has(g.id)} onChange={() => toggle(g.id)} />}
                 <div style={{ minWidth: 0 }}>
                   <Text fw={600}>{g.name}</Text>
                   <Text size="xs" c="dimmed">
-                    {g.persons} {g.persons === 1 ? 'person' : 'people'}
-                    {g.kind && g.kind !== 'guest' ? `, ${KIND_LABEL[g.kind]}` : ''}
+                    {g.persons} {t(g.persons===1?'person':'people','log','लोग')}
+                    {g.kind && g.kind !== 'guest' ? `, ${kind(g.kind)}` : ''}
                     {[g.list_group, g.location].filter(Boolean).length > 0 ? `, ${[g.list_group, g.location].filter(Boolean).join(', ')}` : ''}
                   </Text>
                   <ContactsToggle count={contactsOf.get(g.id)?.length ?? 0} open={openContacts === g.id} onToggle={() => setOpenContacts(openContacts === g.id ? null : g.id)} name={g.name} />
@@ -265,8 +270,8 @@ export function HouseholdList({
               </Group>
               {isUnlocked && (
                 <Group gap={4} wrap="nowrap">
-                  <Button size="compact-md" variant="default" onClick={() => onAnswer(g)}>
-                    Answer
+                  <Button size="md" variant="default" onClick={() => onAnswer(g)}>
+                    {t('Answer','Jawaab','जवाब')}
                   </Button>
                   <RowMenu g={g} onEdit={onEdit} onDelete={onDelete} />
                 </Group>
@@ -276,14 +281,14 @@ export function HouseholdList({
               {d.map(({ d: day, pill }) => (
                 <Group key={day.date} gap="sm" wrap="nowrap">
                   <Text size="xs" c="dimmed" w={72} style={{ flexShrink: 0 }}>
-                    {day.label.replace(/^\w+, /, '')}
+                    {dateLabel(day,true)}
                   </Text>
                   <Answer {...pill} />
                 </Group>
               ))}
               <Group gap="sm" wrap="nowrap">
                 <Text size="xs" c="dimmed" w={72} style={{ flexShrink: 0 }}>
-                  Room
+                  {t('Room','Kamra','कमरा')}
                 </Text>
                 <Text size="sm" c={room.color} fw={500}>
                   {room.text}
@@ -296,11 +301,11 @@ export function HouseholdList({
 
       <Group justify="space-between" p="md">
         <Text size="sm" c="dimmed">
-          Showing {Math.min(limit, guests.length)} of {guests.length} {guests.length === 1 ? 'household' : 'households'}
+          {t('Households shown','Parivaar','परिवार')} · {Math.min(limit, guests.length)} / {guests.length}
         </Text>
         {guests.length > limit && (
-          <Button variant="subtle" size="compact-md" onClick={() => setLimit((n) => n + PAGE)}>
-            Show more
+          <Button variant="subtle" size="md" onClick={() => setLimit((n) => n + PAGE)}>
+            {t('Show more','Aur dekhein','और देखें')}
           </Button>
         )}
       </Group>
@@ -309,17 +314,18 @@ export function HouseholdList({
 }
 
 function RowMenu({ g, onEdit, onDelete }: { g: Guest; onEdit: (g: Guest) => void; onDelete: (g: Guest) => void }) {
+  const {t}=useLanguage();
   return (
     <Menu position="bottom-end" shadow="md" withinPortal>
       <Menu.Target>
-        <ActionIcon variant="subtle" color="gray" size="lg" aria-label={`More actions for ${g.name}`}>
+        <ActionIcon variant="subtle" color="gray" size={48} aria-label={t('More actions','Aur kaam','और विकल्प')+' · '+g.name}>
           <Icon name="more" />
         </ActionIcon>
       </Menu.Target>
       <Menu.Dropdown>
-        <Menu.Item onClick={() => onEdit(g)}>Edit household</Menu.Item>
+        <Menu.Item onClick={() => onEdit(g)}>{t('Edit household','Parivaar ki jaankaari badlein','परिवार की जानकारी बदलें')}</Menu.Item>
         <Menu.Item color="red" onClick={() => onDelete(g)}>
-          Delete household
+          {t('Delete household','Parivaar hataayein','परिवार हटाएँ')}
         </Menu.Item>
       </Menu.Dropdown>
     </Menu>

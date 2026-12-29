@@ -2,15 +2,13 @@ import { Icon, type IconName } from '../components/Icon';
 import { needsYou } from '../lib/needsYou';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Anchor, Box, Button, Grid, Group, Paper, SimpleGrid, Stack, Text, Title, VisuallyHidden } from '@mantine/core';
-import { CountdownHero } from '../components/CountdownHero';
+import { Anchor, Box, Button, Grid, Group, Paper, SimpleGrid, Stack, Text, Title } from '@mantine/core';
+import { useLanguage } from '../hooks/useLanguage';
 import { supabase, type PlanningItem, type Task } from '../lib/supabase';
 import { OWNER_LABEL, budgetTotals, topicIcon, daysToDue, formatInr, formatInrCompact, summarizeMoney } from '../lib/topicMeta';
-import { usePlanFacts } from '../hooks/usePlanFacts';
 import { usePendingSuggestions } from '../hooks/usePendingSuggestions';
 import { useGuestInvites } from '../hooks/useGuestInvites';
 import { splitOf } from '../lib/rsvp';
-import { daysUntil, formatRange } from '../lib/planFacts';
 import { useRealtime } from '../hooks/useRealtime';
 import { getTopics } from '../lib/topics';
 import { firstError } from '../lib/loadState';
@@ -31,17 +29,41 @@ type ScheduledRow = DuePayment & { in_budget: boolean };
 const isDone = (t: TaskRow) => t.status === 'done' || t.status === 'decided';
 const STALE_SYNC_DAYS = 3;
 
-const COMPACT = 8;
+const COMPACT = 4;
 
-function NeedRow({ to, icon, title, detail, when, late }: { to: string; icon: IconName; title: string; detail?: string; when?: string; late?: boolean }) {
+function NeedRow({
+  to,
+  icon,
+  title,
+  detail,
+  when,
+  late,
+}: {
+  to: string;
+  icon: IconName;
+  title: string;
+  detail?: string;
+  when?: string;
+  late?: boolean;
+}) {
   return (
     <Link to={to} className="need-row">
       <Icon name={icon} />
       <div style={{ minWidth: 0 }}>
-        <Text fw={500} style={{ overflowWrap: 'anywhere' }}>{title}</Text>
-        {detail && <Text size="sm" c="dimmed">{detail}</Text>}
+        <Text fw={500} style={{ overflowWrap: 'anywhere' }}>
+          {title}
+        </Text>
+        {detail && (
+          <Text size="sm" c="dimmed">
+            {detail}
+          </Text>
+        )}
       </div>
-      {when && <Text className="need-when" size="sm" c={late ? 'red' : 'dimmed'} fw={late ? 600 : 400}>{when}</Text>}
+      {when && (
+        <Text className="need-when" size="sm" c={late ? 'red' : 'dimmed'} fw={late ? 600 : 400}>
+          {when}
+        </Text>
+      )}
     </Link>
   );
 }
@@ -50,7 +72,13 @@ type Notice = { key: string; icon: IconName; text: string; to: string };
 
 export function Home() {
   const tour = useTour();
-  const { dates } = usePlanFacts();
+  const { t: say } = useLanguage();
+  const whenDue = (days: number) =>
+    say(
+      dueLabel(days),
+      days < 0 ? -days + ' din late' : days === 0 ? 'Aaj' : days + ' din mein',
+      days < 0 ? -days + ' दिन की देरी' : days === 0 ? 'आज' : days + ' दिन में',
+    );
   const pendingSuggestions = usePendingSuggestions();
   const { invites, totals } = useGuestInvites();
   const [tasks, setTasks] = useState<TaskRow[]>([]);
@@ -124,151 +152,229 @@ export function Home() {
   const notices: Notice[] = [];
   if (unverified.length > 0) {
     notices.push({
-      key: 'payments', icon: 'receipt',
-      text: `${unverified.length} payment${unverified.length === 1 ? '' : 's'} (${formatInr(unverifiedTotal)}) not checked against a receipt`,
+      key: 'payments',
+      icon: 'receipt',
+      text: say('Check receipts', 'Raseed check karein', 'रसीदें जाँचें') + ' · ' + unverified.length + ' (' + formatInr(unverifiedTotal) + ')',
       to: '/budget',
     });
   }
   if (pendingSuggestions > 0) {
     notices.push({
-      key: 'suggestions', icon: 'chat',
-      text: `${pendingSuggestions} suggestion${pendingSuggestions === 1 ? '' : 's'} from the chats to review`,
+      key: 'suggestions',
+      icon: 'chat',
+      text: say('Review suggestions from chats', 'Chat ke sujhaav dekhein', 'चैट से आए सुझाव देखें') + ' · ' + pendingSuggestions,
       to: '/activity/suggestions',
     });
   }
   const awaiting = new Set(invites.filter((i) => splitOf(i).noReply > 0).map((i) => i.guest_id)).size;
   if (awaiting > 0) {
     notices.push({
-      key: 'rsvp', icon: 'guests',
-      text: `${awaiting} invited household${awaiting === 1 ? '' : 's'} with people who have not replied`,
+      key: 'rsvp',
+      icon: 'guests',
+      text: say('Families with replies pending', 'Jawaab baaki hain', 'परिवारों के जवाब बाकी हैं') + ' · ' + awaiting,
       to: '/guests',
     });
   }
   if (unsorted > 0) {
-    notices.push({ key: 'unsorted', icon: 'mailbox', text: `${unsorted} chat messages not filed under a task yet`, to: '/areas' });
+    notices.push({
+      key: 'unsorted',
+      icon: 'mailbox',
+      text: say('Messages without a task', 'Bina task waale messages', 'बिना काम वाले संदेश') + ' · ' + unsorted,
+      to: '/areas',
+    });
   }
   if (lastSynced) {
     const days = Math.floor((now - new Date(lastSynced).getTime()) / 86_400_000);
     if (days >= STALE_SYNC_DAYS) {
-      notices.push({ key: 'sync', icon: 'flip', text: `Chat data was last synced ${days} days ago`, to: '/activity' });
+      notices.push({
+        key: 'sync',
+        icon: 'flip',
+        text: say('Chats last updated ' + days + ' days ago', 'Chats ' + days + ' din pehle update hui', 'चैट ' + days + ' दिन पहले अपडेट हुई'),
+        to: '/activity',
+      });
     }
   }
 
-  const days = daysUntil(dates.wedding.start);
   const outfits: OutfitOption[] = options.filter((o) => tasks.find((t) => t.id === o.task_id)?.title.startsWith('Groom outfits'));
 
   return (
     <Stack gap="lg">
-      <VisuallyHidden component="h1">Home</VisuallyHidden>
-      <CountdownHero
-        eyebrow={formatRange(dates.wedding, { full: true })}
-        days={days}
-        note={
-          !loaded
-            ? '\u00a0'
-            : open.length === 0
-            ? 'Everything is decided'
-            : `${open.length} task${open.length === 1 ? '' : 's'} to finish, ${undecided.size} waiting on a decision`
-        }
-      />
-
-      <Text size="sm" c="dimmed" >
-        New to the planner?{' '}
-        <Anchor component="button" type="button" size="sm" c="rose" onClick={tour.start}>
-          Take the two-minute tour
-        </Anchor>
-      </Text>
-
       {loadError && <LoadError message={loadError} onRetry={() => load()} />}
 
       {!loaded ? (
         <PageSkeleton cards={4} />
       ) : (
-      <Grid gap="lg">
-        <Grid.Col span={{ base: 12, md: 8 }}>
-          <Paper style={{ overflow: 'hidden' }}>
-            <Group justify="space-between" p="md" wrap="nowrap">
-              <Title order={2} size="h3">What needs you</Title>
-              <Anchor component={Link} to="/guests" size="sm">Guest readiness</Anchor>
-              <Anchor component={Link} to="/tasks" size="sm">All tasks</Anchor>
-            </Group>
-            {needs.length === 0 ? (
-              <Box px="md" pb="md">
-                <EmptyState compact icon="check" title="Nothing needs you right now" hint="Dated tasks, open decisions and payments due in two weeks show here." />
-              </Box>
-            ) : (
-              needsShown.map((n) =>
-                n.kind === 'payment' ? (
-                  <NeedRow key={n.id} to="/budget" icon="budget" title={`Pay ${n.payment.payee}`} detail={formatInr(Number(n.payment.amount))} when={dueLabel(n.days)} late={n.days < 0} />
-                ) : (
-                  <NeedRow
-                    key={n.id}
-                    to={`/tasks/${n.task.id}`}
-                    icon={topicIcon(n.task.topic_id ? topicKeyById[n.task.topic_id] : null)}
-                    title={n.task.title}
-                    detail={[
-                      n.task.owner ? OWNER_LABEL[n.task.owner as keyof typeof OWNER_LABEL] : 'Unassigned',
-                      n.openOptions > 0 ? `${n.openOptions} option${n.openOptions === 1 ? '' : 's'}, none chosen` : null,
-                      n.task.priority === 'high' ? 'high priority' : null,
-                    ].filter(Boolean).join(', ')}
-                    when={n.days === null ? undefined : dueLabel(n.days)}
-                    late={n.days !== null && n.days < 0}
-                  />
-                )
-              )
-            )}
-            {needs.length > COMPACT && (
-              <Box p="xs" style={{ borderTop: '1px solid var(--mantine-color-default-border)' }}>
-                <Button variant="subtle" fullWidth onClick={() => setShowAllNeeds((v) => !v)}>
-                  {showAllNeeds ? 'Show fewer' : `Show all ${needs.length}`}
-                </Button>
-              </Box>
-            )}
-          </Paper>
-        </Grid.Col>
-
-        <Grid.Col span={{ base: 12, md: 4 }}>
-          <Stack gap="lg">
-            <Paper p="md">
-              <Group justify="space-between" mb="sm" wrap="nowrap">
-                <Title order={2} size="h3">Money</Title>
-                <Anchor component={Link} to="/budget" size="sm">Budget</Anchor>
-              </Group>
-              <Text size="sm" c="dimmed">Paid so far</Text>
-              <Text fz={32} fw={500} lh={1.2}>{formatInr(spend.paid)}</Text>
-              <Text size="sm" c="dimmed" mt="sm">Still to pay</Text>
-              <Text fz={20} fw={500}>{formatInr(spend.toPay)}</Text>
-              <Text size="sm" c="dimmed" mt="sm">
-                {money.openCount === 0
-                  ? 'No open quotes being compared'
-                  : `${money.openCount} open quote${money.openCount === 1 ? '' : 's'} from ${formatInrCompact(money.openLow)} to ${formatInrCompact(money.openHigh)}, not added up`}
-              </Text>
-            </Paper>
+        <Grid gap="lg">
+          <Grid.Col span={{ base: 12, md: 8 }}>
             <Paper style={{ overflow: 'hidden' }}>
-              <Title order={2} size="h3" p="md">To tidy up</Title>
-              {notices.length === 0 ? (
-                <Text size="sm" c="dimmed" px="md" pb="md">All clear</Text>
+              <Group justify="space-between" p="md" gap="xs">
+                <Box>
+                  <Title order={2} size="h3">
+                    {say('Coming up', 'Ab kya karna hai?', 'अब क्या करना है?')}
+                  </Title>
+                  <Text size="sm">
+                    {say(
+                      open.length + ' open tasks · ' + undecided.size + ' decisions pending',
+                      open.length + ' kaam baaki · ' + undecided.size + ' faisle baaki',
+                      open.length + ' काम बाकी · ' + undecided.size + ' फ़ैसले बाकी',
+                    )}
+                  </Text>
+                </Box>
+                <Anchor component={Link} to="/tasks" size="md">
+                  {say('All tasks', 'Saare kaam', 'सारे काम')}
+                </Anchor>
+              </Group>
+              {needs.length === 0 ? (
+                <Box px="md" pb="md">
+                  <EmptyState
+                    compact
+                    icon="check"
+                    title={say('Nothing urgent', 'Abhi koi zaroori kaam nahi', 'अभी कोई ज़रूरी काम नहीं')}
+                    hint={say(
+                      'Upcoming tasks, decisions and payments appear here.',
+                      'Agale kaam, faisle aur payments yahaan dikhenge.',
+                      'अगले काम, फ़ैसले और भुगतान यहाँ दिखेंगे।',
+                    )}
+                  />
+                </Box>
               ) : (
-                notices.map((a) => <NeedRow key={a.key} to={a.to} icon={a.icon} title={a.text} />)
+                needsShown.map((n) =>
+                  n.kind === 'payment' ? (
+                    <NeedRow
+                      key={n.id}
+                      to="/budget"
+                      icon="budget"
+                      title={say('Pay ' + n.payment.payee, n.payment.payee + ' ko payment', n.payment.payee + ' को भुगतान')}
+                      detail={formatInr(Number(n.payment.amount))}
+                      when={whenDue(n.days)}
+                      late={n.days < 0}
+                    />
+                  ) : (
+                    <NeedRow
+                      key={n.id}
+                      to={`/tasks/${n.task.id}`}
+                      icon={topicIcon(n.task.topic_id ? topicKeyById[n.task.topic_id] : null)}
+                      title={n.task.title}
+                      detail={[
+                        n.task.owner
+                          ? OWNER_LABEL[n.task.owner as keyof typeof OWNER_LABEL]
+                          : say('Unassigned', 'Kisi ko nahi diya', 'किसी को नहीं सौंपा'),
+                        n.openOptions > 0
+                          ? say(
+                              n.openOptions + ' choices pending',
+                              n.openOptions + ' options mein se chunein',
+                              n.openOptions + ' विकल्पों में से चुनें',
+                            )
+                          : null,
+                        n.task.priority === 'high' ? say('high priority', 'zaroori', 'ज़रूरी') : null,
+                      ]
+                        .filter(Boolean)
+                        .join(', ')}
+                      when={n.days === null ? undefined : whenDue(n.days)}
+                      late={n.days !== null && n.days < 0}
+                    />
+                  ),
+                )
+              )}
+              {needs.length > COMPACT && (
+                <Box p="xs" style={{ borderTop: '1px solid var(--mantine-color-default-border)' }}>
+                  <Button variant="subtle" fullWidth mih={48} aria-expanded={showAllNeeds} onClick={() => setShowAllNeeds((v) => !v)}>
+                    {showAllNeeds
+                      ? say('Show fewer', 'Kam dikhaayein', 'कम दिखाएँ')
+                      : say('Show all', 'Sab dekhein', 'सभी देखें') + ' (' + needs.length + ')'}
+                  </Button>
+                </Box>
               )}
             </Paper>
-          </Stack>
-        </Grid.Col>
-      </Grid>
+          </Grid.Col>
+
+          <Grid.Col span={{ base: 12, md: 4 }}>
+            <Stack gap="lg">
+              <Paper p="md">
+                <Group justify="space-between" mb="sm" wrap="wrap">
+                  <Title order={2} size="h3">
+                    {say('Money', 'Paise', 'पैसे')}
+                  </Title>
+                  <Anchor component={Link} to="/budget" size="sm">
+                    {say('Budget', 'Budget', 'बजट')}
+                  </Anchor>
+                </Group>
+                <Text size="sm" c="dimmed">
+                  {say('Paid so far', 'Ab tak diye', 'अब तक दिए')}
+                </Text>
+                <Text fz={32} fw={500} lh={1.2}>
+                  {formatInr(spend.paid)}
+                </Text>
+                <Text size="sm" c="dimmed" mt="sm">
+                  {say('Still to pay', 'Dene baaki hain', 'देने बाकी हैं')}
+                </Text>
+                <Text fz={20} fw={500}>
+                  {formatInr(spend.toPay)}
+                </Text>
+                <Text size="sm" c="dimmed" mt="sm">
+                  {money.openCount === 0
+                    ? say('No open quotes being compared', 'Abhi koi quote baaki nahi', 'अभी कोई प्रस्ताव बाकी नहीं')
+                    : say(
+                        'Quotes under review, excluded from total',
+                        'Quotes abhi total mein nahi hain',
+                        'प्रस्ताव अभी कुल खर्च में शामिल नहीं हैं',
+                      ) +
+                      ' · ' +
+                      money.openCount +
+                      ' (' +
+                      formatInrCompact(money.openLow) +
+                      ' – ' +
+                      formatInrCompact(money.openHigh) +
+                      ')'}
+                </Text>
+              </Paper>
+              <Paper style={{ overflow: 'hidden' }}>
+                <Title order={2} size="h3" p="md">
+                  {say('Follow up', 'Inhe check karein', 'इन्हें जाँचें')}
+                </Title>
+                {notices.length === 0 ? (
+                  <Text size="sm" c="dimmed" px="md" pb="md">
+                    {say('All clear', 'Sab theek hai', 'सब ठीक है')}
+                  </Text>
+                ) : (
+                  notices.map((a) => <NeedRow key={a.key} to={a.to} icon={a.icon} title={a.text} />)
+                )}
+              </Paper>
+            </Stack>
+          </Grid.Col>
+        </Grid>
       )}
 
+      <Group justify="space-between">
+        <Anchor component={Link} to="/guests" size="md">
+          {say('Guest readiness', 'Mehmaanon ki taiyaari', 'मेहमानों की तैयारी')}
+        </Anchor>
+        <Anchor component="button" type="button" size="md" onClick={tour.start}>
+          {say('Take the two-minute tour', '2 minute mein app samjhein', '2 मिनट में ऐप समझें')}
+        </Anchor>
+      </Group>
       <PlanTimeline />
 
       <Stack gap="sm">
         <Group justify="space-between">
-          <Title order={2} size="h3">Functions</Title>
+          <Title order={2} size="h3">
+            {say('Functions', 'Functions', 'कार्यक्रम')}
+          </Title>
           <Anchor component={Link} to="/functions" size="sm" c="rose">
-            See all
+            {say('See all', 'Sab dekhein', 'सभी देखें')}
           </Anchor>
         </Group>
         <SimpleGrid cols={{ base: 1, sm: 2, lg: 3 }} spacing="md">
           {functions.map((f, i) => (
-            <FunctionCard key={f.id} fn={f} tint={tintFor(i)} outfits={outfits} showRsvp={!f.family_only} rsvp={totals[f.event_date]} to="/functions" />
+            <FunctionCard
+              key={f.id}
+              fn={f}
+              tint={tintFor(i)}
+              outfits={outfits}
+              showRsvp={!f.family_only}
+              rsvp={totals[f.event_date]}
+              to="/functions"
+            />
           ))}
         </SimpleGrid>
       </Stack>

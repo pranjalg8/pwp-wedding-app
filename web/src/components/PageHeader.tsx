@@ -40,7 +40,7 @@ export function PageHeader({ title, subtitle, action, icon, mb = 0 }: PageHeader
           </Text>
         )}
       </Box>
-      {action && <Box style={{ flexShrink: 0 }}>{action}</Box>}
+      {action && <Box style={{ flexShrink: 1, maxWidth: "100%" }}>{action}</Box>}
     </Group>
   );
 }

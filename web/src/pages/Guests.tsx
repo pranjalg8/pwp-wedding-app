@@ -1,5 +1,5 @@
 import { useDeferredValue, useMemo, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Alert, Box, Button, Collapse, Group, Indicator, Menu, Paper, Select, Stack, Text, TextInput } from '@mantine/core';
 import { notifications } from '@mantine/notifications';
 import { supabase } from '../lib/supabase';
@@ -37,7 +37,8 @@ import { STATUS_LABEL, countByStatus, type HouseholdStatus } from '../lib/guestS
 import { confirmDanger } from '../lib/confirm';
 import { useRealtime } from '../hooks/useRealtime';
 import { fetchAll } from '../lib/fetchAll';
-import { contactTextByGuest, guestMatches } from '../lib/guestSearch';
+import { lookupIndex, lookupMatches } from '../lib/lookup';
+import { useLanguage } from '../hooks/useLanguage';
 import { InviteTracker } from '../components/InviteTracker';
 import { useInviteSends } from '../hooks/useInviteSends';
 import { defaultOwner, trackHousehold } from '../lib/invites';
@@ -52,17 +53,30 @@ const sum = (xs: number[]) => xs.reduce((a, b) => a + b, 0);
 // (the list, with each household's answers and room) and Rooms (who sleeps where). Dropped households are one click
 // away in the More menu.
 export function Guests() {
+  const { t } = useLanguage();
+  const navigate = useNavigate();
   const { isUnlocked, requestUnlock } = useEditMode();
   const family = useProfile().profile?.role === 'family';
   const [params, setParams] = useSearchParams();
-  const tab: Tab = (['overview', 'households', 'invites', 'rooms', 'replies', 'dropped'] as const).find((t) => t === params.get('tab')) ?? 'overview';
-  const setTab = (t: Tab) => setParams(t === 'overview' ? {} : { tab: t });
+  const tab: Tab =
+    (['overview', 'households', 'invites', 'rooms', 'replies', 'dropped'] as const).find((t) => t === params.get('tab')) ?? 'overview';
+  const setTab = (next: Tab) => {
+    if (next === 'rooms') return navigate('/rooms');
+    if (next !== tab) setParams(next === 'overview' ? {} : { tab: next });
+  };
+  function applyFilter(key: string, value: string | null) {
+    const next = new URLSearchParams(params);
+    if (value && value !== 'all') next.set(key, value);
+    else next.delete(key);
+    setParams(next, { replace: true });
+  }
 
   const [guests, setGuests] = useState<Guest[]>([]);
-  const [group, setGroup] = useState('all');
-  const [priority, setPriority] = useState<string | null>(null);
-  const [query, setQuery] = useState('');
-  const [view, setView] = useState<ListView>('all');
+  const group = params.get('group') || 'all';
+  const priority = params.get('priority');
+  const query = params.get('q') || '';
+  const view: ListView =
+    (['all', 'not_invited', 'to_send', 'waiting', 'answered'] as const).find((v) => v === params.get('status')) ?? 'all';
   const [showFilters, setShowFilters] = useState(false);
   const [editing, setEditing] = useState<Guest | null | 'new'>(null);
   const [error, setError] = useState<string | null>(null);
@@ -79,7 +93,7 @@ export function Guests() {
   const inviteReplies = useInviteReplies();
   const inviteSends = useInviteSends();
   const repliesToReview = useMemo(() => latestNew(inviteReplies.replies).length, [inviteReplies.replies]);
-  const roomsView = (['plan', 'board', 'list', 'papa'] as const).find((v) => v === params.get('view')) ?? 'plan';
+  const roomsView = family ? 'papa' : ((['plan', 'board', 'list', 'papa'] as const).find((v) => v === params.get('view')) ?? 'plan');
   const days = useMemo(() => daysFromFunctions(fnRows), [fnRows]);
 
   async function loadFunctions(isActive: () => boolean = () => true) {
@@ -88,7 +102,9 @@ export function Guests() {
   }
 
   async function loadContacts(isActive: () => boolean = () => true) {
-    const { data } = await fetchAll((from, to) => supabase.from('guest_contacts').select('id, guest_id, person, kind, value, rank').order('id').range(from, to));
+    const { data } = await fetchAll((from, to) =>
+      supabase.from('guest_contacts').select('id, guest_id, person, kind, value, rank').order('id').range(from, to),
+    );
     if (isActive()) setContacts((data ?? []) as GuestContact[]);
   }
 
@@ -124,12 +140,15 @@ export function Guests() {
   const groups = useMemo(() => [...new Set(guests.map((g) => g.list_group).filter((x): x is string => !!x))], [guests]);
   // Whether an invite went out comes from the Invites tab, so both agree. Until those load, nobody is called unsent.
   const stages = useMemo(
-    () => (inviteSends.loaded ? Object.fromEntries(guests.map((g) => [g.id, trackHousehold(g, inviteSends.sends, invites, inviteReplies.replies)])) : {}),
-    [guests, invites, inviteSends.loaded, inviteSends.sends, inviteReplies.replies]
+    () =>
+      inviteSends.loaded
+        ? Object.fromEntries(guests.map((g) => [g.id, trackHousehold(g, inviteSends.sends, invites, inviteReplies.replies)]))
+        : {},
+    [guests, invites, inviteSends.loaded, inviteSends.sends, inviteReplies.replies],
   );
   const { counts, statusById } = useMemo(() => countByStatus(guests, invites, stages), [guests, invites, stages]);
   // Built once per contacts change rather than scanning every contact for every guest on every keystroke.
-  const contactText = useMemo(() => contactTextByGuest(contacts), [contacts]);
+  const contactText = useMemo(() => new Map(guests.map((g) => [g.id, lookupIndex(g, contacts)])), [guests, contacts]);
   const deferredQuery = useDeferredValue(query);
   const answeredCount = counts.coming.households + counts.maybe.households + counts.declined.households;
 
@@ -142,18 +161,22 @@ export function Guests() {
         })
         .filter((g) => group === 'all' || g.list_group === group)
         .filter((g) => !priority || (priority === 'none' ? g.priority === null : String(g.priority) === priority))
-        .filter((g) => guestMatches(g, deferredQuery.trim().toLowerCase(), contactText)),
-    [guests, group, priority, deferredQuery, view, statusById, contactText]
+        .filter((g) => lookupMatches(contactText.get(g.id)!, deferredQuery)),
+    [guests, group, priority, deferredQuery, view, statusById, contactText],
   );
 
   const [rides, setRides] = useState<Pickup[] | null>(null);
-  useRealtime(['guest_pickups'], async (active) => {
-    const { data, error } = await supabase.from('guest_pickups').select('*');
-    if (active()) setRides(error ? null : data as Pickup[]);
-  }, { immediate: true, enabled: !family });
+  useRealtime(
+    ['guest_pickups'],
+    async (active) => {
+      const { data, error } = await supabase.from('guest_pickups').select('*');
+      if (active()) setRides(error ? null : (data as Pickup[]));
+    },
+    { immediate: true, enabled: true },
+  );
   const profiles = useMemo(
-    () => readiness(guests, invites, sites, nights, stayRooms, roomStays, family ? [] : rides ?? []),
-    [guests, invites, sites, nights, stayRooms, roomStays, rides, family]
+    () => readiness(guests, invites, sites, nights, stayRooms, roomStays, rides ?? []),
+    [guests, invites, sites, nights, stayRooms, roomStays, rides],
   );
   const ready = roomsLoaded && stayLoaded && invitesLoaded && !roomsError && !stayError && !invitesError;
   const toPlace = ready ? profiles.filter((p) => p.roomGap).length : 0;
@@ -163,8 +186,7 @@ export function Guests() {
   const selectedGuests = guests.filter((g) => selected.has(g.id));
 
   function goStatus(s: HouseholdStatus) {
-    setView(s === 'not_invited' || s === 'to_send' || s === 'waiting' ? s : 'answered');
-    setTab('households');
+    setParams({ tab: 'households', status: s === 'not_invited' || s === 'to_send' || s === 'waiting' ? s : 'answered' });
   }
 
   async function undoInvites(snapshot: InviteSnapshot) {
@@ -196,7 +218,16 @@ export function Guests() {
     for (const d of days) head.push(`${d.label} yes`, `${d.label} maybe`, `${d.label} no`, `${d.label} no reply`);
     const lines = [head.map(q).join(',')];
     for (const g of guests) {
-      const cells: (string | number)[] = [g.name, g.list_group ?? '', g.location ?? '', g.persons, g.kids ?? 0, g.food ? FOOD_LABEL[g.food] : '', Number(g.rooms_inside), Number(g.rooms_outside)];
+      const cells: (string | number)[] = [
+        g.name,
+        g.list_group ?? '',
+        g.location ?? '',
+        g.persons,
+        g.kids ?? 0,
+        g.food ? FOOD_LABEL[g.food] : '',
+        Number(g.rooms_inside),
+        Number(g.rooms_outside),
+      ];
       for (const d of days) {
         const inv = invites.find((i) => i.guest_id === g.id && i.event_date === d.date);
         if (!inv) cells.push('', '', '', '');
@@ -219,48 +250,62 @@ export function Guests() {
   const activeFilters = (group !== 'all' ? 1 : 0) + (priority ? 1 : 0);
   const people = sum(guests.map((g) => g.persons));
 
-  // Papa and Puru open on Invites, so it comes first for them.
+  // Keep the tab order stable across roles.
   const tabs: { value: Tab; label: string; badge?: string; hot?: boolean }[] = [
-    { value: 'overview', label: 'Overview' },
-    { value: 'households', label: 'Households', badge: String(guests.length) },
-    { value: 'invites', label: 'Invites' },
-    { value: 'rooms', label: 'Rooms', badge: toPlace > 0 ? `${toPlace} to check` : undefined, hot: toPlace > 0 },
-    { value: 'replies', label: 'Replies', badge: repliesToReview > 0 ? `${repliesToReview} new` : undefined, hot: repliesToReview > 0 },
+    { value: 'overview', label: t('Overview', 'Saar', 'सारांश') },
+    { value: 'households', label: t('Households', 'Parivaar', 'परिवार'), badge: String(guests.length) },
+    { value: 'invites', label: t('Invites', 'Nyote', 'न्योते') },
+    {
+      value: 'rooms',
+      label: t('Rooms', 'Kamre', 'कमरे'),
+      badge: toPlace > 0 ? `${toPlace} ${t('to check', 'jaanchen', 'जाँचें')}` : undefined,
+      hot: toPlace > 0,
+    },
+    {
+      value: 'replies',
+      label: t('Replies', 'Jawaab', 'जवाब'),
+      badge: repliesToReview > 0 ? `${repliesToReview} ${t('new', 'naye', 'नए')}` : undefined,
+      hot: repliesToReview > 0,
+    },
   ];
-  if (family) tabs.sort((a, b) => Number(b.value === 'invites') - Number(a.value === 'invites'));
 
   const views: { value: ListView; label: string; n: number }[] = [
-    { value: 'all', label: 'Everyone', n: guests.length },
-    { value: 'not_invited', label: STATUS_LABEL.not_invited, n: counts.not_invited.households },
-    { value: 'to_send', label: STATUS_LABEL.to_send, n: counts.to_send.households },
-    { value: 'waiting', label: 'Waiting for a reply', n: counts.waiting.households },
-    { value: 'answered', label: 'Answered', n: answeredCount },
+    { value: 'all', label: t('Everyone', 'Sabhi', 'सभी'), n: guests.length },
+    { value: 'not_invited', label: t(STATUS_LABEL.not_invited, 'Nyota nahi', 'न्योता नहीं'), n: counts.not_invited.households },
+    { value: 'to_send', label: t(STATUS_LABEL.to_send, 'Bhejna hai', 'भेजना है'), n: counts.to_send.households },
+    { value: 'waiting', label: t(STATUS_LABEL.waiting, 'Jawaab baaki', 'जवाब बाकी'), n: counts.waiting.households },
+    { value: 'answered', label: t('Answered', 'Jawaab mila', 'जवाब मिला'), n: answeredCount },
   ];
 
   return (
     <Stack gap="lg">
       <PageHeader
-        title="Guests"
-        subtitle={`Pranjal's side, ${people} people in ${guests.length} households`}
-        action={family && tab === 'invites' ? undefined : (
-          <Group gap="xs">
-            <Menu position="bottom-end" shadow="md">
-              <Menu.Target>
-                <Button variant="default" rightSection={<Icon name="down" size={16} />}>
-                  More
-                </Button>
-              </Menu.Target>
-              <Menu.Dropdown>
-                <Menu.Item onClick={downloadCsv} disabled={guests.length === 0}>
-                  Download RSVP CSV
-                </Menu.Item>
-                <Menu.Item onClick={() => setTab('dropped')}>Dropped from earlier list ({droppedCount})</Menu.Item>
-              </Menu.Dropdown>
-            </Menu>
-            <EditButton onClick={() => setEditing('new')}>Add household</EditButton>
-          </Group>
-        )}
+        title={t('Guests', 'Mehmaan', 'मेहमान')}
+        subtitle={`${guests.length} ${t('families', 'parivaar', 'परिवार')} · ${people} ${t('people', 'log', 'लोग')}`}
       />
+      {!(family && tab === 'invites') && (
+        <Group gap="xs" wrap="wrap" style={{ minWidth: 0, maxWidth: '100%' }}>
+          <Button component={Link} to="/find" variant="light" leftSection={<Icon name="search" />}>
+            {t('Find a guest', 'Mehmaan dhoondhein', 'मेहमान खोजें')}
+          </Button>
+          <Menu position="bottom-end" shadow="md">
+            <Menu.Target>
+              <Button variant="default" rightSection={<Icon name="down" size={16} />}>
+                {t('More', 'Aur', 'और')}
+              </Button>
+            </Menu.Target>
+            <Menu.Dropdown>
+              <Menu.Item onClick={downloadCsv} disabled={guests.length === 0}>
+                {t('Download RSVP CSV', 'Jawaab download karein', 'जवाब डाउनलोड करें')}
+              </Menu.Item>
+              <Menu.Item onClick={() => setTab('dropped')}>
+                {t('Dropped from earlier list', 'Hataaye gaye naam', 'हटाए गए नाम')} ({droppedCount})
+              </Menu.Item>
+            </Menu.Dropdown>
+          </Menu>
+          <EditButton onClick={() => setEditing('new')}>{t('Add household', 'Parivaar jodein', 'परिवार जोड़ें')}</EditButton>
+        </Group>
+      )}
 
       {(invitesError || stayError || inviteReplies.loadError || inviteSends.loadError) && (
         <LoadError
@@ -283,16 +328,22 @@ export function Guests() {
         <Stack gap="md">
           <Group>
             <Button variant="subtle" onClick={() => setTab('households')}>
-              Back to guests
+              {t('Back to guests', 'Mehmaan par lautein', 'मेहमान पर लौटें')}
             </Button>
           </Group>
           <DroppedGuests onChanged={() => void load()} />
         </Stack>
       ) : (
         <>
-          <nav className="page-tabs" data-family={family || undefined} aria-label="Guest views">
+          <nav className="page-tabs" data-family={family || undefined} aria-label={t('Guest views', 'Mehmaan', 'मेहमान')}>
             {tabs.map((t) => (
-              <button key={t.value} type="button" className="page-tab" aria-current={tab === t.value ? 'page' : undefined} onClick={() => setTab(t.value)}>
+              <button
+                key={t.value}
+                type="button"
+                className="page-tab"
+                aria-current={tab === t.value ? 'page' : undefined}
+                onClick={() => setTab(t.value)}
+              >
                 {t.label}
                 {t.badge && <span data-hot={t.hot || undefined}>{t.badge}</span>}
               </button>
@@ -307,53 +358,59 @@ export function Guests() {
                   contacts={contacts}
                   sends={inviteSends.sends}
                   replies={inviteReplies.replies}
-                  family={family}
                   travelReady={!!rides}
                   edit={(g) => requestUnlock(() => setEditing(g))}
                   answer={(g) => requestUnlock(() => setRsvpFor(g))}
                 />
               )}
-            <GuestsOverview
-              counts={counts}
-              households={guests.length}
-              people={people}
-              toPlace={toPlace}
-              days={days}
-              totals={totals}
-              guests={guests}
-              invites={invites}
-              sites={sites}
-              nights={nights}
-              onStatus={goStatus}
-              onRooms={() => setTab('rooms')}
-            />
+              <GuestsOverview
+                counts={counts}
+                households={guests.length}
+                people={people}
+                toPlace={toPlace}
+                days={days}
+                totals={totals}
+                guests={guests}
+                invites={invites}
+                sites={sites}
+                nights={nights}
+                onStatus={goStatus}
+                onRooms={() => setTab('rooms')}
+              />
             </>
           )}
 
           {tab === 'households' && (
             <Stack gap="md">
-              <Group gap="xs" wrap="nowrap" align="flex-end">
+              <Group gap="xs" align="flex-end">
                 <TextInput
-                  style={{ flex: 1 }}
+                  style={{ flex: '1 1 200px', minWidth: 0 }}
                   size="md"
                   leftSection={<Icon name="search" />}
-                  placeholder="Search name, family or place"
-                  aria-label="Search households"
+                  placeholder={t('Name, phone or city', 'Naam, phone ya shehar', 'नाम, फ़ोन या शहर')}
+                  aria-label={t('Search households', 'Parivaar dhoondhein', 'परिवार खोजें')}
                   value={query}
-                  onChange={(e) => setQuery(e.currentTarget.value)}
+                  onChange={(e) => applyFilter('q', e.currentTarget.value)}
                 />
                 <Indicator label={activeFilters} disabled={activeFilters === 0} size={16} color="rose" offset={4}>
                   <Button variant="default" size="md" onClick={() => setShowFilters((v) => !v)} aria-expanded={showFilters}>
-                    Filters
+                    {t('Filters', 'Chunaav', 'फ़िल्टर')}
                   </Button>
                 </Indicator>
               </Group>
 
               <Collapse expanded={showFilters}>
                 <Group grow align="flex-end" pb="xs">
-                  <Select label="Group" clearable placeholder="Any group" data={groups} value={group === 'all' ? null : group} onChange={(v) => setGroup(v ?? 'all')} />
                   <Select
-                    label="Priority"
+                    label={t('Group', 'Group', 'समूह')}
+                    clearable
+                    placeholder={t('Any group', 'Sabhi', 'सभी')}
+                    data={groups}
+                    value={group === 'all' ? null : group}
+                    onChange={(v) => applyFilter('group', v)}
+                  />
+                  <Select
+                    label={t('Priority', 'Priority', 'प्राथमिकता')}
                     clearable
                     placeholder="Any priority"
                     data={[
@@ -362,13 +419,23 @@ export function Guests() {
                       { value: 'none', label: 'Not set' },
                     ]}
                     value={priority}
-                    onChange={setPriority}
+                    onChange={(v) => applyFilter('priority', v)}
                   />
                 </Group>
               </Collapse>
 
-              <FilterChips value={view} onChange={setView} options={views} />
+              <FilterChips value={view} onChange={(v) => applyFilter('status', v)} options={views} />
 
+              <Group justify="space-between">
+                <Text role="status">
+                  {t('Families', 'Parivaar', 'परिवार')} · {visible.length}
+                </Text>
+                {(query || activeFilters > 0 || view !== 'all') && (
+                  <Button variant="light" onClick={() => setParams({ tab: 'households' }, { replace: true })}>
+                    {t('Clear search and filters', 'Sab hataayein', 'खोज और फ़िल्टर हटाएँ')}
+                  </Button>
+                )}
+              </Group>
               <HouseholdList
                 contacts={contacts}
                 guests={visible}
@@ -393,7 +460,11 @@ export function Guests() {
                     pl="lg"
                     radius="xl"
                     shadow="lg"
-                    style={{ background: 'light-dark(var(--mantine-color-dark-8), var(--mantine-color-dark-4))', color: 'white', maxWidth: '100%' }}
+                    style={{
+                      background: 'light-dark(var(--mantine-color-dark-8), var(--mantine-color-dark-4))',
+                      color: 'white',
+                      maxWidth: '100%',
+                    }}
                     role="region"
                     aria-label="Selected households"
                   >
@@ -402,21 +473,34 @@ export function Guests() {
                         {selectedIds.length} household{selectedIds.length === 1 ? '' : 's'} selected
                       </Text>
                       <Text size="sm" c="gray.4">
-                        {sum(selectedGuests.map((g) => g.persons))} {sum(selectedGuests.map((g) => g.persons)) === 1 ? 'person' : 'people'}
+                        {sum(selectedGuests.map((g) => g.persons))}{' '}
+                        {sum(selectedGuests.map((g) => g.persons)) === 1 ? 'person' : 'people'}
                       </Text>
                       <Button size="compact-md" color="gray.0" c="dark.8" onClick={() => setBulkAnswer(true)}>
-                        Set answer
+                        {t('Set answer', 'Jawaab dein', 'जवाब दें')}
                       </Button>
-                      <Button size="compact-md" variant="default" color="gray.0" bg="transparent" c="white" onClick={() => setBulk(true)}>
-                        Invite to days
+                      <Button
+                        size="compact-md"
+                        variant="default"
+                        color="gray.0"
+                        bg="transparent"
+                        c="white"
+                        onClick={() => setBulk(true)}
+                      >
+                        {t('Invite to days', 'Din chunein', 'दिन चुनें')}
                       </Button>
                       {selectedIds.length < visible.length && (
-                        <Button size="compact-md" variant="subtle" color="gray.3" onClick={() => setSelected(new Set(visible.map((g) => g.id)))}>
+                        <Button
+                          size="compact-md"
+                          variant="subtle"
+                          color="gray.3"
+                          onClick={() => setSelected(new Set(visible.map((g) => g.id)))}
+                        >
                           Select all {visible.length}
                         </Button>
                       )}
                       <Button size="compact-md" variant="subtle" color="gray.3" onClick={() => setSelected(new Set())}>
-                        Clear
+                        {t('Clear', 'Hataayein', 'हटाएँ')}
                       </Button>
                     </Group>
                   </Paper>
@@ -466,16 +550,21 @@ export function Guests() {
                   What you see may be out of date. Check your connection and reload the page.
                 </Alert>
               )}
-              <FilterChips
-                value={roomsView}
-                onChange={(v) => setParams({ tab: 'rooms', ...(v === 'plan' ? {} : { view: v }) })}
-                options={[
-                  { value: 'plan', label: 'How many rooms' },
-                  { value: 'board', label: 'Room board' },
-                  { value: 'list', label: 'Rooming list' },
-                  { value: 'papa', label: "Papa's plan" },
-                ]}
-              />
+              <Button component={Link} to="/rooms" variant="light">
+                {t('Find a room', 'Kamra dhoondhein', 'कमरा खोजें')}
+              </Button>
+              {!family && (
+                <FilterChips
+                  value={roomsView}
+                  onChange={(v) => setParams({ tab: 'rooms', ...(v === 'plan' ? {} : { view: v }) })}
+                  options={[
+                    { value: 'plan', label: t('How many rooms', 'Kitne kamre', 'कितने कमरे') },
+                    { value: 'board', label: t('Room board', 'Kamre baantein', 'कमरे बाँटें') },
+                    { value: 'list', label: t('Rooming list', 'Kamron ki list', 'कमरों की सूची') },
+                    { value: 'papa', label: "Papa's plan" },
+                  ]}
+                />
+              )}
               {roomsView === 'plan' && (
                 <>
                   <RoomCeiling guests={guests} invites={invites} sites={sites} nights={nights} days={days} />
@@ -483,10 +572,20 @@ export function Guests() {
                 </>
               )}
               {roomsView === 'board' && (
-                <RoomBoard guests={guests} invites={invites} sites={sites} nights={nights} rooms={stayRooms} roomStays={roomStays} reload={reloadRoomBoard} />
+                <RoomBoard
+                  guests={guests}
+                  invites={invites}
+                  sites={sites}
+                  nights={nights}
+                  rooms={stayRooms}
+                  roomStays={roomStays}
+                  reload={reloadRoomBoard}
+                />
               )}
               {roomsView === 'papa' && <PapaAllocation guests={guests} sites={sites} nights={nights} />}
-              {roomsView === 'list' && <RoomingList guests={guests} invites={invites} sites={sites} nights={nights} rooms={stayRooms} roomStays={roomStays} />}
+              {roomsView === 'list' && (
+                <RoomingList guests={guests} invites={invites} sites={sites} nights={nights} rooms={stayRooms} roomStays={roomStays} />
+              )}
             </Stack>
           )}
         </>
@@ -530,7 +629,15 @@ export function Guests() {
       )}
 
       {isUnlocked && bulk && (
-        <BulkInviteModal guestIds={selectedIds} invites={invites} days={days} opened onClose={() => setBulk(false)} onSaved={reloadInvites} onDone={invitesChanged} />
+        <BulkInviteModal
+          guestIds={selectedIds}
+          invites={invites}
+          days={days}
+          opened
+          onClose={() => setBulk(false)}
+          onSaved={reloadInvites}
+          onDone={invitesChanged}
+        />
       )}
     </Stack>
   );

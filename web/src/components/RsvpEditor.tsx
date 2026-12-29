@@ -1,5 +1,19 @@
+import { useLanguage } from '../hooks/useLanguage';
 import { useState } from 'react';
-import { ActionIcon, Box, Button, Checkbox, Drawer, Group, Modal, Paper, SegmentedControl, SimpleGrid, Stack, Text } from '@mantine/core';
+import {
+  ActionIcon,
+  Box,
+  Button,
+  Checkbox,
+  Drawer,
+  Group,
+  Modal,
+  Paper,
+  SegmentedControl,
+  SimpleGrid,
+  Stack,
+  Text,
+} from '@mantine/core';
 import { supabase } from '../lib/supabase';
 import { WEDDING_DAY, type Invite, type InvitePart, type RsvpDay } from '../lib/rsvp';
 import type { InviteSnapshot } from '../lib/rsvpRestore';
@@ -7,21 +21,26 @@ import type { InviteSnapshot } from '../lib/rsvpRestore';
 export type { RsvpDay } from '../lib/rsvp';
 export type { InviteSnapshot } from '../lib/rsvpRestore';
 
-
 type GuestRef = { id: string; name: string; persons: number };
 type Mode = 'all' | 'some' | 'none' | 'noreply';
-type Row = { invited: boolean; coming: number | string; maybe: number | string; declined: number | string; mode: Mode; part: InvitePart };
+type Row = {
+  invited: boolean;
+  coming: number | string;
+  maybe: number | string;
+  declined: number | string;
+  mode: Mode;
+  part: InvitePart;
+};
 
 const n = (v: number | string) => Number(v) || 0;
 const used = (r: Row) => n(r.coming) + n(r.maybe) + n(r.declined);
 const zero = { coming: 0, maybe: 0, declined: 0 };
 
-
 type CountKey = 'coming' | 'maybe' | 'declined';
-const COUNT_FIELDS: { key: CountKey; name: string; hint: string; color: string }[] = [
-  { key: 'coming', name: 'Yes', hint: 'coming', color: 'teal' },
-  { key: 'maybe', name: 'Maybe', hint: 'not sure yet', color: 'yellow' },
-  { key: 'declined', name: 'No', hint: 'not coming', color: 'red' },
+const COUNT_FIELDS: { key: CountKey; color: string }[] = [
+  { key: 'coming', color: 'teal' },
+  { key: 'maybe', color: 'yellow' },
+  { key: 'declined', color: 'red' },
 ];
 
 // One row per answer: the label on the left, a counter with big minus and plus buttons on the right, so it is
@@ -43,8 +62,9 @@ function CountRow({
   context: string;
   onChange: (v: number) => void;
 }) {
+  const { t } = useLanguage();
   return (
-    <Group justify="space-between" wrap="nowrap" gap="sm">
+    <Group justify="space-between" gap="sm">
       <Group gap={8} wrap="nowrap">
         <Box w={10} h={10} style={{ borderRadius: '50%', flexShrink: 0, background: `var(--mantine-color-${color}-6)` }} />
         <div>
@@ -60,9 +80,9 @@ function CountRow({
         <ActionIcon
           variant="light"
           color={color}
-          size="lg"
+          size={48}
           radius="xl"
-          aria-label={`One fewer ${name.toLowerCase()} for ${context}`}
+          aria-label={`${t('One fewer', 'Ek kam', 'एक कम')} · ${name} · ${context}`}
           disabled={value <= 0}
           onClick={() => onChange(value - 1)}
         >
@@ -76,9 +96,9 @@ function CountRow({
         <ActionIcon
           variant="light"
           color={color}
-          size="lg"
+          size={48}
           radius="xl"
-          aria-label={`One more ${name.toLowerCase()} for ${context}`}
+          aria-label={`${t('One more', 'Ek zyada', 'एक ज़्यादा')} · ${name} · ${context}`}
           disabled={!canAdd}
           onClick={() => onChange(value + 1)}
         >
@@ -92,14 +112,21 @@ function CountRow({
 }
 
 function Counts({ row, max, label, onChange }: { row: Row; max: number; label: string; onChange: (patch: Partial<Row>) => void }) {
+  const { t } = useLanguage();
+  const labels = { coming: t('Yes', 'Haan', 'हाँ'), maybe: t('Maybe', 'Shayad', 'शायद'), declined: t('No', 'Nahi', 'नहीं') };
+  const hints = {
+    coming: t('Coming', 'Aa rahe hain', 'आ रहे हैं'),
+    maybe: t('Not sure yet', 'Tay nahi', 'तय नहीं'),
+    declined: t('Not coming', 'Nahi aa rahe', 'नहीं आ रहे'),
+  };
   const canAdd = used(row) < max;
   return (
     <Stack gap="xs">
       {COUNT_FIELDS.map((f) => (
         <CountRow
           key={f.key}
-          name={f.name}
-          hint={f.hint}
+          name={labels[f.key]}
+          hint={hints[f.key]}
           color={f.color}
           value={n(row[f.key])}
           canAdd={canAdd}
@@ -127,7 +154,11 @@ function PeopleDots({ row, persons }: { row: Row; persons: number }) {
           key={i}
           w={12}
           h={12}
-          style={{ borderRadius: '50%', background: `var(--mantine-color-${c}-${c === 'gray' ? 4 : 6})`, opacity: c === 'gray' ? 0.5 : 1 }}
+          style={{
+            borderRadius: '50%',
+            background: `var(--mantine-color-${c}-${c === 'gray' ? 4 : 6})`,
+            opacity: c === 'gray' ? 0.5 : 1,
+          }}
         />
       ))}
     </Group>
@@ -151,6 +182,7 @@ export function RsvpEditor({
   onClose: () => void;
   onSaved: () => void;
 }) {
+  const { t } = useLanguage();
   const [rows, setRows] = useState<Record<string, Row>>(() =>
     Object.fromEntries(
       days.map((d) => {
@@ -160,8 +192,8 @@ export function RsvpEditor({
         const x = e?.declined ?? 0;
         const mode: Mode = c + m + x === 0 ? 'noreply' : c === guest.persons ? 'all' : x === guest.persons ? 'none' : 'some';
         return [d.date, { invited: !!e, coming: c, maybe: m, declined: x, mode, part: e?.part ?? 'full' }];
-      })
-    )
+      }),
+    ),
   );
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -170,7 +202,13 @@ export function RsvpEditor({
   const choose = (date: string, mode: Mode) =>
     set(date, {
       mode,
-      ...(mode === 'all' ? { coming: guest.persons, maybe: 0, declined: 0 } : mode === 'none' ? { coming: 0, maybe: 0, declined: guest.persons } : mode === 'noreply' ? zero : {}),
+      ...(mode === 'all'
+        ? { coming: guest.persons, maybe: 0, declined: 0 }
+        : mode === 'none'
+          ? { coming: 0, maybe: 0, declined: guest.persons }
+          : mode === 'noreply'
+            ? zero
+            : {}),
     });
   // Everyone maybe is whole-household unsure, shown as "Some are" with all of them under Maybe.
   const chooseAll = (mode: Mode | 'maybe') =>
@@ -186,8 +224,8 @@ export function RsvpEditor({
             maybe: mode === 'maybe' ? guest.persons : 0,
             declined: mode === 'none' ? guest.persons : 0,
           } as Row,
-        ])
-      )
+        ]),
+      ),
     );
   const over = (r: Row) => used(r) > guest.persons;
   const anyOver = days.some((d) => rows[d.date].invited && over(rows[d.date]));
@@ -229,10 +267,10 @@ export function RsvpEditor({
   }
 
   const CHOICES: { mode: Mode; label: string; color: string }[] = [
-    { mode: 'all', label: "Everyone's coming", color: 'teal' },
-    { mode: 'some', label: 'Some are', color: 'teal' },
-    { mode: 'none', label: 'Not coming', color: 'red' },
-    { mode: 'noreply', label: 'No reply yet', color: 'gray' },
+    { mode: 'all', label: t("Everyone's coming", 'Sab aa rahe hain', 'सब आ रहे हैं'), color: 'teal' },
+    { mode: 'some', label: t('Some are', 'Kuch log', 'कुछ लोग'), color: 'teal' },
+    { mode: 'none', label: t('Not coming', 'Nahi aayenge', 'नहीं आएँगे'), color: 'red' },
+    { mode: 'noreply', label: t('No reply yet', 'Jawaab baaki', 'जवाब बाकी'), color: 'gray' },
   ];
 
   return (
@@ -244,37 +282,41 @@ export function RsvpEditor({
       title={
         <div>
           <Text size="xs" fw={600} c="dimmed">
-            Set the answer
+            {t('Set the answer', 'Jawaab darj karein', 'जवाब दर्ज करें')}
           </Text>
           <Text ff="heading" fz={26} fw={600} lh={1.2}>
             {guest.name}
           </Text>
           <Text size="sm" c="dimmed">
-            {guest.persons} {guest.persons === 1 ? 'person' : 'people'}
+            {guest.persons} {t(guest.persons === 1 ? 'person' : 'people', 'log', 'लोग')}
           </Text>
         </div>
       }
     >
       <Stack gap="md">
         <Text size="sm" c="dimmed">
-          Tick the days they are invited, then pick how they answered. Whoever comes on a day is at every function that day.
+          {t(
+            'Tick the days they are invited, then pick how they answered. Whoever comes on a day is at every function that day.',
+            'Pehle nyote ke din chunein. Phir har din ka jawaab bharein.',
+            'पहले न्योते के दिन चुनें। फिर हर दिन का जवाब भरें।',
+          )}
         </Text>
 
         <Paper withBorder p="sm">
           <Stack gap={6}>
             <Text size="sm" fw={600}>
-              Same answer for every day
+              {t('Same answer for every day', 'Har din ek hi jawaab', 'हर दिन एक ही जवाब')}
             </Text>
             <SimpleGrid cols={2} spacing={6}>
               {(
                 [
-                  { mode: 'all', label: 'All coming', color: 'teal' },
-                  { mode: 'maybe', label: 'Maybe', color: 'yellow' },
-                  { mode: 'none', label: 'Not coming', color: 'red' },
-                  { mode: 'noreply', label: 'No reply yet', color: 'gray' },
+                  { mode: 'all', label: t('All coming', 'Sab aayenge', 'सब आएँगे'), color: 'teal' },
+                  { mode: 'maybe', label: t('Maybe', 'Shayad', 'शायद'), color: 'yellow' },
+                  { mode: 'none', label: t('Not coming', 'Nahi aayenge', 'नहीं आएँगे'), color: 'red' },
+                  { mode: 'noreply', label: t('No reply yet', 'Jawaab baaki', 'जवाब बाकी'), color: 'gray' },
                 ] as const
               ).map((c) => (
-                <Button key={c.mode} variant="light" color={c.color} size="compact-md" onClick={() => chooseAll(c.mode)}>
+                <Button key={c.mode} variant="light" color={c.color} size="md" onClick={() => chooseAll(c.mode)}>
                   {c.label}
                 </Button>
               ))}
@@ -302,10 +344,11 @@ export function RsvpEditor({
                       value={r.part}
                       onChange={(v) => set(d.date, { part: v as InvitePart })}
                       data={[
-                        { value: 'full', label: 'Whole day (Haldi onwards)' },
-                        { value: 'wedding', label: 'Wedding only (Baraat onwards)' },
+                        { value: 'full', label: t('Whole day (Haldi onwards)', 'Haldi se', 'हल्दी से') },
+                        { value: 'wedding', label: t('Wedding only (Baraat onwards)', 'Baraat se', 'बारात से') },
                       ]}
-                      aria-label="Which part of 15 February"
+                      aria-label={t('Which part of 15 February', '15 Feb ko kab se', '15 फरवरी को कब से')}
+                      orientation="vertical"
                     />
                   )}
                   <SimpleGrid cols={2} spacing="xs">
@@ -316,10 +359,13 @@ export function RsvpEditor({
                           key={c.mode}
                           variant={on ? 'light' : 'default'}
                           color={c.color}
-                          h={48}
+                          mih={48}
                           fw={600}
                           aria-pressed={on}
-                          styles={{ root: { borderWidth: 2, borderColor: on ? `var(--mantine-color-${c.color}-6)` : undefined }, label: { whiteSpace: 'normal', textAlign: 'center', lineHeight: 1.2 } }}
+                          styles={{
+                            root: { borderWidth: 2, borderColor: on ? `var(--mantine-color-${c.color}-6)` : undefined },
+                            label: { whiteSpace: 'normal', textAlign: 'center', lineHeight: 1.2 },
+                          }}
                           onClick={() => choose(d.date, c.mode)}
                         >
                           {c.label}
@@ -336,8 +382,8 @@ export function RsvpEditor({
                           {over(r)
                             ? `That is more than the household of ${guest.persons}`
                             : left === 0
-                              ? 'Everyone has replied'
-                              : `${left} of ${guest.persons} not replied yet`}
+                              ? t('Everyone has replied', 'Sabka jawaab mil gaya', 'सबका जवाब मिल गया')
+                              : t(`${left} of ${guest.persons} not replied yet`, `${left} jawaab baaki`, `${left} जवाब बाकी`)}
                         </Text>
                       </Stack>
                     </Stack>
@@ -355,10 +401,10 @@ export function RsvpEditor({
         )}
         <Group justify="flex-end" gap="xs">
           <Button variant="default" onClick={onClose}>
-            Cancel
+            {t('Cancel', 'Radd karein', 'रद्द करें')}
           </Button>
           <Button onClick={save} loading={saving} disabled={anyOver}>
-            Save answers
+            {t('Save answers', 'Jawaab save karein', 'जवाब सहेजें')}
           </Button>
         </Group>
       </Stack>
@@ -366,9 +412,7 @@ export function RsvpEditor({
   );
 }
 
-
 export type BulkMode = 'add' | 'only' | 'remove';
-
 
 // Change the days a set of selected households is invited to. Add keeps what they have and adds the chosen days,
 // Only makes the chosen days their only days, Remove takes the chosen days away. Answers on days that stay are kept.
@@ -389,6 +433,7 @@ export function BulkInviteModal({
   onSaved: () => void;
   onDone: (snapshot: InviteSnapshot, summary: string) => void;
 }) {
+  const { t } = useLanguage();
   const [mode, setMode] = useState<BulkMode>('add');
   const [chosen, setChosen] = useState<string[]>([]);
   const [part, setPart] = useState<InvitePart | 'keep'>('keep');
@@ -399,25 +444,45 @@ export function BulkInviteModal({
   const ids = new Set(guestIds);
   const mine = invites.filter((i) => ids.has(i.guest_id));
   const dayLabel = (date: string) => days.find((d) => d.date === date)?.label ?? date;
-  const chosenLabels = days.filter((d) => chosen.includes(d.date)).map((d) => d.label).join(' and ');
+  const chosenLabels = days
+    .filter((d) => chosen.includes(d.date))
+    .map((d) => d.label)
+    .join(' and ');
 
   // Invites that would be deleted, and how many of those already carry an answer.
-  const doomed = mine.filter((i) => (mode === 'only' ? !chosen.includes(i.event_date) : mode === 'remove' ? chosen.includes(i.event_date) : false));
+  const doomed = mine.filter((i) =>
+    mode === 'only' ? !chosen.includes(i.event_date) : mode === 'remove' ? chosen.includes(i.event_date) : false,
+  );
   const withAnswers = doomed.filter((i) => i.coming + i.maybe + i.declined > 0);
   const householdsWithAnswers = new Set(withAnswers.map((i) => i.guest_id)).size;
   const householdsLosing = new Set(doomed.map((i) => i.guest_id)).size;
-  const newInvites = mode === 'remove' ? 0 : guestIds.reduce((count, id) => count + chosen.filter((d) => !mine.some((i) => i.guest_id === id && i.event_date === d)).length, 0);
+  const newInvites =
+    mode === 'remove'
+      ? 0
+      : guestIds.reduce(
+          (count, id) => count + chosen.filter((d) => !mine.some((i) => i.guest_id === id && i.event_date === d)).length,
+          0,
+        );
 
   async function save() {
     setSaving(true);
     setError(null);
     const snapshot: InviteSnapshot = {
       guestIds,
-      rows: mine.map((i) => ({ guest_id: i.guest_id, event_date: i.event_date, coming: i.coming, maybe: i.maybe, declined: i.declined, part: i.part ?? 'full' })),
+      rows: mine.map((i) => ({
+        guest_id: i.guest_id,
+        event_date: i.event_date,
+        coming: i.coming,
+        maybe: i.maybe,
+        declined: i.declined,
+        part: i.part ?? 'full',
+      })),
     };
     if (mode !== 'remove') {
       const rows = guestIds.flatMap((guest_id) => chosen.map((event_date) => ({ guest_id, event_date })));
-      const { error: err } = await supabase.from('guest_rsvps').upsert(rows, { onConflict: 'guest_id,event_date', ignoreDuplicates: true });
+      const { error: err } = await supabase
+        .from('guest_rsvps')
+        .upsert(rows, { onConflict: 'guest_id,event_date', ignoreDuplicates: true });
       if (err) {
         setSaving(false);
         setError(err.message);
@@ -425,7 +490,11 @@ export function BulkInviteModal({
       }
     }
     if (askPart && part !== 'keep') {
-      const { error: err } = await supabase.from('guest_rsvps').update({ part }).in('guest_id', guestIds).eq('event_date', WEDDING_DAY);
+      const { error: err } = await supabase
+        .from('guest_rsvps')
+        .update({ part })
+        .in('guest_id', guestIds)
+        .eq('event_date', WEDDING_DAY);
       if (err) {
         setSaving(false);
         setError(err.message);
@@ -447,32 +516,58 @@ export function BulkInviteModal({
     onSaved();
     onDone(
       snapshot,
-      mode === 'add' ? `${who} invited to ${chosenLabels}` : mode === 'only' ? `${who} now invited to ${chosenLabels} only` : `${chosenLabels} invite removed for ${who}`
+      mode === 'add'
+        ? `${who} invited to ${chosenLabels}`
+        : mode === 'only'
+          ? `${who} now invited to ${chosenLabels} only`
+          : `${chosenLabels} invite removed for ${who}`,
     );
     onClose();
   }
 
-  const applyLabel = mode === 'add' ? 'Invite' : mode === 'only' ? 'Set invites' : 'Remove invites';
+  const applyLabel =
+    mode === 'add'
+      ? t('Invite', 'Nyota dein', 'न्योता दें')
+      : mode === 'only'
+        ? t('Set invites', 'Nyote tay karein', 'न्योते तय करें')
+        : t('Remove invites', 'Nyote hataayein', 'न्योते हटाएँ');
 
   return (
-    <Modal opened={opened} onClose={onClose} title={`Change invites for ${guestIds.length} household${guestIds.length === 1 ? '' : 's'}`} centered>
+    <Modal
+      opened={opened}
+      onClose={onClose}
+      title={t(
+        `Change invites for ${guestIds.length} households`,
+        `${guestIds.length} parivaar ke nyote badlein`,
+        `${guestIds.length} परिवारों के न्योते बदलें`,
+      )}
+      centered
+    >
       <Stack>
-        <SegmentedControl aria-label="How to change the days"
+        <SegmentedControl
+          aria-label={t('How to change the days', 'Din badlein', 'दिन बदलें')}
+          orientation="vertical"
           fullWidth
           value={mode}
           onChange={(v) => setMode(v as BulkMode)}
           data={[
-            { value: 'add', label: 'Add days' },
-            { value: 'only', label: 'Only these days' },
-            { value: 'remove', label: 'Remove days' },
+            { value: 'add', label: t('Add days', 'Din jodein', 'दिन जोड़ें') },
+            { value: 'only', label: t('Only these days', 'Sirf ye din', 'सिर्फ़ ये दिन') },
+            { value: 'remove', label: t('Remove days', 'Din hataayein', 'दिन हटाएँ') },
           ]}
         />
         <Text size="sm" c="dimmed">
-          {mode === 'add' && 'Invites them to the days you tick, and keeps any days and answers they already have.'}
-          {mode === 'only' && 'Makes the days you tick their only days. Any other day they were invited to is removed.'}
-          {mode === 'remove' && 'Takes the days you tick away from them. Their other days stay.'}
+          {mode === 'add' &&
+            t(
+              'Add the selected days and keep existing answers.',
+              'Chune din jodein. Puraane jawaab rahenge.',
+              'चुने दिन जोड़ें। पुराने जवाब रहेंगे।',
+            )}
+          {mode === 'only' &&
+            t('Remove invitations for all other days.', 'Baaki dinon ke nyote hat jaayenge.', 'बाकी दिनों के न्योते हट जाएँगे।')}
+          {mode === 'remove' && t('Remove only the selected days.', 'Sirf chune din hataayein.', 'सिर्फ़ चुने दिन हटाएँ।')}
         </Text>
-        <Checkbox.Group aria-label="Days" value={chosen} onChange={setChosen}>
+        <Checkbox.Group aria-label={t('Days', 'Din', 'दिन')} value={chosen} onChange={setChosen}>
           <Stack gap="xs">
             {days.map((d) => (
               <Checkbox key={d.date} value={d.date} label={d.label} description={d.functions.join(', ')} />
@@ -490,21 +585,27 @@ export function BulkInviteModal({
               value={part}
               onChange={(v) => setPart(v as InvitePart | 'keep')}
               data={[
-                { value: 'keep', label: 'Keep as is' },
-                { value: 'full', label: 'Whole day' },
-                { value: 'wedding', label: 'Wedding only' },
+                { value: 'keep', label: t('Keep as is', 'Waisa hi rakhein', 'वैसा ही रखें') },
+                { value: 'full', label: t('Whole day', 'Poora din', 'पूरा दिन') },
+                { value: 'wedding', label: t('Wedding only', 'Sirf shaadi', 'सिर्फ़ शादी') },
               ]}
-              aria-label="Which part of 15 February"
+              aria-label={t('Which part of 15 February', '15 Feb ko kab se', '15 फरवरी को कब से')}
+              orientation="vertical"
             />
             <Text size="xs" c="dimmed">
-              Wedding only means from the Baraat onwards. New invites start as the whole day unless you pick here.
+              {t(
+                'Wedding only means from the Baraat onwards. New invitations default to the whole day.',
+                'Sirf shaadi yaani baraat se. Bina chunaav ke nyota poore din ka hai.',
+                'सिर्फ़ शादी यानी बारात से। बिना चुनाव के न्योता पूरे दिन का है।',
+              )}
             </Text>
           </Stack>
         )}
         {chosen.length > 0 && (
           <Text size="sm">
             {mode !== 'remove' && `${newInvites} new invite${newInvites === 1 ? '' : 's'} will be added. `}
-            {mode !== 'add' && `${doomed.length} invite${doomed.length === 1 ? '' : 's'} on ${householdsLosing} household${householdsLosing === 1 ? '' : 's'} will be removed. `}
+            {mode !== 'add' &&
+              `${doomed.length} invite${doomed.length === 1 ? '' : 's'} on ${householdsLosing} household${householdsLosing === 1 ? '' : 's'} will be removed. `}
             {mode === 'add' && 'Nothing is removed.'}
           </Text>
         )}
@@ -519,7 +620,12 @@ export function BulkInviteModal({
             {error}
           </Text>
         )}
-        <Button onClick={save} loading={saving} disabled={chosen.length === 0 || guestIds.length === 0} color={mode === 'remove' ? 'red' : undefined}>
+        <Button
+          onClick={save}
+          loading={saving}
+          disabled={chosen.length === 0 || guestIds.length === 0}
+          color={mode === 'remove' ? 'red' : undefined}
+        >
           {applyLabel}
         </Button>
       </Stack>
@@ -556,6 +662,13 @@ export function BulkAnswerModal({
   onSaved: () => void;
   onDone: (snapshot: InviteSnapshot, summary: string) => void;
 }) {
+  const { t } = useLanguage();
+  const labels = {
+    waiting: t('Invited, no reply yet', 'Nyota diya, jawaab baaki', 'न्योता दिया, जवाब बाकी'),
+    coming: t("Everyone's coming", 'Sab aayenge', 'सब आएँगे'),
+    maybe: t('Maybe', 'Shayad', 'शायद'),
+    declined: t('Not coming', 'Nahi aayenge', 'नहीं आएँगे'),
+  };
   const [answer, setAnswer] = useState<BulkAnswer>('waiting');
   const [chosen, setChosen] = useState<string[]>(() => days.map((d) => d.date));
   const [saving, setSaving] = useState(false);
@@ -578,7 +691,10 @@ export function BulkAnswerModal({
     return t.coming !== i.coming || t.maybe !== i.maybe || t.declined !== i.declined;
   });
   const householdsReplaced = new Set(replaced.map((i) => i.guest_id)).size;
-  const dayLabels = days.filter((d) => chosen.includes(d.date)).map((d) => d.label).join(' and ');
+  const dayLabels = days
+    .filter((d) => chosen.includes(d.date))
+    .map((d) => d.label)
+    .join(' and ');
   const n = guests.length;
   const who = `${n} household${n === 1 ? '' : 's'}`;
 
@@ -587,7 +703,14 @@ export function BulkAnswerModal({
     setError(null);
     const snapshot: InviteSnapshot = {
       guestIds,
-      rows: mine.map((i) => ({ guest_id: i.guest_id, event_date: i.event_date, coming: i.coming, maybe: i.maybe, declined: i.declined, part: i.part ?? 'full' })),
+      rows: mine.map((i) => ({
+        guest_id: i.guest_id,
+        event_date: i.event_date,
+        coming: i.coming,
+        maybe: i.maybe,
+        declined: i.declined,
+        part: i.part ?? 'full',
+      })),
     };
     if (answer === 'reset') {
       const { error: err } = await supabase.from('guest_rsvps').delete().in('guest_id', guestIds).in('event_date', chosen);
@@ -608,12 +731,20 @@ export function BulkAnswerModal({
     setSaving(false);
     onSaved();
     const label = BULK_ANSWERS.find((a) => a.value === answer)?.label.toLowerCase();
-    onDone(snapshot, answer === 'reset' ? `${who} reset to not invited for ${dayLabels}` : `${who} set to "${label}" for ${dayLabels}`);
+    onDone(
+      snapshot,
+      answer === 'reset' ? `${who} reset to not invited for ${dayLabels}` : `${who} set to "${label}" for ${dayLabels}`,
+    );
     onClose();
   }
 
   return (
-    <Modal opened={opened} onClose={onClose} title={`Set answer for ${who}`} centered>
+    <Modal
+      opened={opened}
+      onClose={onClose}
+      title={t(`Set answer for ${who}`, `${guests.length} parivaar ke jawaab`, `${guests.length} परिवारों के जवाब`)}
+      centered
+    >
       <Stack>
         <SimpleGrid cols={2} spacing="xs">
           {BULK_ANSWERS.map((a) => {
@@ -623,13 +754,16 @@ export function BulkAnswerModal({
                 key={a.value}
                 variant={on ? 'light' : 'default'}
                 color={a.color}
-                h={56}
+                mih={56}
                 fw={600}
                 aria-pressed={on}
-                styles={{ root: { borderWidth: 2, borderColor: on ? `var(--mantine-color-${a.color}-6)` : undefined }, label: { whiteSpace: 'normal', textAlign: 'center', lineHeight: 1.25 } }}
+                styles={{
+                  root: { borderWidth: 2, borderColor: on ? `var(--mantine-color-${a.color}-6)` : undefined },
+                  label: { whiteSpace: 'normal', textAlign: 'center', lineHeight: 1.25 },
+                }}
                 onClick={() => setAnswer(a.value)}
               >
-                {a.label}
+                {a.value === "reset" ? a.label : labels[a.value]}
               </Button>
             );
           })}
@@ -637,18 +771,28 @@ export function BulkAnswerModal({
         <Button
           variant={answer === 'reset' ? 'filled' : 'default'}
           color="red"
-          h={48}
+          mih={48}
           fw={600}
           aria-pressed={answer === 'reset'}
           onClick={() => setAnswer('reset')}
         >
-          Reset: take the invite away (not invited)
+          {t('Remove invitation and answer', 'Nyota aur jawaab hataayein', 'न्योता और जवाब हटाएँ')}
         </Button>
         <Text size="sm" c="dimmed">
-          {answer === 'reset' ? 'Back to the starting state: no invite and no answer for the days you tick.' : BULK_ANSWERS.find((a) => a.value === answer)?.hint + ' for the days you tick.'}
+          {answer === 'reset'
+            ? t(
+                'Remove invitations and answers for the selected days.',
+                'Chune dinon se nyote aur jawaab hat jaayenge.',
+                'चुने दिनों से न्योते और जवाब हट जाएँगे।',
+              )
+            : t(
+                BULK_ANSWERS.find((a) => a.value === answer)?.hint + ' for the days you tick.',
+                'Sabhi chune logon ka jawaab badlega.',
+                'सभी चुने लोगों का जवाब बदलेगा।',
+              )}
         </Text>
 
-        <Checkbox.Group aria-label="Days" value={chosen} onChange={setChosen}>
+        <Checkbox.Group aria-label={t('Days', 'Din', 'दिन')} value={chosen} onChange={setChosen}>
           <Stack gap="xs">
             {days.map((d) => (
               <Checkbox key={d.date} value={d.date} label={d.label} description={d.functions.join(', ')} />
@@ -658,8 +802,8 @@ export function BulkAnswerModal({
 
         {householdsReplaced > 0 && (
           <Text size="sm" c="red">
-            {householdsReplaced} household{householdsReplaced === 1 ? ' has' : 's have'} an answer that will be {answer === 'reset' ? 'removed' : 'replaced'}. You can undo right
-            after.
+            {householdsReplaced} household{householdsReplaced === 1 ? ' has' : 's have'} an answer that will be{' '}
+            {answer === 'reset' ? 'removed' : 'replaced'}. You can undo right after.
           </Text>
         )}
         {error && (
@@ -667,8 +811,13 @@ export function BulkAnswerModal({
             {error}
           </Text>
         )}
-        <Button onClick={save} loading={saving} disabled={chosen.length === 0 || n === 0} color={answer === 'reset' ? 'red' : undefined}>
-          {answer === 'reset' ? `Reset ${who}` : `Set ${who}`}
+        <Button
+          onClick={save}
+          loading={saving}
+          disabled={chosen.length === 0 || n === 0}
+          color={answer === 'reset' ? 'red' : undefined}
+        >
+          {answer === 'reset' ? t(`Reset ${who}`, 'Nyota hataayein', 'न्योता हटाएँ') : t(`Set ${who}`, 'Jawaab save karein', 'जवाब सहेजें')}
         </Button>
       </Stack>
     </Modal>

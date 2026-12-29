@@ -13,7 +13,11 @@ import { DeviceNicknameModal } from './components/DeviceNickname';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { BottomNav } from './components/BottomNav';
 import { FamilyNav } from './components/FamilyNav';
-import { useLargeText } from './hooks/useLargeText';
+import { LanguageProvider, ReadingMenu } from './components/Language';
+import { useLanguage } from './hooks/useLanguage';
+import { Welcome } from './components/Welcome';
+import { FamilyMenu, FamilySchedule, FamilyUnavailable } from './components/FamilyPages';
+import { RouteTools } from './components/RouteTools';
 import { TourProvider } from './components/GuidedTour';
 import { useTour } from './hooks/useTour';
 import { getDeviceNickname } from './lib/device';
@@ -29,6 +33,8 @@ function lazyPage<M, K extends keyof M>(load: () => Promise<M>, name: K): LazyEx
   return lazy(async () => ({ default: (await load())[name] as PageOf<M, K> }));
 }
 
+const Lookup = lazyPage(() => import('./pages/Lookup'), 'Lookup');
+const TransportPage = lazyPage(() => import('./pages/WeddingWeek'), 'TransportPage');
 const Login = lazyPage(() => import('./pages/Login'), 'Login');
 const Home = lazyPage(() => import('./pages/Home'), 'Home');
 const Dashboard = lazyPage(() => import('./pages/Dashboard'), 'Dashboard');
@@ -83,6 +89,9 @@ const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
     label: 'Plan',
     items: [
       { to: '/', label: 'Home', icon: 'home', end: true },
+      { to: '/find', label: 'Find a guest', icon: 'search' },
+      { to: '/transport', label: 'Transport', icon: 'car' },
+      { to: '/rooms', label: 'Rooms', icon: 'stay' },
       { to: '/tasks', label: 'Tasks', icon: 'tasks' },
       { to: '/areas', label: 'Areas', icon: 'areas' },
       { to: '/functions', label: 'Functions', icon: 'functions' },
@@ -110,28 +119,57 @@ const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
 ];
 
 // Pages that have their own tab in the phone tab bar; anything else lights up "More".
-const TAB_PATHS = ['/feed', '/tasks', '/guests', '/budget'];
+const TAB_PATHS = ['/transport', '/guests', '/budget'];
 
 // The same grouped list is used in the desktop sidebar and in the phone drawer.
 // Shown only to profiles granted the 'my_feed' feature.
-const FEED_GROUP: { label: string; items: NavItem[] } = { label: 'Mine', items: [{ to: '/feed', label: 'My feed', icon: 'feed', end: false }] };
+const FEED_GROUP: { label: string; items: NavItem[] } = {
+  label: 'Mine',
+  items: [{ to: '/feed', label: 'My feed', icon: 'feed', end: false }],
+};
 
 function NavLinks({ onNavigate, pending = 0 }: { onNavigate?: () => void; pending?: number }) {
   const hasFeed = useFeature('my_feed');
-  const groups = hasFeed ? [FEED_GROUP, ...NAV_GROUPS] : NAV_GROUPS;
+  const groups = hasFeed ? [...NAV_GROUPS, FEED_GROUP] : NAV_GROUPS;
+  const { t } = useLanguage();
+  const labels: Record<string, [string, string]> = {
+    Plan: ['Shaadi ki taiyaari', 'शादी की तैयारी'],
+    Home: ['Home', 'होम'],
+    Tasks: ['Baaki kaam', 'बाकी काम'],
+    Areas: ['Kaam ke hisse', 'काम के भाग'],
+    Functions: ['Functions', 'कार्यक्रम'],
+    Guests: ['Mehmaan', 'मेहमान'],
+    Transport: ['Gaadi', 'गाड़ी'],
+    Rooms: ['Kamre', 'कमरे'],
+    'Find a guest': ['Mehmaan dhoondhein', 'मेहमान खोजें'],
+    'Wedding week': ['Shaadi ka hafta', 'शादी का हफ़्ता'],
+    'Money and people': ['Paise aur log', 'पैसे और लोग'],
+    Budget: ['Kharcha', 'खर्चा'],
+    Vendors: ['Vendors', 'वेंडर'],
+    Knowledge: ['Shaadi ki jaankari', 'शादी की जानकारी'],
+    Honeymoon: ['Honeymoon', 'हनीमून'],
+    'Share and history': ['Share aur record', 'साझा करें और रिकॉर्ड देखें'],
+    'Gift wishlist': ['Gift list', 'उपहार सूची'],
+    Share: ['Share karein', 'साझा करें'],
+    Activity: ['Kya badla?', 'क्या बदला?'],
+    Mine: ['Mera', 'मेरा'],
+    'My feed': ['Meri feed', 'मेरी फ़ीड'],
+  };
+  const name = (en: string) => t(en, ...labels[en]);
+
   return (
     <Stack gap={24}>
       {groups.map((group) => (
         <Stack key={group.label} gap={2}>
           <Text size="sm" c="dimmed" px={10} mb={6}>
-            {group.label}
+            {name(group.label)}
           </Text>
           {group.items.map((n) => (
             <NavLink key={n.to} to={n.to} end={n.end} onClick={onNavigate} style={{ textDecoration: 'none' }}>
               {({ isActive }) => (
                 <span className="nav-row" data-active={isActive || undefined}>
                   <Icon name={n.icon} />
-                  <span className="nav-label">{n.label}</span>
+                  <span className="nav-label">{name(n.label)}</span>
                   {n.to === '/activity' && pending > 0 && <span className="nav-count">{pending}</span>}
                 </span>
               )}
@@ -145,15 +183,18 @@ function NavLinks({ onNavigate, pending = 0 }: { onNavigate?: () => void; pendin
 
 // A button, not a link to #main: the hash is the route.
 function SkipLink() {
+  const { t } = useLanguage();
   return (
     <button type="button" className="skip-link" onClick={() => document.getElementById('main')?.focus()}>
-      Skip to content
+      {t('Skip to content', 'Seedha page par jaayein', 'सीधे पेज पर जाएँ')}
     </button>
   );
 }
 
 function Shell({ children }: { children: React.ReactNode }) {
   const { profile } = useProfile();
+  const { t } = useLanguage();
+  const [askOpen, setAskOpen] = useState(false);
   const [drawerOpened, { toggle, close }] = useDisclosure(false);
   const [nameOpened, nameHandlers] = useDisclosure(false);
   const [nickname, setNickname] = useState(getDeviceNickname());
@@ -171,47 +212,56 @@ function Shell({ children }: { children: React.ReactNode }) {
     >
       <SkipLink />
       <AppShell.Header className="app-chrome">
-        <Group h="100%" px="md" justify="space-between" wrap="nowrap">
-          <Group wrap="nowrap" gap="md">
-            <Burger opened={drawerOpened} onClick={toggle} hiddenFrom="lg" size="sm" aria-label="Menu" />
-            <Box style={{ whiteSpace: 'nowrap' }}>
-              <Link to="/" style={{ textDecoration: 'none', color: 'inherit' }}>
-                <Names />
-              </Link>
+        <div className="reader-header">
+          <Burger opened={drawerOpened} onClick={toggle} hiddenFrom="lg" size="sm" aria-label={t('Menu', 'Menu', 'मेन्यू')} />
+          <Brand />
+          <div className="reader-tools">
+            <ReadingMenu />
+            <Box hiddenFrom="lg">
+              <PinGateIcon />
             </Box>
-          </Group>
-          <Box hiddenFrom="lg">
-            <PinGateIcon />
-          </Box>
-          <Group visibleFrom="lg" gap="xs" wrap="nowrap">
-            <PinGateButton />
-            <Menu position="bottom-end" width={220}>
-              <Menu.Target>
-                <Button variant="subtle" color="gray" size="sm" rightSection={<Icon name="down" size={14} />}>
-                  {profile?.display_name}
-                </Button>
-              </Menu.Target>
-              <Menu.Dropdown>
-                <Menu.Label>{nickname ? `This device: ${nickname}` : 'This device is unnamed'}</Menu.Label>
-                <Menu.Item onClick={nameHandlers.open}>{nickname ? 'Rename this device' : 'Name this device'}</Menu.Item>
-                <Menu.Item onClick={tour.start}>Take the tour</Menu.Item>
-                <Menu.Divider />
-                <Menu.Item color="red" onClick={() => supabase.auth.signOut()}>
-                  Sign out
-                </Menu.Item>
-              </Menu.Dropdown>
-            </Menu>
-          </Group>
-        </Group>
+            <Group visibleFrom="lg" gap="xs" wrap="nowrap">
+              <PinGateButton />
+              <Menu position="bottom-end" width={220}>
+                <Menu.Target>
+                  <Button variant="subtle" color="gray" size="sm" rightSection={<Icon name="down" size={14} />}>
+                    {profile?.display_name}
+                  </Button>
+                </Menu.Target>
+                <Menu.Dropdown>
+                  <Menu.Label>{nickname ? `This device: ${nickname}` : 'This device is unnamed'}</Menu.Label>
+                  <Menu.Item onClick={nameHandlers.open}>{nickname ? 'Rename this device' : 'Name this device'}</Menu.Item>
+                  <Menu.Item onClick={tour.start}>{t('Take the tour', 'Tour dekhein', 'परिचय देखें')}</Menu.Item>
+                  <Menu.Divider />
+                  <Menu.Item color="red" onClick={() => supabase.auth.signOut()}>
+                    {t('Sign out', 'Sign out karein', 'साइन आउट करें')}
+                  </Menu.Item>
+                </Menu.Dropdown>
+              </Menu>
+            </Group>
+          </div>
+        </div>
       </AppShell.Header>
 
       <AppShell.Navbar p="md" className="app-chrome" style={{ overflowY: 'auto' }}>
         <NavLinks pending={pending} />
+        <Button mt="md" variant="light" onClick={() => setAskOpen(true)}>
+          {t('Ask', 'Sawaal poochhein', 'सवाल पूछें')}
+        </Button>
       </AppShell.Navbar>
 
       <Drawer opened={drawerOpened} onClose={close} size="xs" title={profile?.display_name} hiddenFrom="lg">
         <Stack>
           <NavLinks onNavigate={close} pending={pending} />
+          <Button
+            variant="light"
+            onClick={() => {
+              close();
+              setAskOpen(true);
+            }}
+          >
+            {t('Ask', 'Sawaal poochhein', 'सवाल पूछें')}
+          </Button>
           <Divider />
           <Stack gap="xs" align="stretch">
             <Button
@@ -222,7 +272,7 @@ function Shell({ children }: { children: React.ReactNode }) {
                 tour.start();
               }}
             >
-              Take the tour
+              {t('Take the tour', 'Tour dekhein', 'परिचय देखें')}
             </Button>
             <Button variant="subtle" color="gray" onClick={nameHandlers.open}>
               {nickname ? `Device: ${nickname}` : 'Name this device'}
@@ -231,60 +281,66 @@ function Shell({ children }: { children: React.ReactNode }) {
           </Stack>
           <Divider />
           <Button variant="subtle" color="gray" onClick={() => supabase.auth.signOut()}>
-            Sign out
+            {t('Sign out', 'Sign out karein', 'साइन आउट करें')}
           </Button>
         </Stack>
       </Drawer>
 
       <DeviceNicknameModal opened={nameOpened} onClose={nameHandlers.close} onSaved={setNickname} />
 
-      <AppShell.Main id="main" tabIndex={-1} className="app-main">{children}</AppShell.Main>
+      <AppShell.Main id="main" tabIndex={-1} className="app-main">
+        <RouteTools />
+        {children}
+      </AppShell.Main>
       <BottomNav onMore={toggle} moreActive={drawerOpened || !onTab} pending={pending} showFeed={hasFeed} />
       <Suspense fallback={null}>
-        <AskKb />
+        <AskKb opened={askOpen} setOpened={setAskOpen} />
       </Suspense>
     </AppShell>
   );
 }
 
-// Papa and Puru: a family account sees Guests only (Invites first), with no budget, tasks or Ask. The database
-// refuses everything else anyway (migration 0066); this just keeps the screen simple.
+function Brand() {
+  return (
+    <Link className="reader-logo" to="/">
+      <Names />
+      <strong>PwP</strong>
+    </Link>
+  );
+}
 function FamilyApp() {
-  const { profile } = useProfile();
-  useLargeText();
+  const { t } = useLanguage();
   return (
     <EditModeProvider>
       <AppShell header={{ height: 60 }} padding={{ base: 'sm', sm: 'md' }}>
         <SkipLink />
-      <AppShell.Header className="app-chrome">
-          <Group h="100%" px="md" justify="space-between" wrap="nowrap">
-            <Box style={{ whiteSpace: 'nowrap' }}>
-              <Names />
-            </Box>
-            <Group gap="xs" wrap="nowrap">
+        <AppShell.Header className="app-chrome">
+          <div className="reader-header">
+            <Brand />
+            <div className="reader-tools">
+              <ReadingMenu />
               <PinGateIcon />
-              <Menu position="bottom-end">
-                <Menu.Target>
-                  <Button variant="subtle" color="gray" size="sm" rightSection={<Icon name="down" size={14} />}>
-                    {profile?.display_name}
-                  </Button>
-                </Menu.Target>
-                <Menu.Dropdown>
-                  <Menu.Item color="red" onClick={() => supabase.auth.signOut()}>
-                    Sign out
-                  </Menu.Item>
-                </Menu.Dropdown>
-              </Menu>
-            </Group>
-          </Group>
+              <Button component={Link} to="/menu" variant="subtle" px={6} aria-label={t('Menu', 'Menu', 'मेन्यू')}>
+                <Icon name="more" size={24} />
+              </Button>
+            </div>
+          </div>
         </AppShell.Header>
         <AppShell.Main id="main" tabIndex={-1} className="app-main">
+          <RouteTools />
           <RouteBoundary>
             <Suspense fallback={pageLoader}>
               <Routes>
+                <Route path="/" element={<Welcome family />} />
+                <Route path="/menu" element={<FamilyMenu />} />
+                <Route path="/functions" element={<FamilySchedule />} />
+                <Route path="/rooms" element={<Lookup rooms />} />
+                <Route path="/find" element={<Lookup />} />
+                <Route path="/transport" element={<TransportPage />} />
+                <Route path="/week" element={<LegacyTransport />} />
                 <Route path="/guests" element={<Guests />} />
                 <Route path="/guests/cards" element={<InviteCards />} />
-                <Route path="*" element={<Navigate to="/guests?tab=invites" replace />} />
+                <Route path="*" element={<FamilyUnavailable />} />
               </Routes>
             </Suspense>
           </RouteBoundary>
@@ -294,21 +350,28 @@ function FamilyApp() {
     </EditModeProvider>
   );
 }
-
-// Shown when someone signs in with an email that is not on the list.
+function LegacyTransport() {
+  const { search } = useLocation();
+  return <Navigate replace to={'/transport' + search} />;
+}
+function WeekRoute() {
+  const { search } = useLocation();
+  return new URLSearchParams(search).has('guest') ? <LegacyTransport /> : <WeddingWeek />;
+}
 function NotAllowed() {
+  const { t } = useLanguage();
   return (
     <Box className="brand-backdrop">
       <Paper p="xl" maw={420} w="100%" ta="center">
         <Title order={1}>
           <Names />
         </Title>
-                <Text mt="md">Your account isn't on the allowed list yet.</Text>
+        <Text mt="md">Your account isn't on the allowed list yet.</Text>
         <Text size="sm" c="dimmed" mt={4}>
           Ask Pranjal to add your profile in Supabase, then sign in again.
         </Text>
         <Button variant="subtle" color="gray" mt="lg" onClick={() => supabase.auth.signOut()}>
-          Sign out
+          {t('Sign out', 'Sign out karein', 'साइन आउट करें')}
         </Button>
       </Paper>
     </Box>
@@ -325,44 +388,57 @@ function AuthedApp() {
   return (
     <EditModeProvider>
       <TourProvider>
-      <Shell>
-        <RouteBoundary>
-          <Suspense fallback={pageLoader}>
-            <Routes>
-              <Route path="/" element={<Home />} />
-              <Route path="/feed" element={<MyFeed />} />
-              <Route path="/tasks" element={<Tasks />} />
-              <Route path="/tasks/:taskId" element={<TaskDetail />} />
-              <Route path="/areas" element={<Dashboard />} />
-              <Route path="/topics/:topicKey" element={<TopicDetail />} />
-              <Route path="/budget" element={<Budget />} />
-              <Route path="/share" element={<ShareLinks />} />
-              <Route path="/wishlist" element={<Wishlist />} />
-              <Route path="/vendors" element={<Vendors />} />
-              <Route path="/knowledge" element={<Knowledge />} />
-              <Route path="/functions" element={<Functions />} />
-              <Route path="/guests" element={<Guests />} />
-              <Route path="/guests/cards" element={<InviteCards />} />
-              <Route path="/week" element={<WeddingWeek />} />
-              <Route path="/functions/swipe" element={<Swipe scope="wedding" />} />
-              <Route path="/functions/results" element={<FunctionResults />} />
-              <Route path="/honeymoon" element={<HoneymoonLayout />}>
-                <Route index element={<HoneymoonItinerary />} />
-                <Route path="travel" element={<Travel />} />
-                <Route path="swipe" element={<Swipe />} />
-              </Route>
-              <Route path="/travel" element={<Navigate to="/honeymoon/travel" replace />} />
-              <Route path="/swipe" element={<Navigate to="/honeymoon/swipe" replace />} />
-              <Route path="/activity" element={<ActivityLayout />}>
-                <Route index element={<Activity />} />
-                <Route path="suggestions" element={<Suggestions />} />
-                <Route path="updates" element={<Updates />} />
-              </Route>
-              <Route path="*" element={<Navigate to="/" />} />
-            </Routes>
-          </Suspense>
-        </RouteBoundary>
-      </Shell>
+        <Shell>
+          <RouteBoundary>
+            <Suspense fallback={pageLoader}>
+              <Routes>
+                <Route
+                  path="/"
+                  element={
+                    <Stack gap="lg">
+                      <Welcome family={false} />
+                      <Suspense fallback={pageLoader}>
+                        <Home />
+                      </Suspense>
+                    </Stack>
+                  }
+                />
+                <Route path="/rooms" element={<Lookup rooms />} />
+                <Route path="/find" element={<Lookup />} />
+                <Route path="/transport" element={<TransportPage />} />
+                <Route path="/feed" element={<MyFeed />} />
+                <Route path="/tasks" element={<Tasks />} />
+                <Route path="/tasks/:taskId" element={<TaskDetail />} />
+                <Route path="/areas" element={<Dashboard />} />
+                <Route path="/topics/:topicKey" element={<TopicDetail />} />
+                <Route path="/budget" element={<Budget />} />
+                <Route path="/share" element={<ShareLinks />} />
+                <Route path="/wishlist" element={<Wishlist />} />
+                <Route path="/vendors" element={<Vendors />} />
+                <Route path="/knowledge" element={<Knowledge />} />
+                <Route path="/functions" element={<Functions />} />
+                <Route path="/guests" element={<Guests />} />
+                <Route path="/guests/cards" element={<InviteCards />} />
+                <Route path="/week" element={<WeekRoute />} />
+                <Route path="/functions/swipe" element={<Swipe scope="wedding" />} />
+                <Route path="/functions/results" element={<FunctionResults />} />
+                <Route path="/honeymoon" element={<HoneymoonLayout />}>
+                  <Route index element={<HoneymoonItinerary />} />
+                  <Route path="travel" element={<Travel />} />
+                  <Route path="swipe" element={<Swipe />} />
+                </Route>
+                <Route path="/travel" element={<Navigate to="/honeymoon/travel" replace />} />
+                <Route path="/swipe" element={<Navigate to="/honeymoon/swipe" replace />} />
+                <Route path="/activity" element={<ActivityLayout />}>
+                  <Route index element={<Activity />} />
+                  <Route path="suggestions" element={<Suggestions />} />
+                  <Route path="updates" element={<Updates />} />
+                </Route>
+                <Route path="*" element={<Navigate to="/" />} />
+              </Routes>
+            </Suspense>
+          </RouteBoundary>
+        </Shell>
       </TourProvider>
     </EditModeProvider>
   );
@@ -370,6 +446,9 @@ function AuthedApp() {
 
 export default function App() {
   const { session, loading } = useAuth();
+  const { profile } = useProfile();
+  const account = session?.user.id ?? 'login';
+  const family = profile?.role === 'family';
 
   return (
     <HashRouter>
@@ -380,7 +459,18 @@ export default function App() {
             <Route path="/s/:token" element={<SharedView />} />
             {/* The gift wishlist friends open from a link: public, no planner login. */}
             <Route path="/gifts" element={<GiftWishlist />} />
-            <Route path="*" element={loading ? pageLoader : session ? <AuthedApp /> : <Login />} />
+            <Route
+              path="*"
+              element={
+                loading ? (
+                  pageLoader
+                ) : (
+                  <LanguageProvider key={account + String(family)} account={account} family={family}>
+                    {session ? <AuthedApp /> : <Login />}
+                  </LanguageProvider>
+                )
+              }
+            />
           </Routes>
         </Suspense>
       </ErrorBoundary>

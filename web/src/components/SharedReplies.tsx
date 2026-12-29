@@ -1,3 +1,4 @@
+import { useLanguage } from '../hooks/useLanguage';
 // Shared replies are read and reviewed with a Cognito ID token; no AWS credentials enter the browser.
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -47,6 +48,7 @@ export function SharedReplies({
   invites: Invite[];
   onApplied: () => void;
 }) {
+  const { t } = useLanguage();
   const couple = useProfile().profile?.role === 'couple';
   const [travel, setTravel] = useState<Record<string, boolean>>({});
   const [receipts, setReceipts] = useState<Record<string, string>>({});
@@ -315,36 +317,52 @@ export function SharedReplies({
   return (
     <Paper withBorder p="md">
       <Stack gap="sm">
-        <Title order={4}>Shared invitations</Title>
-        <Text size="sm">Anyone with a link can reply. Check for duplicates and update the guest list manually.</Text>
+        <Title order={4}>{t('Shared invitations', 'Shared nyote', 'साझा न्योते')}</Title>
+        <Text size="sm">
+          {t(
+            'Anyone with a link can reply. Check for duplicates and update the guest list manually.',
+            'Ek parivaar se do jawaab aa sakte hain. List badalne se pehle naam aur ginti mila lein.',
+            'एक परिवार से दो जवाब आ सकते हैं। सूची बदलने से पहले नाम और गिनती मिला लें।',
+          )}
+        </Text>
         <UtsavLinks />
         {!signed ? (
           challenge ? (
             <>
-              <Text size="sm">Choose a new password to finish your first sign-in.</Text>
+              <Text size="sm">
+                {t(
+                  'Choose a new password to finish your first sign-in.',
+                  'Pehli baar sign in ke liye naya password chunein.',
+                  'पहली बार साइन इन करने के लिए नया पासवर्ड चुनें।',
+                )}
+              </Text>
               <PasswordInput
-                label="New password"
+                label={t('New password', 'Naya password', 'नया पासवर्ड')}
                 value={newPassword}
                 onChange={(e) => setNewPassword(e.currentTarget.value)}
                 autoComplete="new-password"
               />
-              <Button onClick={() => void completeFirstLogin()}>Set password and sign in</Button>
+              <Button onClick={() => void completeFirstLogin()}>
+                {t('Set password and sign in', 'Password set karke sign in karein', 'पासवर्ड बनाकर साइन इन करें')}
+              </Button>
             </>
           ) : (
             <>
               <TextInput
-                label="Core services username"
+                label={t('Core services username', 'Core services ka username', 'Core services का यूज़रनेम')}
                 value={username}
                 onChange={(e) => setUsername(e.currentTarget.value)}
                 autoComplete="username"
               />
               <PasswordInput
-                label="Core services password"
+                label={t('Core services password', 'Core services ka password', 'Core services का पासवर्ड')}
                 value={password}
                 onChange={(e) => setPassword(e.currentTarget.value)}
                 autoComplete="current-password"
               />
-              <Button onClick={() => void signIn()}>Sign in to review</Button>
+              <Button onClick={() => void signIn()}>
+                {t('Sign in to review', 'Jawaab dekhne ke liye sign in karein', 'जवाब देखने के लिए साइन इन करें')}
+              </Button>
             </>
           )
         ) : (
@@ -352,10 +370,12 @@ export function SharedReplies({
             <Group>
               <Text>{rows.filter((r) => r.data.status !== 'reviewed').length} awaiting review</Text>
               <Button variant="subtle" onClick={() => setHistory(!history)}>
-                {history ? 'Hide reviewed' : 'Show reviewed'}
+                {history
+                  ? t('Hide reviewed', 'Dekhe hue chhupaayein', 'देखे हुए छिपाएँ')
+                  : t('Show reviewed', 'Dekhe hue dikhaayein', 'देखे हुए दिखाएँ')}
               </Button>
               <Button variant="subtle" onClick={() => void load()}>
-                Refresh
+                {t('Refresh', 'Phir load karein', 'फिर लोड करें')}
               </Button>
               <Button
                 variant="subtle"
@@ -365,7 +385,7 @@ export function SharedReplies({
                   setSigned(false);
                 }}
               >
-                Sign out
+                {t('Sign out', 'Sign out karein', 'साइन आउट करें')}
               </Button>
             </Group>
             {
@@ -380,9 +400,13 @@ export function SharedReplies({
                   guest and room planning totals.
                 </Text>
                 <Group grow>
-                  <TextInput label="Search replies" value={search} onChange={(e) => setSearch(e.currentTarget.value)} />
+                  <TextInput
+                    label={t('Search replies', 'Jawaab dhoondhein', 'जवाब खोजें')}
+                    value={search}
+                    onChange={(e) => setSearch(e.currentTarget.value)}
+                  />
                   <Select
-                    label="Sort by"
+                    label={t('Sort by', 'Kram chunein', 'क्रम चुनें')}
                     value={sort}
                     onChange={setSort}
                     data={[
@@ -395,13 +419,13 @@ export function SharedReplies({
                 </Group>
                 <Group>
                   <Button size="xs" variant="light" onClick={exportReplies}>
-                    Export CSV
+                    {t('Export CSV', 'CSV download karein', 'CSV डाउनलोड करें')}
                   </Button>
-                  <Button component={Link} to="/guests?tab=rooms" size="xs" variant="light">
-                    Plan rooms
+                  <Button component={Link} to="/rooms" size="xs" variant="light">
+                    {t('Plan rooms', 'Kamre dekhein', 'कमरे देखें')}
                   </Button>
-                  <Button component={Link} to="/week" size="xs" variant="light">
-                    Plan transport
+                  <Button component={Link} to="/transport" size="xs" variant="light">
+                    {t('Plan transport', 'Gaadi dekhein', 'गाड़ी देखें')}
                   </Button>
                 </Group>
                 {visible.map((r) => (
@@ -422,8 +446,8 @@ export function SharedReplies({
                           <Select
                             searchable
                             clearable
-                            label="Match to a household"
-                            placeholder="Choose a household"
+                            label={t('Match to a household', 'Parivaar se milaayein', 'परिवार से मिलाएँ')}
+                            placeholder={t('Choose a household', 'Parivaar chunein', 'परिवार चुनें')}
                             disabled={!!receipts[r.id]}
                             value={receipts[r.id] ?? (r.id in matches ? matches[r.id] : (r.data.householdId ?? null))}
                             onChange={(v) => setMatches({ ...matches, [r.id]: v })}
@@ -431,11 +455,15 @@ export function SharedReplies({
                           />
                           {receipts[r.id] ? (
                             <Text size="sm" c="teal">
-                              Attendance already applied
+                              {t('Attendance already applied', 'Ginti update ho chuki hai', 'गिनती अपडेट हो चुकी है')}
                             </Text>
                           ) : couple && r.data.arrivalDate && r.data.answer !== 'no' ? (
                             <Checkbox
-                              label="Also add arrival to Transport"
+                              label={t(
+                                'Also add arrival to Transport',
+                                'Gaadi mein aane ka samay bhi jodein',
+                                'गाड़ी में आने का समय भी जोड़ें',
+                              )}
                               checked={!!travel[r.id]}
                               onChange={(e) => setTravel({ ...travel, [r.id]: e.currentTarget.checked })}
                             />
@@ -447,23 +475,33 @@ export function SharedReplies({
                                 other.data.name.trim().toLowerCase() === r.data.name.trim().toLowerCase()),
                           ) && (
                             <Text c="orange" size="sm">
-                              Possible duplicate · compare replies before applying
+                              {t(
+                                'Possible duplicate · compare replies before applying',
+                                'Jawaab do baar aaya ho sakta hai. Pehle mila lein.',
+                                'जवाब दो बार आया हो सकता है। पहले मिलाएँ।',
+                              )}
                             </Text>
                           )}
                           <TextInput
-                            label="Planning note"
+                            label={t('Planning note', 'Note likhein', 'नोट लिखें')}
                             value={notes[r.id] ?? r.data.note ?? ''}
                             onChange={(e) => setNotes({ ...notes, [r.id]: e.currentTarget.value })}
                           />
                           <Group>
                             <Button size="xs" variant="light" disabled={!!busy} onClick={() => void saveNote(r)}>
-                              Save note
+                              {t('Save note', 'Note save karein', 'नोट सहेजें')}
                             </Button>
                             <Button size="xs" disabled={!!busy || r.data.status === 'reviewed'} onClick={() => void applyShared(r)}>
-                              {r.data.status === 'reviewed' ? 'Reviewed' : receipts[r.id] ? 'Finish review' : 'Apply to household'}
+                              {r.data.status === 'reviewed'
+                                ? 'Reviewed'
+                                : receipts[r.id]
+                                  ? t('Finish review', 'Review poora karein', 'समीक्षा पूरी करें')
+                                  : t('Apply to household', 'Ginti update karein', 'गिनती अपडेट करें')}
                             </Button>
                             <Button size="xs" variant="subtle" disabled={!!busy} onClick={() => void review(r)}>
-                              {r.data.status === 'reviewed' ? 'Reopen' : 'Mark reviewed'}
+                              {r.data.status === 'reviewed'
+                                ? t('Reopen', 'Phir kholein', 'फिर खोलें')
+                                : t('Mark reviewed', 'Dekh liya', 'देख लिया')}
                             </Button>
                           </Group>
                         </>

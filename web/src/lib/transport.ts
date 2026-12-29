@@ -1,3 +1,5 @@
+import type { Translate } from '../hooks/useLanguage';
+const english: Translate = (value) => value;
 // Transport board: who arrives on which day, how they travel, who collects them, and a rough vehicle count. Pure.
 //
 // needs_lift on guests means "cannot manage stairs" (rooms with a lift). It is shown as a reminder for the driver, but
@@ -64,11 +66,22 @@ export function timeLabel(t: string | null | undefined) {
 }
 
 // "Train 12951 to Gurugram station", "Flight 6E 2134 to Jaipur airport", "Own car"
-export function howLabel(p: Pickup | null) {
+export function howLabel(p: Pickup | null, t: Translate = english) {
   if (!p) return '';
-  const head = [p.mode ? MODE_LABEL[p.mode] : null, p.ref?.trim() || null].filter(Boolean).join(' ');
+  const head = [
+    p.mode
+      ? t(
+          MODE_LABEL[p.mode],
+          p.mode === 'car' ? 'Apni gaadi' : MODE_LABEL[p.mode],
+          { train: 'ट्रेन', flight: 'विमान', car: 'अपनी गाड़ी', bus: 'बस', other: 'अन्य' }[p.mode],
+        )
+      : null,
+    p.ref?.trim() || null,
+  ]
+    .filter(Boolean)
+    .join(' ');
   const place = p.place?.trim();
-  return [head, place ? `to ${place}` : null].filter(Boolean).join(' ');
+  return [head, place ? t('to ' + place, place + ' par', place + ' पर') : null].filter(Boolean).join(' ');
 }
 
 export function arrivalsByDay(
@@ -120,20 +133,37 @@ export function arrivalsByDay(
 
 // The list a driver or the person arranging cars needs for one day: only households that asked to be collected, in
 // time order. Names and numbers of people only, no phone numbers, since it is meant to be forwarded.
-export function driverList(day: ArrivalDay, dayText: string): string {
+export function driverList(day: ArrivalDay, dayText: string, t: Translate = english): string {
   const rides = day.households.filter((h) => h.needsRide);
-  const lines = [`Pickups, ${dayText}`, `${rides.length} household${rides.length === 1 ? '' : 's'}, ${day.ridePeople} people`];
+  const lines = [
+    t('Pickups', 'Lene jaana hai', 'लेने जाना है') + ', ' + dayText,
+    rides.length +
+      ' ' +
+      t(rides.length === 1 ? 'household' : 'households', 'parivaar', 'परिवार') +
+      ', ' +
+      day.ridePeople +
+      ' ' +
+      t('people', 'log', 'लोग'),
+  ];
   for (const h of rides) {
     const p = h.pickup;
     lines.push('');
-    lines.push(`${p?.arrive_at ? timeLabel(p.arrive_at) : 'Time not known'} · ${h.name} (${h.persons})`);
-    if (p?.venue_checkin_at) lines.push(`Expected check-in: ${timeLabel(p.venue_checkin_at)}`);
-    const how = howLabel(p);
+    lines.push(
+      `${p?.arrive_at ? timeLabel(p.arrive_at) : t('Time not known', 'Samay pata nahi', 'समय पता नहीं')} · ${h.name} (${h.persons})`,
+    );
+    if (p?.venue_checkin_at)
+      lines.push(t('Expected check-in', 'Hotel pahunchne ka samay', 'होटल पहुँचने का समय') + ': ' + timeLabel(p.venue_checkin_at));
+    const how = howLabel(p, t);
     if (how) lines.push(how);
     const driver = [p?.driver?.trim(), p?.vehicle?.trim()].filter(Boolean).join(', ');
-    lines.push(`Driver: ${driver || 'not assigned yet'}`);
-    const extra = [h.stairs ? 'cannot manage stairs' : null, p?.notes?.trim() || null].filter(Boolean).join('; ');
-    if (extra) lines.push(`Note: ${extra}`);
+    lines.push(t('Driver', 'Driver', 'ड्राइवर') + ': ' + (driver || t('not assigned yet', 'abhi tay nahi', 'अभी तय नहीं')));
+    const extra = [
+      h.stairs ? t('cannot manage stairs', 'seedhiyan nahi chadh sakte', 'सीढ़ियाँ नहीं चढ़ सकते') : null,
+      p?.notes?.trim() || null,
+    ]
+      .filter(Boolean)
+      .join('; ');
+    if (extra) lines.push(t('Note', 'Dhyaan dein', 'ध्यान दें') + ': ' + extra);
   }
   return lines.join('\n');
 }
@@ -159,16 +189,35 @@ export function departuresByDay(guests: TransportGuest[], pickups: Pickup[]) {
       ),
     }));
 }
-export function departureList(day: ReturnType<typeof departuresByDay>[number], label: string) {
+export function departureList(day: ReturnType<typeof departuresByDay>[number], label: string, t: Translate = english) {
   const rows = day.rows.filter((r) => r.pickup?.dropoff);
-  return [
-    `Departures, ${label}`,
-    `${rows.length} households, ${rows.reduce((n, r) => n + r.guest.persons, 0)} people`,
-    ...rows.map(
-      ({ guest, pickup: p }) =>
-        `\n${p?.departure_at ? timeLabel(p.departure_at) : 'Time not known'} · ${guest.name} (${guest.persons})\n${p?.venue_checkout_at ? 'Checkout: ' + timeLabel(p.venue_checkout_at) + '\n' : ''}${p?.dropoff_place || 'Destination not set'}\nDriver: ${[p?.dropoff_driver, p?.dropoff_vehicle].filter(Boolean).join(', ') || 'not assigned'}`,
-    ),
-  ].join('\n');
+  const lines = [
+    t('Departures', 'Chhodne jaana hai', 'छोड़ने जाना है') + ', ' + label,
+    rows.length +
+      ' ' +
+      t('households', 'parivaar', 'परिवार') +
+      ', ' +
+      rows.reduce((n, r) => n + r.guest.persons, 0) +
+      ' ' +
+      t('people', 'log', 'लोग'),
+  ];
+  for (const { guest, pickup: p } of rows) {
+    lines.push(
+      '',
+      (p?.departure_at ? timeLabel(p.departure_at) : t('Time not known', 'Samay pata nahi', 'समय पता नहीं')) +
+        ' · ' +
+        guest.name +
+        ' (' +
+        guest.persons +
+        ')',
+    );
+    if (p?.venue_checkout_at)
+      lines.push(t('Checkout', 'Hotel chhodne ka samay', 'होटल छोड़ने का समय') + ': ' + timeLabel(p.venue_checkout_at));
+    lines.push(p?.dropoff_place || t('Destination not set', 'Jagah tay nahi', 'जगह तय नहीं'));
+    const driver = [p?.dropoff_driver, p?.dropoff_vehicle].filter(Boolean).join(', ');
+    lines.push(t('Driver', 'Driver', 'ड्राइवर') + ': ' + (driver || t('not assigned', 'abhi tay nahi', 'अभी तय नहीं')));
+  }
+  return lines.join('\n');
 }
 
 // Confirmed guests can attend more than one day. Never sum repeated days.

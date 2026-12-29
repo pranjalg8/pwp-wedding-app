@@ -1,3 +1,4 @@
+import { useLanguage } from '../hooks/useLanguage';
 import { SharedReplies } from './SharedReplies';
 import { useMemo, useState } from 'react';
 import { Alert, Badge, Button, Group, Paper, Stack, Switch, Table, Text, TextInput, Title } from '@mantine/core';
@@ -8,13 +9,25 @@ import { useProfile } from '../hooks/useProfile';
 import type { InviteSettings } from '../hooks/useInviteReplies';
 import type { Invite } from '../lib/rsvp';
 import type { RoomStay } from '../lib/rooms';
-import { inviteLink, latestNew, linksCsv, nameCode, nameStem, replyPlan, roomTally, type InviteCode, type InviteReply } from '../lib/replies';
+import {
+  inviteLink,
+  latestNew,
+  linksCsv,
+  nameCode,
+  nameStem,
+  replyPlan,
+  roomTally,
+  type InviteCode,
+  type InviteReply,
+} from '../lib/replies';
 import { confirmDanger } from '../lib/confirm';
 
 type G = { id: string; name: string; persons: number };
 
-const dayLabel = (d: string) => new Date(d + 'T00:00:00').toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' });
-const when = (t: string) => new Date(t).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
+const dayLabel = (d: string) =>
+  new Date(d + 'T00:00:00').toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' });
+const when = (t: string) =>
+  new Date(t).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
 const nowIso = () => new Date().toISOString();
 const ANSWER: Record<string, string> = { yes: 'Coming', maybe: 'Not sure', no: "Can't come" };
 
@@ -52,6 +65,7 @@ export function InviteReplies({
   onApplied: () => void;
 }) {
   const { isUnlocked } = useEditMode();
+  const { t } = useLanguage();
   const { profile } = useProfile();
   const [site, setSite] = useState(settings.site_url ?? '');
   const [busy, setBusy] = useState(false);
@@ -74,7 +88,8 @@ export function InviteReplies({
       open
         ? {
             title: 'Open replies?',
-            message: 'Anyone with a personal link can then send an answer for that household. Replies still wait here for you to apply them.',
+            message:
+              'Anyone with a personal link can then send an answer for that household. Replies still wait here for you to apply them.',
             confirmLabel: 'Open replies',
             confirmColor: 'teal',
           }
@@ -93,7 +108,10 @@ export function InviteReplies({
   async function saveSite() {
     const v = site.trim();
     if (v && !/^https:\/\/\S+$/.test(v)) return fail('Check the address', 'It should start with https://');
-    const { error } = await supabase.from('invite_settings').update({ site_url: v || null }).eq('id', true);
+    const { error } = await supabase
+      .from('invite_settings')
+      .update({ site_url: v || null })
+      .eq('id', true);
     if (error) return fail('Could not save', error.message);
     await reload();
   }
@@ -108,10 +126,17 @@ export function InviteReplies({
       return { code, guest_id: g.id };
     });
     // A household may have a revoked code: replace it rather than add a second row (guest_id is unique).
-    const { error } = await supabase.from('invite_codes').upsert(rows.map((r) => ({ ...r, revoked_at: null })), { onConflict: 'guest_id' });
+    const { error } = await supabase.from('invite_codes').upsert(
+      rows.map((r) => ({ ...r, revoked_at: null })),
+      { onConflict: 'guest_id' },
+    );
     setBusy(false);
     if (error) return fail('Could not make codes', error.message);
-    notifications.show({ color: 'teal', title: 'Codes made', message: `${rows.length} personal link${rows.length === 1 ? '' : 's'} ready.` });
+    notifications.show({
+      color: 'teal',
+      title: 'Codes made',
+      message: `${rows.length} personal link${rows.length === 1 ? '' : 's'} ready.`,
+    });
     await reload();
   }
 
@@ -135,12 +160,18 @@ export function InviteReplies({
 
   async function review(r: InviteReply, status: 'applied' | 'dismissed') {
     const stamp = { reviewed_at: nowIso(), reviewed_by: profile?.id ?? null };
-    const { error } = await supabase.from('invite_responses').update({ status, ...stamp }).eq('id', r.id);
+    const { error } = await supabase
+      .from('invite_responses')
+      .update({ status, ...stamp })
+      .eq('id', r.id);
     if (error) throw new Error(error.message);
     // Older replies from the same household waiting for review are superseded by this one.
     const older = replies.filter((x) => x.guest_id === r.guest_id && x.status === 'new' && x.id !== r.id).map((x) => x.id);
     if (older.length > 0) {
-      const { error: e2 } = await supabase.from('invite_responses').update({ status: 'dismissed', ...stamp }).in('id', older);
+      const { error: e2 } = await supabase
+        .from('invite_responses')
+        .update({ status: 'dismissed', ...stamp })
+        .in('id', older);
       if (e2) throw new Error(e2.message);
     }
   }
@@ -159,14 +190,20 @@ export function InviteReplies({
           .eq('event_date', row.event_date);
         if (error) throw new Error(error.message);
       }
-      const mine = roomStays.filter((s) => s.guest_id === r.guest_id);
+      const mine = profile?.role === 'couple' ? roomStays.filter((s) => s.guest_id === r.guest_id) : [];
       if (r.arrive_on && r.leave_on) {
         // Kept on the household, so the dates apply whenever it is placed. Stays with their own dates follow them.
         const { error } = await supabase.from('guests').update({ arrive_on: r.arrive_on, leave_on: r.leave_on }).eq('id', r.guest_id);
         if (error) throw new Error(error.message);
         const dated = mine.filter((s) => s.check_in);
         if (dated.length > 0) {
-          const { error: e2 } = await supabase.from('room_stays').update({ check_in: r.arrive_on, check_out: r.leave_on }).in('id', dated.map((s) => s.id));
+          const { error: e2 } = await supabase
+            .from('room_stays')
+            .update({ check_in: r.arrive_on, check_out: r.leave_on })
+            .in(
+              'id',
+              dated.map((s) => s.id),
+            );
           if (e2) throw new Error(e2.message);
         }
       }
@@ -181,11 +218,21 @@ export function InviteReplies({
           cancelLabel: 'Keep held',
         }))
       ) {
-        const { error } = await supabase.from('room_stays').delete().in('id', mine.map((s) => s.id));
+        const { error } = await supabase
+          .from('room_stays')
+          .delete()
+          .in(
+            'id',
+            mine.map((s) => s.id),
+          );
         if (error) throw new Error(error.message);
       }
       await review(r, 'applied');
-      notifications.show({ color: 'teal', title: 'Reply applied', message: `${g.name}: answers updated${r.arrive_on && r.leave_on ? ', stay dates saved' : ''}.` });
+      notifications.show({
+        color: 'teal',
+        title: 'Reply applied',
+        message: `${g.name}: answers updated${r.arrive_on && r.leave_on ? ', stay dates saved' : ''}.`,
+      });
       onApplied();
     } catch (e) {
       fail('Could not apply', (e as Error).message);
@@ -211,28 +258,51 @@ export function InviteReplies({
         <Stack gap="sm">
           <Group justify="space-between" wrap="wrap" gap="sm">
             <div>
-              <Text fw={600}>Replies from the invite site are {settings.open ? 'open' : 'closed'}</Text>
+              <Text fw={600}>
+                {settings.open
+                  ? t('Personal replies are open', 'Personal link par jawaab khule hain', 'व्यक्तिगत लिंक पर जवाब चालू हैं')
+                  : t('Personal replies are closed', 'Personal link par jawaab band hain', 'व्यक्तिगत लिंक पर जवाब बंद हैं')}
+              </Text>
               <Text size="sm" c="dimmed">
                 {settings.open
-                  ? 'Households can answer from their personal link. Each reply waits below until you apply it.'
-                  : 'Personal links say replies are not open yet. Nothing can be sent until you open them.'}
+                  ? t(
+                      'Review each reply before updating attendance.',
+                      'Ginti badalne se pehle har jawaab dekhein.',
+                      'गिनती बदलने से पहले हर जवाब देखें।',
+                    )
+                  : t(
+                      'Open replies to accept responses on personal links.',
+                      'Personal link se jawaab lene ke liye ise chaalu karein.',
+                      'व्यक्तिगत लिंक पर जवाब के लिए इसे चालू करें।',
+                    )}
               </Text>
             </div>
-            {isUnlocked && <Switch checked={settings.open} onChange={(e) => void setOpen(e.currentTarget.checked)} label={settings.open ? 'Open' : 'Closed'} aria-label="Replies open" />}
+            {isUnlocked && (
+              <Switch
+                checked={settings.open}
+                onChange={(e) => void setOpen(e.currentTarget.checked)}
+                label={settings.open ? 'Open' : 'Closed'}
+                aria-label="Replies open"
+              />
+            )}
           </Group>
           {isUnlocked && (
             <Group gap="xs" align="flex-end" wrap="nowrap">
               <TextInput
                 style={{ flex: 1 }}
                 size="xs"
-                label="Invite site address"
-                description="Where the invite site is published; personal links are built from it."
+                label={t('Invite site address', 'Nyote ki website', 'न्योते की वेबसाइट')}
+                description={t(
+                  'Where the invite site is published; personal links are built from it.',
+                  'Isi website se personal links bante hain.',
+                  'इसी वेबसाइट से व्यक्तिगत लिंक बनते हैं।',
+                )}
                 placeholder="https://…"
                 value={site}
                 onChange={(e) => setSite(e.currentTarget.value)}
               />
               <Button size="xs" variant="light" onClick={() => void saveSite()} disabled={site.trim() === (settings.site_url ?? '')}>
-                Save
+                {t('Save', 'Save karein', 'सहेजें')}
               </Button>
             </Group>
           )}
@@ -242,7 +312,7 @@ export function InviteReplies({
       {rooms.asked > 0 && (
         <Paper withBorder p="md" radius="md">
           <Stack gap={6}>
-            <Text fw={600}>Rooms for your friends</Text>
+            <Text fw={600}>{t('Rooms for your friends', 'Doston ke kamre', 'दोस्तों के कमरे')}</Text>
             <Text size="sm" c="dimmed">
               From {rooms.asked} {rooms.asked === 1 ? 'reply' : 'replies'} to the room question (latest per household, applied or not).{' '}
               {rooms.no} heading home after.
@@ -259,10 +329,12 @@ export function InviteReplies({
       )}
 
       <Stack gap="sm">
-        <Title order={2} size="h4">To review {toReview.length > 0 && <Badge ml={4}>{toReview.length}</Badge>}</Title>
+        <Title order={2} size="h4">
+          {t('To review', 'Jawaab dekhein', 'जवाब देखें')} {toReview.length > 0 && <Badge ml={4}>{toReview.length}</Badge>}
+        </Title>
         {toReview.length === 0 && (
           <Text size="sm" c="dimmed">
-            No replies waiting.
+            {t('No replies waiting.', 'Koi jawaab dekhna baaki nahi hai.', 'कोई जवाब देखना बाकी नहीं है।')}
           </Text>
         )}
         {toReview.map((r) => {
@@ -287,10 +359,10 @@ export function InviteReplies({
                   {isUnlocked && g && (
                     <Group gap={6} wrap="nowrap">
                       <Button size="compact-sm" onClick={() => void apply(r)} loading={busy}>
-                        Apply
+                        {t('Apply', 'Lagoo karein', 'लागू करें')}
                       </Button>
                       <Button size="compact-sm" variant="subtle" color="gray" onClick={() => void dismiss(r)}>
-                        Dismiss
+                        {t('Dismiss', 'Hataayein', 'हटाएँ')}
                       </Button>
                     </Group>
                   )}
@@ -347,8 +419,12 @@ export function InviteReplies({
                 {(plan.overSize || plan.ignored.length > 0) && (
                   <Alert color="orange" variant="light" p="xs">
                     <Text size="xs">
-                      {plan.overSize ? `They say more people than the ${g?.persons ?? 0} on the list; Apply caps it, so change the household size first if they are right. ` : ''}
-                      {plan.ignored.length > 0 ? `Not invited on ${plan.ignored.map(dayLabel).join(', ')}, so that answer is not applied.` : ''}
+                      {plan.overSize
+                        ? `They say more people than the ${g?.persons ?? 0} on the list; Apply caps it, so change the household size first if they are right. `
+                        : ''}
+                      {plan.ignored.length > 0
+                        ? `Not invited on ${plan.ignored.map(dayLabel).join(', ')}, so that answer is not applied.`
+                        : ''}
                     </Text>
                   </Alert>
                 )}
@@ -360,7 +436,9 @@ export function InviteReplies({
 
       <Stack gap="sm">
         <Group justify="space-between" wrap="wrap" gap="xs">
-          <Title order={2} size="h4">Personal links</Title>
+          <Title order={2} size="h4">
+            {t('Personal links', 'Har parivaar ka link', 'हर परिवार का लिंक')}
+          </Title>
           <Group gap="xs">
             {isUnlocked && withoutCode.length > 0 && (
               <Button size="compact-md" onClick={() => void makeCodes()} loading={busy}>
@@ -375,13 +453,15 @@ export function InviteReplies({
                   download(
                     'personal-links.csv',
                     linksCsv(
-                      invited.filter((g) => codeOf.has(g.id)).map((g) => ({ name: g.name, persons: g.persons, code: codeOf.get(g.id)! })),
-                      siteOk ? settings.site_url : null
-                    )
+                      invited
+                        .filter((g) => codeOf.has(g.id))
+                        .map((g) => ({ name: g.name, persons: g.persons, code: codeOf.get(g.id)! })),
+                      siteOk ? settings.site_url : null,
+                    ),
                   )
                 }
               >
-                Download links
+                {t('Download links', 'Links download karein', 'लिंक डाउनलोड करें')}
               </Button>
             )}
           </Group>
@@ -395,9 +475,9 @@ export function InviteReplies({
             <Table striped verticalSpacing={4}>
               <Table.Thead>
                 <Table.Tr>
-                  <Table.Th>Household</Table.Th>
-                  <Table.Th>Code</Table.Th>
-                  <Table.Th>Reply</Table.Th>
+                  <Table.Th>{t('Household', 'Parivaar', 'परिवार')}</Table.Th>
+                  <Table.Th>{t('Code', 'Code', 'कोड')}</Table.Th>
+                  <Table.Th>{t('Reply', 'Jawaab', 'जवाब')}</Table.Th>
                   <Table.Th />
                 </Table.Tr>
               </Table.Thead>
@@ -412,19 +492,21 @@ export function InviteReplies({
                         <Table.Td ff="monospace">{codeOf.get(g.id)}</Table.Td>
                         <Table.Td>
                           <Text size="xs" c="dimmed">
-                            {last ? `${last.status === 'new' ? 'To review' : last.status === 'applied' ? 'Applied' : 'Dismissed'}, ${when(last.submitted_at)}` : 'None yet'}
+                            {last
+                              ? `${last.status === 'new' ? 'To review' : last.status === 'applied' ? 'Applied' : 'Dismissed'}, ${when(last.submitted_at)}`
+                              : 'None yet'}
                           </Text>
                         </Table.Td>
                         <Table.Td>
                           <Group gap={4} justify="flex-end" wrap="nowrap">
                             {siteOk && (
                               <Button size="compact-xs" variant="subtle" onClick={() => void copy(codeOf.get(g.id)!)}>
-                                Copy link
+                                {t('Copy link', 'Link copy karein', 'लिंक कॉपी करें')}
                               </Button>
                             )}
                             {isUnlocked && (
                               <Button size="compact-xs" variant="subtle" color="red" onClick={() => void revoke(g)}>
-                                Revoke
+                                {t('Revoke', 'Link band karein', 'लिंक बंद करें')}
                               </Button>
                             )}
                           </Group>

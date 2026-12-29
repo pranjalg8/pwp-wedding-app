@@ -1,0 +1,204 @@
+/* The first screen has six direct routes, even while the dashboard data loads. */
+.wedding-welcome {
+  --welcome-accent: var(--mantine-color-rose-8);
+  --welcome-tint: var(--mantine-color-rose-0);
+  --welcome-secondary: #505058;
+  display: grid;
+  gap: 1rem;
+  min-width: 0;
+  margin-bottom: 1.25rem;
+  color: var(--mantine-color-text);
+  font-size: max(1rem, var(--mantine-font-size-md));
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+[data-mantine-color-scheme='dark'] .wedding-welcome {
+  --welcome-accent: var(--mantine-color-rose-2);
+  --welcome-tint: #40232e;
+  --welcome-secondary: #dad4cf;
+}
+.welcome-banner {
+  position: relative;
+  isolation: isolate;
+  background: var(--scene);
+  overflow: hidden;
+  border: 1px solid var(--hairline);
+  border-radius: 1rem;
+  padding: clamp(1rem, 3vw, 2rem);
+}
+.welcome-banner::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 0 60%;
+  z-index: -1;
+  background: url('/art/fort.webp') center 44% / cover no-repeat;
+  mask-image: linear-gradient(90deg, transparent, black 46%);
+}
+[data-mantine-color-scheme='dark'] .welcome-banner::before { opacity: .72; }
+.welcome-banner > div { max-width: 70%; }
+.welcome-banner h1 {
+  margin: 0;
+  font-size: clamp(2rem, 4.5vw, 3rem);
+  line-height: 1.15;
+}
+.welcome-banner p { margin: .3em 0 0; color: var(--ink); }
+.welcome-search { display: flex; gap: .5rem; flex-wrap: wrap; }
+.welcome-search label {
+  display: flex;
+  align-items: center;
+  gap: .5em;
+  flex: 1 1 10em;
+  min-width: 0;
+  border: 1px solid var(--field);
+  padding-inline: .65em;
+  border-radius: .75rem;
+  background: var(--mantine-color-body);
+  color: var(--welcome-secondary);
+}
+.welcome-search input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  color: var(--mantine-color-text);
+  font: inherit;
+  min-height: 3.1em;
+}
+.welcome-search input::placeholder { color: var(--welcome-secondary); opacity: 1; }
+.welcome-search button {
+  flex: 0 0 auto;
+  max-width: 100%;
+  padding: .6em 1em;
+  background: var(--mantine-color-rose-7);
+  color: white;
+  border: none;
+  border-radius: .75rem;
+  min-height: 3em;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.welcome-search button:hover { background: var(--mantine-color-rose-8); }
+.welcome-actions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18em), 1fr));
+  gap: .65rem;
+}
+.welcome-actions a {
+  display: grid;
+  grid-template-columns: auto minmax(0,1fr) auto;
+  gap: .75em;
+  align-items: center;
+  padding: .85em;
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: .875rem;
+  background: var(--mantine-color-body);
+  color: var(--welcome-secondary);
+  text-decoration: none;
+}
+.welcome-actions a:first-child { border-color: var(--welcome-accent); }
+.welcome-actions strong {
+  display: block;
+  color: var(--mantine-color-text);
+  font-size: 1.18em;
+  font-weight: 600;
+}
+.welcome-symbol {
+  color: var(--welcome-accent);
+  background: var(--welcome-tint);
+  display: grid;
+  place-items: center;
+  width: 2.75em;
+  height: 2.75em;
+  border-radius: 50%;
+}
+.welcome-actions a:first-child .welcome-symbol { background: var(--mantine-color-rose-7); color: white; }
+.welcome-actions a:hover { background: var(--welcome-tint); }
+.welcome-actions a:hover strong { text-decoration: underline; }
+.wedding-welcome :is(button,input,a):focus-visible,
+.wedding-nav .bottom-nav-item:focus-visible { outline: 3px solid var(--mantine-color-rose-text); outline-offset: 2px; }
+.wedding-nav .bottom-nav-item:focus-visible { outline-offset: -4px; }
+@media (max-width: 25em) {
+  .welcome-banner::before { inset-inline-start: 67%; }
+  .welcome-banner > div { max-width: 75%; }
+  .welcome-search label, .welcome-search button { flex-grow: 1; }
+  .welcome-actions a { gap: .55em; padding: .65em; }
+}
+@media (min-width: 64em) {
+  .welcome-actions { grid-template-columns: repeat(3, minmax(0,1fr)); }
+}
+
+/* Keep family navigation available above the mobile breakpoint as well. */
+.bottom-nav.wedding-nav { height: auto; display: flex; justify-content: center; }
+.bottom-nav.wedding-nav .bottom-nav-item {
+  flex: 1 1 auto;
+  min-height: 4.3em;
+  min-width: 0;
+  max-width: 13rem;
+  padding-inline: 1px;
+  font-size: max(.9375rem, var(--mantine-font-size-sm));
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+  text-align: center;
+  color: var(--mantine-color-text);
+}
+.wedding-nav .bottom-nav-item:is([aria-current='page'],[data-active]) {
+  background: var(--mantine-color-rose-light);
+  color: var(--mantine-color-rose-text);
+}
+.wedding-nav-count {
+  position: absolute;
+  left: calc(50% + .5em);
+  top: .25em;
+  padding: .08em .35em;
+  border-radius: 2em;
+  background: var(--mantine-color-rose-7);
+  color: white;
+  font-size: .85em;
+}
+@media (min-width: 75em) { .bottom-nav.couple-nav { display: none; } }
+:root:root:has(.wedding-nav.family-nav) { --bottom-nav-height: calc(6rem + env(safe-area-inset-bottom)); }
+@media (max-width: 74.99em) {
+  :root:root:has(.wedding-nav) { --bottom-nav-height: calc(6rem + env(safe-area-inset-bottom)); }
+}
+.app-main:has(+ .family-nav), :root:has(.wedding-nav) .app-main {
+  padding-bottom: calc(var(--bottom-nav-height) + 1rem);
+}
+@media (max-width: 22em) {
+  .bottom-nav.wedding-nav { flex-wrap: wrap; }
+  .bottom-nav.wedding-nav .bottom-nav-item { flex: 1 1 30%; min-height: 3.6em; }
+  :root:root:root:has(.wedding-nav) { --bottom-nav-height: calc(9rem + env(safe-area-inset-bottom)); }
+}
+
+@media (max-width: 25em) {
+  html[data-reader='extra'] .bottom-nav.wedding-nav { flex-wrap: wrap; }
+  html[data-reader='extra'] .wedding-nav .bottom-nav-item { flex: 1 1 30%; min-height: 3.6em; }
+  html[data-reader='extra']:root:root:has(.wedding-nav) { --bottom-nav-height: calc(9rem + env(safe-area-inset-bottom)); }
+}
+@media (max-width: 31em) {
+  html[data-large] .welcome-search label, html[data-large] .welcome-search button { flex-basis: 100%; }
+}
+@media (max-height: 25em) {
+  .bottom-nav.wedding-nav { position: static; }
+}
+@media print { .bottom-nav.wedding-nav { display: none; } }
+
+/* Keep longer translated actions from squeezing a household name into a narrow column. */
+@media(min-width:62em) {
+  .invite-row.invite-translated { grid-template-columns: minmax(0,1fr) minmax(0,1fr) minmax(13rem,1.2fr); }
+}
+@media(max-width:30em) {
+  .invite-translated .invite-actions > * { flex: 1 1 100%; }
+}
+html[data-reader] .chip { min-height: 48px; }
+/* Fit the available column, even with the phone's font scale doubled. */
+.wedding-welcome { grid-template-columns:minmax(0,1fr);container-type:inline-size }
+@container (max-width: 16rem) {
+  .welcome-banner::before,.welcome-actions .welcome-symbol {display:none}
+  .welcome-banner {padding:.5rem}
+  .welcome-banner > div {max-width:100%}
+  .welcome-banner h1 {font-size:1.25rem}
+  .welcome-actions a {grid-template-columns:minmax(0,1fr) auto;gap:.25rem;padding:.5rem}
+  .welcome-search button {padding-inline:.25rem;overflow-wrap:anywhere}
+  .welcome-search label {padding-inline:.25rem}
+}

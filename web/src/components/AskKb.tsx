@@ -61,8 +61,8 @@ function Thinking() {
   );
 }
 
-export function AskKb() {
-  const [opened, setOpened] = useState(false);
+export function AskKb({opened,setOpened}:{opened:boolean;setOpened:React.Dispatch<React.SetStateAction<boolean>>}) {
+
   const [messages, setMessages] = useState<Message[]>(loadSaved);
   const [question, setQuestion] = useState('');
   const [busy, setBusy] = useState(false);
@@ -135,29 +135,6 @@ export function AskKb() {
 
   return (
     <>
-      {!opened && (
-        <Tooltip label="Ask the knowledge base (Ctrl/⌘ K)" position="left" visibleFrom="sm">
-          <Button
-            onClick={() => setOpened(true)}
-            color="rose"
-            radius="xl"
-            size={isPhone ? 'lg' : 'md'}
-            px={isPhone ? 'md' : 'lg'}
-            leftSection={<Icon name="chat" size={18} />}
-            style={{
-              position: 'fixed',
-              right: 16,
-              // Sits above the phone tab bar (--bottom-nav-height is 0 on desktop).
-              bottom: 'calc(16px + max(var(--bottom-nav-height, 0px), env(safe-area-inset-bottom)))',
-              zIndex: 150,
-              boxShadow: 'var(--mantine-shadow-md)',
-            }}
-            aria-label="Ask the knowledge base"
-          >
-            Ask
-          </Button>
-        </Tooltip>
-      )}
       <Drawer
         opened={opened}
         onClose={() => setOpened(false)}
@@ -170,11 +147,11 @@ export function AskKb() {
         returnFocus
         transitionProps={{ duration: 150 }}
         styles={{ body: { height: '100%', display: 'flex', flexDirection: 'column' } }}
-        aria-label="Ask the wedding knowledge base"
+        title="Ask about the wedding"
       >
         <Group justify="space-between" wrap="nowrap" px="md" py="sm" style={{ borderBottom: '1px solid var(--mantine-color-default-border)' }}>
           <div>
-            <Text fw={600} lh={1.2}>Ask about the wedding</Text>
+
             <Text size="xs" c="dimmed">Answers use the Knowledge page and live planner numbers</Text>
           </div>
           <Group gap={4} wrap="nowrap">

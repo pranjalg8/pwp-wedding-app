@@ -1,6 +1,7 @@
+import {useLanguage} from '../hooks/useLanguage';
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { Alert, Box, Button, Group, Menu, Modal, Progress, SegmentedControl, Select, SimpleGrid, Stack, Switch, Text, Textarea, TextInput, Title } from '@mantine/core';
+import { Alert, Box, Button, Group, Menu, Modal, NativeSelect, Progress, SegmentedControl, Select, SimpleGrid, Stack, Switch, Text, Textarea, TextInput, Title } from '@mantine/core';
 import { notifications } from '@mantine/notifications';
 import { WEDDING_DAY } from '../lib/rsvp';
 import { supabase } from '../lib/supabase';
@@ -15,8 +16,7 @@ import type { GuestContact } from './HouseholdList';
 import { type InviteReply } from '../lib/replies';
 import {
   CARD_BUCKET,
-  CHANNEL_LABEL,
-  KIND_LABEL,
+
   canShareFiles,
   cardPath,
   OWNERS,
@@ -55,6 +55,13 @@ export type TrackedGuest = {
 type OwnerFilter = Owner | 'all';
 type StageFilter = 'all' | 'to_send' | 'remind' | 'waiting' | 'replied';
 
+// Reader preferences translate controls only. inviteMessage still uses the recipient's own language.
+function useInviteLabels(){
+ const {t}=useLanguage();
+ const channels:Record<SendChannel,string>={whatsapp:'WhatsApp',call:t('Phone call','Phone','फ़ोन'),in_person:t('In person','Milkar','मिलकर'),card:t('Card','Card','कार्ड'),other:t('Other','Aur','अन्य')};
+ const kinds:Record<SendKind,string>={save_the_date:t('Save the date','Tareekh bataana','तारीख बताना'),invite:t('Invite','Nyota','न्योता'),reminder:t('Reminder','Reminder','याद दिलाना')};
+ return {say:t,channels,kinds}
+}
 const SENDER_KEY = 'pwp.invites.sender';
 const ROMAN_KEY = 'pwp.invites.roman'; // Hindi wording typed in Roman letters (Hinglish)
 
@@ -78,24 +85,25 @@ const shortDay = (date: string) => new Date(date + 'T00:00:00').toLocaleDateStri
 
 // Per-day answers for one household, as big readable chips: "14 Feb · 2 yes · 1 no reply".
 function DayChips({ track }: { track: HouseholdTrack }) {
-  if (track.days.length === 0) return <Text size="sm" c="dimmed">Not invited to any day yet</Text>;
+  const {t:say,lang}=useLanguage();
+  if (track.days.length === 0) return <Text size="sm" c="dimmed">{say("Not invited to any day yet","Abhi koi din nahi chuna","अभी कोई दिन नहीं चुना")}</Text>;
   return (
     <Stack gap={4}>
       {track.days.map((d) => {
         const parts = [
-          d.coming > 0 && { t: `${d.coming} yes`, c: 'teal' },
-          d.maybe > 0 && { t: `${d.maybe} maybe`, c: 'orange' },
-          d.declined > 0 && { t: `${d.declined} no`, c: 'red' },
-          d.noReply > 0 && { t: `${d.noReply} no reply`, c: 'dimmed' },
+          d.coming > 0 && { t: d.coming+' '+say('yes','haan','हाँ'), c: 'teal' },
+          d.maybe > 0 && { t: d.maybe+' '+say('maybe','shaayad','शायद'), c: 'orange' },
+          d.declined > 0 && { t: d.declined+' '+say('no','nahi','नहीं'), c: 'red' },
+          d.noReply > 0 && { t: d.noReply+' '+say('no reply','jawaab baaki','जवाब बाकी'), c: 'dimmed' },
         ].filter(Boolean) as { t: string; c: string }[];
         return (
           <Group key={d.date} gap={8} wrap="wrap">
-            <Text size="sm" fw={600} w={56}>
-              {shortDay(d.date)}
+            <Text size="sm" fw={600} miw={56}>
+              {lang==='hi'?new Date(d.date+'T00:00:00').toLocaleDateString('hi-IN',{day:'numeric',month:'short'}):shortDay(d.date)}
             </Text>
             {track.kind === 'wedding' && d.date === WEDDING_DAY && (
               <Text size="sm" c="grape" fw={600}>
-                wedding only
+                {say("wedding only","Sirf shaadi","सिर्फ़ शादी")}
               </Text>
             )}
             {parts.map((p) => (
@@ -108,7 +116,7 @@ function DayChips({ track }: { track: HouseholdTrack }) {
       })}
       {track.pendingReply && (
         <Text size="sm" c="blue">
-          Reply from the invite site waiting for review ({shortDate(track.pendingReply.submitted_at)})
+          {say("Reply from the invite site waiting for review","Nyote ka jawaab check karein","न्योते का जवाब जाँचें")} ({shortDate(track.pendingReply.submitted_at)})
         </Text>
       )}
     </Stack>
@@ -116,28 +124,29 @@ function DayChips({ track }: { track: HouseholdTrack }) {
 }
 
 function StatusLine({ track }: { track: HouseholdTrack }) {
+  const {say,channels}=useInviteLabels();
   const s = track.lastInvite;
   if (track.needsReminder)
     return (
       <Text fw={600} c="orange">
-        Reminder due, invite sent {track.daysSinceInvite} days ago
+        {say('Reminder due, days since invitation','Yaad dilaayein. Nyota bheje itne din hue','याद दिलाएँ। न्योता भेजे इतने दिन हुए')} · {track.daysSinceInvite}
       </Text>
     );
   if (track.stage === 'replied')
     return (
       <Text fw={600} c="teal">
-        Replied{s ? `, sent ${shortDate(s.sent_at)} by ${OWNER_LABEL[s.sent_by]}` : ''}
+        {say('Replied','Jawaab aaya','जवाब आया')}{s ? ' · '+ shortDate(s.sent_at)+' · '+OWNER_LABEL[s.sent_by]:''}
       </Text>
     );
   if (s)
     return (
       <Text fw={600} c="blue">
-        Sent {shortDate(s.sent_at)} by {OWNER_LABEL[s.sent_by]}, {CHANNEL_LABEL[s.channel]}
+        {say('Sent','Bheja','भेजा')} {shortDate(s.sent_at)} · {OWNER_LABEL[s.sent_by]}, {channels[s.channel]}
       </Text>
     );
   return (
     <Text fw={600} c="dimmed">
-      Not sent yet
+      {say("Not sent yet","Abhi nahi bheja","अभी नहीं भेजा")}
     </Text>
   );
 }
@@ -169,6 +178,8 @@ export function InviteTracker({
   reloadSends: () => Promise<void> | void;
   reloadGuests: () => Promise<void> | void;
 }) {
+  const {say,channels,kinds}=useInviteLabels();
+  const {lang}=useLanguage();
   const { profile } = useProfile();
   const me = ownerForProfile(profile?.display_name);
   const [params, setParams] = useSearchParams();
@@ -181,7 +192,7 @@ export function InviteTracker({
   };
   const [stage, setStage] = useState<StageFilter>('all');
   const [query, setQuery] = useState('');
-  const [view, setView] = useState<'table' | 'list'>(() => typeof window !== 'undefined' && window.matchMedia('(max-width: 48em)').matches ? 'list' : 'table');
+  const [view, setView] = useState<'table' | 'list'>(() => (lang!=='en'||profile?.role==='family')||typeof window !== 'undefined' && window.matchMedia('(max-width: 48em)').matches ? 'list' : 'table');
   const [sender, setSenderState] = useState<Owner>(() => (readLocal(SENDER_KEY) as Owner) || me || 'pranjal');
   const setSender = (o: Owner) => {
     writeLocal(SENDER_KEY, o);
@@ -218,7 +229,8 @@ export function InviteTracker({
     const t = tracks[g.id];
     return t.needsReminder ? 'Reminder due' : t.stage === 'not_sent' ? 'To send' : t.stage === 'sent' ? 'Waiting for a reply' : t.stage === 'replied' ? 'Replied' : 'Not invited to a day yet';
   };
-  const groups = ['Reminder due', 'To send', 'Waiting for a reply', 'Replied', 'Not invited to a day yet']
+  const labels:Record<string,string>={'Reminder due':say('Reminder due','Yaad dilaayein','याद दिलाएँ'),'To send':say('To send','Bhejna baaki','भेजना बाकी'),'Waiting for a reply':say('Waiting for a reply','Jawaab ka intezaar','जवाब का इंतज़ार'),'Replied':say('Replied','Jawaab aaya','जवाब आया'),'Not invited to a day yet':say('No date selected','Tareekh nahi chuni','तारीख नहीं चुनी')};
+  const groups = Object.keys(labels)
     .map((label) => ({ label, rows: visible.filter((g) => groupOf(g) === label) }))
     .filter((grp) => grp.rows.length > 0);
   const shownOwners = owner === 'all' ? OWNERS : [owner];
@@ -235,7 +247,7 @@ export function InviteTracker({
       .select('id')
       .single();
     if (error) {
-      fail('Could not record the send', error.message);
+      fail(say("Could not record the send","Bhejne ka record save nahi hua","भेजने का रिकॉर्ड दर्ज नहीं हुआ"), error.message);
       return;
     }
     await reloadSends();
@@ -245,14 +257,14 @@ export function InviteTracker({
       color: 'teal',
       autoClose: 12000,
       withCloseButton: true,
-      title: `${KIND_LABEL[row.kind]} recorded`,
+      title: kinds[row.kind]+' · '+say('Recorded','Save ho gaya','दर्ज हुआ'),
       message: (
         <UndoMessage
-          text={`${g.name}: ${CHANNEL_LABEL[row.channel]}, by ${OWNER_LABEL[sender]}.`}
+          text={g.name+' · '+channels[row.channel]+' · '+OWNER_LABEL[sender]}
           onUndo={async () => {
             notifications.hide(`send-${id}`);
             const { error: e } = await supabase.from('invite_sends').delete().eq('id', id);
-            if (e) fail('Could not undo', e.message);
+            if (e) fail(say("Could not undo","Badlaav waapas nahi hua","बदलाव वापस नहीं हुआ"), e.message);
             await reloadSends();
           }}
         />
@@ -262,37 +274,37 @@ export function InviteTracker({
 
   async function removeSend(s: InviteSend, g: TrackedGuest) {
     const ok = await confirmDanger({
-      title: 'Remove this send?',
-      message: `${KIND_LABEL[s.kind]} to ${g.name} on ${shortDate(s.sent_at)} by ${OWNER_LABEL[s.sent_by]} will be taken off the log. This is recorded in the activity log.`,
-      confirmLabel: 'Remove',
+      title: say("Remove this send?","Bhejne ka record hataayein?","भेजने का रिकॉर्ड हटाएँ?"),
+      message: [g.name, kinds[s.kind], shortDate(s.sent_at),OWNER_LABEL[s.sent_by],say('Removal will be recorded in Activity.','Hataane ka record Activity mein rahega.','हटाने का रिकॉर्ड गतिविधि में रहेगा।')].join(' · '),
+      confirmLabel: say("Remove","Hataayein","हटाएँ"),
     });
     if (!ok) return;
     const { error } = await supabase.from('invite_sends').delete().eq('id', s.id);
-    if (error) fail('Could not remove', error.message);
+    if (error) fail(say("Could not remove","Hata nahi paaye","हटा नहीं पाए"), error.message);
     await reloadSends();
   }
 
   async function reassign(g: TrackedGuest, o: Owner) {
     const { error } = await supabase.from('guests').update({ handled_by: o }).eq('id', g.id);
-    if (error) return fail('Could not change who handles it', error.message);
-    notifications.show({ color: 'teal', message: `${g.name} is now ${OWNER_LABEL[o]}'s.` });
+    if (error) return fail(say("Could not change who handles it","Zimmedaari nahi badli","ज़िम्मेदारी नहीं बदली"), error.message);
+    notifications.show({ color: 'teal', message: g.name+' · '+say('Assigned to','Zimmedaari','ज़िम्मेदारी')+' · '+OWNER_LABEL[o] });
     await reloadGuests();
   }
 
   const ownerData = [
-    ...(me ? [{ value: me, label: 'Mine' }] : []),
+    ...(me ? [{ value: me, label:say('Mine','Mere','मेरे') }] : []),
     ...OWNERS.filter((o) => o !== me).map((o) => ({ value: o, label: OWNER_LABEL[o] })),
-    { value: 'all', label: 'Everyone' },
+    { value: 'all', label:say('Everyone','Sabhi','सभी') },
   ];
 
   return (
     <Stack gap="md">
-      <Alert color="blue" variant="light" title="Replies from reusable links">
-        These replies appear separately in <Link to="/guests?tab=replies">Replies</Link>. Match them to a household and update its answers here.
+      <Alert color="blue" variant="light" title={say("Replies from reusable links","Shared link se aaye jawaab","साझा लिंक से आए जवाब")}>
+        <Link to="/guests?tab=replies">{say('View replies','Jawaab dekhein','जवाब देखें')}</Link> · {say('Match each reply to the right family.', 'Har jawaab ko sahi parivaar se jodein.', 'हर जवाब को सही परिवार से जोड़ें।')}
       </Alert>
-      <SegmentedControl size="md" fullWidth value={owner} onChange={(v) => setOwner(v as OwnerFilter)} data={ownerData} aria-label="Whose households" />
+      <NativeSelect size="md" value={owner} onChange={e=>setOwner(e.currentTarget.value as OwnerFilter)} data={ownerData} label={say('Whose guests?', 'Kiske mehmaan?', 'किसके मेहमान?')} />
       <Group justify="flex-end">
-        <Button component={Link} to={`/guests/cards?owner=${owner}`} variant="light" size="sm">Print cards with QR</Button>
+        <Button component={Link} to={`/guests/cards?owner=${owner}`} variant="light" size="sm">{say("Print cards with QR","QR waale card print karein","QR वाले कार्ड प्रिंट करें")}</Button>
       </Group>
 
       <div className="ruled-cols">
@@ -304,11 +316,11 @@ export function InviteTracker({
               <Group justify="space-between" align="baseline" gap="xs">
                 <Title order={2} size="h3">{OWNER_LABEL[o]}</Title>
                 <Text size="sm" c="dimmed">
-                  {c.households} households, {c.people} people
+                  {c.households} {say('households','parivaar','परिवार')} · {c.people} {say('people','log','लोग')}
                 </Text>
               </Group>
               <Text mt="xs">
-                <b>{c.sent}</b> of {c.households} invites sent, <b>{c.replied}</b> replied
+                {say('Invitations sent','Nyote bheje','न्योते भेजे')} <b>{c.sent}</b> / {c.households} · {say('Replies','Jawaab','जवाब')} <b>{c.replied}</b>
               </Text>
               <Progress.Root size={12} mt={8} aria-hidden>
                 <Progress.Section value={(c.sent / total) * 100} color="teal" />
@@ -319,14 +331,14 @@ export function InviteTracker({
                   return (
                     <Text key={d.date} size="sm">
                       <Text span fw={600}>
-                        {d.label}:
+                        {lang==='hi'?new Date(d.date+'T00:00:00').toLocaleDateString('hi-IN',{day:'numeric',month:'short'}):d.label} ·
                       </Text>{' '}
-                      {b.coming} yes{b.maybe ? `, ${b.maybe} maybe` : ''} of {b.invited} invited
+                      {b.coming} {say('yes','haan','हाँ')}{b.maybe ? ', '+b.maybe+' '+say('maybe','shaayad','शायद') : ''} · {b.invited} {say('invited','bulaaye','बुलाए')}
                     </Text>
                   );
                 })}
                 <Text size="sm" c="dimmed">
-                  Cards: {c.cards.both} both days, {c.cards.day2} 15 Feb whole day, {c.cards.wedding} wedding only
+                  {say('Cards','Card','कार्ड')} · {c.cards.both} {say('both days','dono din','दोनों दिन')}, {c.cards.day2} {say('15 Feb whole day','15 Feb poora din','15 फ़रवरी पूरा दिन')}, {c.cards.wedding} {say('wedding only','sirf shaadi','सिर्फ़ शादी')}
                 </Text>
               </Stack>
             </div>
@@ -339,20 +351,20 @@ export function InviteTracker({
         onChange={setStage}
         options={(
           [
-            ['all', 'All'],
-            ['to_send', 'To send'],
-            ['remind', 'Reminder due'],
-            ['waiting', 'Waiting'],
-            ['replied', 'Replied'],
+            ['all',say('All','Sabhi','सभी')],
+            ['to_send',say('To send','Bhejna baaki','भेजना बाकी')],
+            ['remind',say('Reminder due','Yaad dilaayein','याद दिलाएँ')],
+            ['waiting',say('Waiting','Jawaab baaki','जवाब बाकी')],
+            ['replied',say('Replied','Jawaab aaya','जवाब आया')],
           ] as [StageFilter, string][]
         ).map(([value, label]) => ({ value, label, n: stageCount(value) }))}
       />
 
       <Group gap="sm" align="flex-end" wrap="wrap">
-        <TextInput style={{ flex: 1, minWidth: 200 }} size="md" leftSection={<Icon name="search" />} placeholder="Search a name" aria-label="Search households" value={query} onChange={(e) => setQuery(e.currentTarget.value)} />
+        <TextInput style={{ flex: 1, minWidth: 200 }} size="md" leftSection={<Icon name="search" />} placeholder={say("Search a name","Naam dhoondhein","नाम खोजें")} aria-label={say("Search households","Parivaar dhoondhein","परिवार खोजें")} value={query} onChange={(e) => setQuery(e.currentTarget.value)} />
         <Select
           size="md"
-          label="Sending as"
+          label={say("Sending as","Kaun bhej raha hai?","कौन भेज रहा है?")}
           w={140}
           allowDeselect={false}
           data={OWNERS.map((o) => ({ value: o, label: OWNER_LABEL[o] }))}
@@ -362,19 +374,19 @@ export function InviteTracker({
       </Group>
 
       <Group justify="space-between" align="center">
-        <Text size="sm" c="dimmed">{visible.length} household{visible.length === 1 ? '' : 's'} shown</Text>
-        <SegmentedControl aria-label="Invitation view" value={view} onChange={(v) => setView(v as 'table' | 'list')} data={[{ value: 'table', label: 'Table' }, { value: 'list', label: 'List' }]} />
+        <Text size="sm" c="dimmed">{say('Households shown','Parivaar','परिवार')} · {visible.length}</Text>
+        <SegmentedControl aria-label={say("Invitation view","Nyote kaise dikhein?","न्योते कैसे दिखें?")} value={view} onChange={(v) => setView(v as 'table' | 'list')} data={[{ value: 'table', label:say('Table','Table','तालिका') }, { value: 'list', label:say('List','List','सूची') }]} />
       </Group>
       {view === 'table' ? (
         <InvitationTable guests={visible} tracks={tracks} unlocked={isUnlocked} onSend={setSending} onMark={setMarking} onAnswer={onAnswer} onRefresh={reloadGuests} />
       ) : visible.length === 0 ? (
-        <EmptyState icon="mailbox" title="Nothing here" hint={stage === 'all' ? 'No households for this person yet.' : 'Try another filter.'} />
+        <EmptyState icon="mailbox" title={say("Nothing here","Kuch nahi mila","कुछ नहीं मिला")} hint={stage === 'all' ? say("No households for this person yet.","Abhi inki list mein koi parivaar nahi hai.","अभी इनकी सूची में कोई परिवार नहीं है।") : say("Try another filter.","Doosra filter chunein.","दूसरा फ़िल्टर चुनें।")} />
       ) : (
         <Stack gap="sm">
           {groups.map((grp) => (
-            <section key={grp.label} style={{ marginTop: 20 }}>
+            <section key={labels[grp.label]} style={{ marginTop: 20 }}>
               <Title order={2} size="h3" mb={8}>
-                {grp.label}{' '}
+                {labels[grp.label]}{' '}
                 <Text span size="md" c="dimmed" ff="text">
                   {grp.rows.length}
                 </Text>
@@ -384,26 +396,26 @@ export function InviteTracker({
             const t = tracks[g.id];
             const hasPhone = (phonesOf.get(g.id) ?? []).length > 0;
             return (
-              <div key={g.id} className="invite-row">
-                <Group justify="space-between" align="flex-start" wrap="nowrap" gap="sm">
+              <div key={g.id} className="invite-row invite-translated">
+                <Group justify="space-between" align="flex-start" wrap="wrap" gap="sm">
                   <div style={{ minWidth: 0 }}>
                     <Text fz={20} fw={600} lh={1.3}>
                       {g.name}
                     </Text>
                     <Text size="sm" c="dimmed">
-                      {g.persons} {g.persons === 1 ? 'person' : 'people'}
+                      {g.persons} {say(g.persons===1?'person':'people','log','लोग')}
                       {g.list_group ? `, ${g.list_group}` : ''}
                     </Text>
                   </div>
                   {isUnlocked ? (
                     <Menu position="bottom-end">
                       <Menu.Target>
-                        <Button size="compact-md" variant="subtle" color="gray" style={{ flexShrink: 0 }} rightSection={<Icon name="down" size={14} />}>
+                        <Button size="md" variant="subtle" color="gray" style={{ flexShrink: 0 }} rightSection={<Icon name="down" size={14} />}>
                           {OWNER_LABEL[g.handled_by]}
                         </Button>
                       </Menu.Target>
                       <Menu.Dropdown>
-                        <Menu.Label>Who handles this household</Menu.Label>
+                        <Menu.Label>{say("Who handles this household","Is parivaar ko kaun bulaayega?","इस परिवार को कौन बुलाएगा?")}</Menu.Label>
                         {OWNERS.map((o) => (
                           <Menu.Item key={o} disabled={o === g.handled_by} onClick={() => void reassign(g, o)}>
                             {OWNER_LABEL[o]}
@@ -425,38 +437,38 @@ export function InviteTracker({
 
                 <div className="invite-actions">
                   <Button size="lg" color="teal" variant={t.stage === 'replied' ? 'default' : 'filled'} onClick={() => setSending(g)}>
-                    {t.stage === 'replied' ? 'Message again' : t.lastInvite ? 'Send reminder' : 'Send on WhatsApp'}
+                    {t.stage === 'replied' ? say('Message again','Phir message karein','फिर संदेश भेजें') : t.lastInvite ? say('Send reminder','Yaad dilaayein','याद दिलाएँ') : say('Send on WhatsApp','WhatsApp par bhejein','WhatsApp पर भेजें')}
                   </Button>
                   <Button size="lg" variant="default" onClick={() => setMarking(g)}>
-                    Mark sent
+                    {say("Mark sent","Bheja hua darj karein","भेजा हुआ दर्ज करें")}
                   </Button>
                   {isUnlocked && (
                     <Button size="lg" variant="default" onClick={() => onAnswer(g.id)}>
-                      Set answers
+                      {say("Set answers","Jawaab likhein","जवाब लिखें")}
                     </Button>
                   )}
                 </div>
                 {!hasPhone && (
                   <Text size="xs" c="dimmed" className="invite-more">
-                    No phone number saved: WhatsApp will ask whom to send it to.
+                    {say("No phone number saved: WhatsApp will ask whom to send it to.","Number nahi hai. WhatsApp mein naam chunein.","नंबर नहीं है। WhatsApp में नाम चुनें।")}
                   </Text>
                 )}
 
                 {t.sends.length > 0 && (
                   <Box component="details" className="invite-more">
-                    <Text component="summary" size="sm" c="dimmed" style={{ cursor: 'pointer' }}>
-                      History ({t.sends.length})
+                    <Text component="summary" size="sm" c="dimmed" style={{ cursor: 'pointer',minHeight:48,paddingBlock:12 }}>
+                      {say("History","Pichhle nyote","पिछले न्योते")} ({t.sends.length})
                     </Text>
                     <Stack gap={4} mt={6}>
                       {t.sends.map((s) => (
-                        <Group key={s.id} justify="space-between" wrap="nowrap" gap="xs">
+                        <Group key={s.id} justify="space-between" wrap="wrap" gap="xs">
                           <Text size="sm">
-                            {shortDate(s.sent_at)}, {KIND_LABEL[s.kind]}, {CHANNEL_LABEL[s.channel]}, {OWNER_LABEL[s.sent_by]}
+                            {shortDate(s.sent_at)}, {kinds[s.kind]}, {channels[s.channel]}, {OWNER_LABEL[s.sent_by]}
                             {s.note ? `, ${s.note}` : ''}
                           </Text>
                           {isUnlocked && (
-                            <Button size="compact-xs" variant="subtle" color="red" onClick={() => void removeSend(s, g)}>
-                              Remove
+                            <Button size="sm" variant="subtle" color="red" onClick={() => void removeSend(s, g)}>
+                              {say("Remove","Hataayein","हटाएँ")}
                             </Button>
                           )}
                         </Group>
@@ -520,6 +532,7 @@ function SendModal({
   onSent: (kind: SendKind) => void;
   reloadGuests: () => Promise<void> | void;
 }) {
+  const {t:say}=useLanguage();
   const kind: 'invite' | 'reminder' = track.lastInvite ? 'reminder' : 'invite';
   // The three reusable links do not depend on a household-specific code.
   const [lang, setLangState] = useState<Lang>(guest.invite_lang === 'hi' ? 'hi' : 'en');
@@ -528,7 +541,7 @@ function SendModal({
   const card = cardPath(track.kind, lang);
   async function saveGuest(row: { invite_lang?: Lang }) {
     const { error } = await supabase.from('guests').update(row).eq('id', guest.id);
-    if (error) return fail('Could not save', error.message);
+    if (error) return fail(say("Could not save","Save nahi hua","दर्ज नहीं हुआ"), error.message);
     await reloadGuests();
   }
   const [phone, setPhone] = useState<string | null>(phones[0]?.value ?? null);
@@ -595,9 +608,9 @@ function SendModal({
   }
 
   return (
-    <Modal opened onClose={onClose} title={<Text fw={600} fz="lg">{kind === 'invite' ? 'Send invite' : 'Send reminder'}: {guest.name}</Text>} size="lg" fullScreen={window.innerWidth < 600}>
+    <Modal opened onClose={onClose} title={<Text fw={600} fz="lg">{kind === 'invite' ? say('Send invite','Nyota bhejein','न्योता भेजें') : say('Send reminder','Yaad dilaayein','याद दिलाएँ')}: {guest.name}</Text>} size="lg" fullScreen={window.innerWidth < 600}>
       <Stack>
-        <SegmentedControl aria-label="Language"
+        <Text fw={600}>{say('Message language','Message ki bhasha','संदेश की भाषा')}</Text><SegmentedControl aria-label={say('Message language','Message ki bhasha','संदेश की भाषा')}
           size="md"
           fullWidth
           value={lang}
@@ -610,7 +623,7 @@ function SendModal({
         {lang === 'hi' && (
           <Switch
             size="md"
-            label="Write it in Roman letters (Hinglish)"
+            label={say("Write it in Roman letters (Hinglish)","Hindi ko English aksharon mein likhein","हिंदी को अंग्रेज़ी अक्षरों में लिखें")}
             checked={roman}
             onChange={(e) => {
               const r = e.currentTarget.checked;
@@ -623,7 +636,7 @@ function SendModal({
         {phones.length > 1 && (
           <Select
             size="md"
-            label="Send to"
+            label={say("Send to","Kisko bhejein?","किसे भेजें?")}
             allowDeselect={false}
             data={phones.map((p) => ({ value: p.value, label: `${p.person}: ${p.value}` }))}
             value={phone}
@@ -632,47 +645,47 @@ function SendModal({
         )}
         {phones.length === 1 && (
           <Text size="sm">
-            To {phones[0].person}: {phones[0].value}
+            {say('To','Kisko','किसे')} · {phones[0].person}: {phones[0].value}
           </Text>
         )}
         {phones.length === 0 && (
           <Text size="sm" c="dimmed">
-            No number saved. WhatsApp will open and ask whom to send it to.
+            {say("No number saved. WhatsApp will open and ask whom to send it to.","Number nahi hai. WhatsApp mein naam chunein.","नंबर नहीं है। WhatsApp में नाम चुनें।")}
           </Text>
         )}
-        {link ? <Text size="sm" c="dimmed">This reusable link does not identify a household. Match replies to guests in the planner.</Text> : (
-          <Alert color="yellow" variant="light">{!siteUrl ? 'Set the invite site address in Guests, Replies first.' : hasExtraDay ? 'This household has an additional day that is not included in the three reusable links. Arrange its invitation separately.' : 'Choose a supported invitation day before sending a reusable link.'}</Alert>
+        {link ? <Text size="sm" c="dimmed">{say("This reusable link does not identify a household. Match replies to guests in the planner.","Yeh sabke liye ek hi link hai. Jawaab aane par sahi parivaar chunein.","यह सबके लिए एक ही लिंक है। जवाब आने पर सही परिवार चुनें।")}</Text> : (
+          <Alert color="yellow" variant="light">{!siteUrl ? say("Set the invite site address in Guests, Replies first.","Pehle Mehmaan ke Jawaab mein nyote ka link daalein.","पहले मेहमान के जवाब में न्योते का लिंक डालें।") : hasExtraDay ? say("This household has an additional day that is not included in the three reusable links. Arrange its invitation separately.","Is parivaar ke liye ek aur din hai. Uska nyota alag bhejein.","इस परिवार के लिए एक और दिन है। उसका न्योता अलग भेजें।") : say("Choose a supported invitation day before sending a reusable link.","Pehle nyote ke liye sahi din chunein.","पहले न्योते के लिए सही दिन चुनें।")}</Alert>
         )}
         {!MESSAGE_APPROVED && (
-          <Alert color="orange" variant="light" title="Wording not approved yet">
-            <Text size="sm">Papa has not approved this message yet. Don't send it until he has, or change the text first.</Text>
+          <Alert color="orange" variant="light" title={say("Wording not approved yet","Message abhi manzoor nahi hua","संदेश अभी मंज़ूर नहीं हुआ")}>
+            <Text size="sm">{say("Papa has not approved this message yet. Don't send it until he has, or change the text first.","Papa ne abhi haan nahi kahi hai. Unki haan ke baad bhejein ya pehle message badlein.","पापा ने अभी हाँ नहीं कही है। उनकी हाँ के बाद भेजें या पहले संदेश बदलें।")}</Text>
           </Alert>
         )}
-        <Textarea size="md" autosize minRows={8} value={text} onChange={(e) => setText(e.currentTarget.value)} aria-label="Message" />
+        <Textarea size="md" autosize minRows={8} value={text} onChange={(e) => setText(e.currentTarget.value)} aria-label={say("Message","Message","संदेश")} />
         <Text size="xs" c="dimmed">
-          WhatsApp opens with this message. After sending it there, confirm below to record it here as sent by {OWNER_LABEL[sender]}.
+          {say('Send in WhatsApp first. Then confirm below to record who sent it.', 'Pehle WhatsApp par bhejein. Phir neeche confirm karein.', 'पहले WhatsApp पर भेजें। फिर नीचे पुष्टि करें।')} · {OWNER_LABEL[sender]}
         </Text>
         {card ? (
           <>
-            <Text size="xs" c="dimmed">The PDF comes from planner storage; check that it is the latest version before sharing.</Text>
+            <Text size="xs" c="dimmed">{say("The PDF comes from planner storage; check that it is the latest version before sharing.","Bhejne se pehle dekhein ki PDF nayi waali hai.","भेजने से पहले देखें कि PDF नई वाली है।")}</Text>
             <Button size="xl" color="teal" loading={sharing || (!cardFile && !cardError)} disabled={!cardFile || !link} onClick={shareCard}>
-              Share card and message
+              {say("Share card and message","Card aur message bhejein","कार्ड और संदेश भेजें")}
             </Button>
             {cardError && (
               <Text size="xs" c="red">
-                The card could not be loaded ({cardError}). Upload it under Storage, invite-cards, as {card}.
+                {say('Could not load the card','Card nahi khula','कार्ड नहीं खुला')} ({cardError}). {say('Upload under','Yahaan upload karein','यहाँ अपलोड करें')} Storage / invite-cards / {card}
               </Text>
             )}
           </>
         ) : (
           <Text size="xs" c="dimmed">
-            No WhatsApp card for this household's days.
+            {say("No WhatsApp card for this household's days.","In dinon ke liye WhatsApp card nahi hai.","इन दिनों के लिए WhatsApp कार्ड नहीं है।")}
           </Text>
         )}
         <Button size={card ? 'md' : 'xl'} variant={card ? 'light' : 'filled'} color="teal" disabled={!link} onClick={open}>
-          Open WhatsApp with the message only
+          {say("Open WhatsApp with the message only","Sirf message ke saath WhatsApp kholein","सिर्फ़ संदेश के साथ WhatsApp खोलें")}
         </Button>
-        {opened && <Button variant="filled" onClick={() => { onSent(kind); onClose(); }}>I sent it — record as sent</Button>}
+        {opened && <Button variant="filled" onClick={() => { onSent(kind); onClose(); }}>{say("I sent it — record as sent","Maine bhej diya, darj karein","मैंने भेज दिया, दर्ज करें")}</Button>}
       </Stack>
     </Modal>
   );
@@ -694,6 +707,7 @@ function MarkSentModal({
   onClose: () => void;
   onSave: (row: { kind: SendKind; channel: SendChannel; sent_at?: string; note?: string | null }) => Promise<void>;
 }) {
+  const {say,channels,kinds}=useInviteLabels();
   const [today] = useState(() => new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' }));
   const [channel, setChannel] = useState<SendChannel>('call');
   const [kind, setKind] = useState<SendKind>(defaultKind);
@@ -711,32 +725,31 @@ function MarkSentModal({
   }
 
   return (
-    <Modal opened onClose={onClose} title={<Text fw={600} fz="lg">Mark sent: {guest.name}</Text>} size="md">
+    <Modal opened onClose={onClose} title={<Text fw={600} fz="lg">{say('Mark sent','Bheja hua darj karein','भेजा हुआ दर्ज करें')} · {guest.name}</Text>} size="md">
       <Stack>
         <Text size="sm" fw={600}>
-          How?
+          {say("How?","Kaise bheja?","कैसे भेजा?")}
         </Text>
-        <SimpleGrid cols={2} spacing="xs">
+        <SimpleGrid cols={{base:1,xs:2}} spacing="xs">
           {CHANNELS.map((c) => (
             <Button key={c} size="lg" variant={channel === c ? 'filled' : 'default'} aria-pressed={channel === c} onClick={() => setChannel(c)}>
-              {CHANNEL_LABEL[c]}
+              {channels[c]}
             </Button>
           ))}
         </SimpleGrid>
-        <SegmentedControl aria-label="What was sent"
+        <NativeSelect label={say("What was sent","Kya bheja?","क्या भेजा?")}
           size="md"
-          fullWidth
           value={kind}
-          onChange={(v) => setKind(v as SendKind)}
-          data={(['invite', 'reminder', 'save_the_date'] as SendKind[]).map((k) => ({ value: k, label: KIND_LABEL[k] }))}
+          onChange={(e) => setKind(e.currentTarget.value as SendKind)}
+          data={(['invite', 'reminder', 'save_the_date'] as SendKind[]).map((k) => ({ value: k, label: kinds[k] }))}
         />
-        <TextInput size="md" type="date" label="When" value={date} max={today} onChange={(e) => setDate(e.currentTarget.value || today)} />
-        <TextInput size="md" label="Note (optional)" maxLength={300} value={note} onChange={(e) => setNote(e.currentTarget.value)} />
+        <TextInput size="md" type="date" label={say("When","Kab bheja?","कब भेजा?")} value={date} max={today} onChange={(e) => setDate(e.currentTarget.value || today)} />
+        <TextInput size="md" label={say("Note (optional)","Note (zaroori nahi)","नोट (ज़रूरी नहीं)")} maxLength={300} value={note} onChange={(e) => setNote(e.currentTarget.value)} />
         <Text size="xs" c="dimmed">
-          Recorded as sent by {OWNER_LABEL[sender]}.
+          {say('Sent by','Bhejne waale','भेजने वाले')} · {OWNER_LABEL[sender]}
         </Text>
         <Button size="lg" onClick={() => void save()} loading={saving}>
-          Save
+          {say("Save","Save karein","दर्ज करें")}
         </Button>
       </Stack>
     </Modal>

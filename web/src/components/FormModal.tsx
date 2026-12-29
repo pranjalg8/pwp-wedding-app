@@ -1,3 +1,4 @@
+import { useLanguage } from '../hooks/useLanguage';
 import type { FormEvent, ReactNode } from 'react';
 import { Button, Group, Modal, Stack, Text } from '@mantine/core';
 import { useMediaQuery } from '@mantine/hooks';
@@ -35,6 +36,7 @@ export function FormModal({
   error?: ReactNode;
   size?: string | number;
 }) {
+  const { t } = useLanguage();
   const phone = useMediaQuery('(max-width: 48em)');
 
   async function handleSubmit(e: FormEvent) {
@@ -79,10 +81,10 @@ export function FormModal({
           }}
         >
           <Button variant="default" onClick={onClose} disabled={submitting}>
-            Cancel
+            {t('Cancel', 'Rehne dein', 'रद्द करें')}
           </Button>
           <Button type="submit" loading={submitting} disabled={!canSubmit}>
-            {submitLabel}
+            {submitLabel === 'Save' ? t('Save', 'Save karein', 'सहेजें') : submitLabel}
           </Button>
         </Group>
       </form>
