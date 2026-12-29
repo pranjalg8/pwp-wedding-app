@@ -29,6 +29,7 @@ for (const family of [true, false]) {
     const home = render(<Welcome family={family} />);
     expect(home).toContain('href="/transport"');
     expect(home).toContain('href="/rooms"');
+    expect(home).toContain('href="/functions?view=meals"');
     expect(home).toContain(ride);
     expect(home).toContain(rooms);
     for (const feed of [true, false]) {

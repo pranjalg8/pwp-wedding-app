@@ -15,6 +15,7 @@ export function FormModal({
   canSubmit = true,
   submitting = false,
   dirty = false,
+  summary,
   submitLabel = 'Save',
   successMessage,
   error,
@@ -30,6 +31,7 @@ export function FormModal({
   submitting?: boolean;
   // When true, a click outside does not close the modal.
   dirty?: boolean;
+  summary?: ReactNode;
   submitLabel?: string;
   // Shown as a toast after a successful save, e.g. "Payment of ₹5,000 to Ravi saved".
   successMessage?: string | (() => string);
@@ -52,6 +54,7 @@ export function FormModal({
       opened={opened}
       onClose={onClose}
       title={title}
+      closeButtonProps={{ size: 'xl', 'aria-label': t('Close', 'Band karein', 'बंद करें') }}
       centered
       size={size}
       fullScreen={!!phone}
@@ -80,6 +83,11 @@ export function FormModal({
             borderTop: '1px solid var(--mantine-color-default-border)',
           }}
         >
+          {summary && (
+            <Text w="100%" ta="right" fw={600} aria-live="polite">
+              {summary}
+            </Text>
+          )}
           <Button variant="default" onClick={onClose} disabled={submitting}>
             {t('Cancel', 'Rehne dein', 'रद्द करें')}
           </Button>

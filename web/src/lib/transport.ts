@@ -14,7 +14,80 @@ export type TransportGuest = {
 };
 export type TravelNote = { guest_id: string; travel: string | null };
 export type PickupMode = 'train' | 'flight' | 'bus' | 'car' | 'other';
+export type Journey = {
+  id: string;
+  guest_id: string;
+  direction: 'arrival' | 'departure';
+  group_name: string;
+  passengers: number;
+  journey_date: string;
+  journey_time: string | null;
+  mode: PickupMode | null;
+  ref: string | null;
+  place: string | null;
+  needs_ride: boolean;
+  driver: string | null;
+  driver_phone: string | null;
+  vehicle: string | null;
+  notes: string | null;
+  done: boolean;
+  cancelled: boolean;
+  updated_at?: string;
+};
+export function activeJourneys(journeys: Journey[], guestId: string, direction: Journey['direction']) {
+  return journeys
+    .filter((j) => j.guest_id === guestId && j.direction === direction && !j.cancelled)
+    .sort(
+      (a, b) =>
+        a.journey_date.localeCompare(b.journey_date) ||
+        (a.journey_time ?? '99').localeCompare(b.journey_time ?? '99') ||
+        a.group_name.localeCompare(b.group_name),
+    );
+}
+export function journeyPickup(j: Journey): Pickup {
+  const arriving = j.direction === 'arrival';
+  return {
+    guest_id: j.guest_id,
+    journey: j,
+    journey_date: j.journey_date,
+    passengers: j.passengers,
+    return_passengers: j.passengers,
+    pickup: arriving && j.needs_ride,
+    arrive_at: j.journey_time,
+    mode: j.mode,
+    ref: j.ref,
+    place: j.place,
+    driver: j.driver,
+    vehicle: j.vehicle,
+    notes: j.notes,
+    done: j.done,
+    departure_at: j.journey_time,
+    dropoff: !arriving && j.needs_ride,
+    dropoff_driver: j.driver,
+    dropoff_vehicle: j.vehicle,
+    dropoff_place: j.place,
+  };
+}
+// Explicit groups replace a single household estimate only for their direction.
+// A partially planned journey never silently fills the other seats.
+function groups(guests: TransportGuest[], pickups: Pickup[], journeys: Journey[], direction: Journey['direction']) {
+  const legacy = new Map(pickups.map((p) => [p.guest_id, p]));
+  return guests.flatMap((g) => {
+    const rows = activeJourneys(journeys, g.id, direction);
+    if (!rows.length) return [{ guest: g, pickup: legacy.get(g.id) ?? null }];
+    return rows.map((j) => ({
+      guest: {
+        ...g,
+        name: g.name + ' · ' + j.group_name,
+        persons: j.passengers,
+        ...(direction === 'departure' ? { leave_on: j.journey_date } : { arrive_on: j.journey_date }),
+      },
+      pickup: journeyPickup(j),
+    }));
+  });
+}
 export type Pickup = {
+  journey?: Journey;
   guest_id: string;
   journey_date?: string | null;
   passengers?: number | null;
@@ -89,14 +162,14 @@ export function arrivalsByDay(
   notes: TravelNote[],
   seatsPerVehicle = 4,
   pickups: Pickup[] = [],
+  journeys: Journey[] = [],
 ): { days: ArrivalDay[]; undated: number } {
   const note = new Map(notes.filter((n) => n.travel && n.travel.trim()).map((n) => [n.guest_id, n.travel!.trim()]));
-  const pick = new Map(pickups.map((p) => [p.guest_id, p]));
+
   const seats = Math.max(1, Math.floor(seatsPerVehicle) || 1);
   const byDate = new Map<string, ArrivalDay>();
   let undated = 0;
-  for (const g of guests) {
-    const p = pick.get(g.id) ?? null;
+  for (const { guest: g, pickup: p } of groups(guests, pickups, journeys, 'arrival')) {
     const date = p?.journey_date ?? g.arrive_on;
     const count = p?.passengers ?? g.persons;
     if (!date) {
@@ -139,7 +212,9 @@ export function driverList(day: ArrivalDay, dayText: string, t: Translate = engl
     t('Pickups', 'Lene jaana hai', 'लेने जाना है') + ', ' + dayText,
     rides.length +
       ' ' +
-      t(rides.length === 1 ? 'household' : 'households', 'parivaar', 'परिवार') +
+      (rides.some((h) => h.pickup?.journey)
+        ? t(rides.length === 1 ? 'group' : 'groups', 'group', 'समूह')
+        : t(rides.length === 1 ? 'household' : 'households', 'parivaar', 'परिवार')) +
       ', ' +
       day.ridePeople +
       ' ' +
@@ -168,13 +243,12 @@ export function driverList(day: ArrivalDay, dayText: string, t: Translate = engl
   return lines.join('\n');
 }
 
-export function departuresByDay(guests: TransportGuest[], pickups: Pickup[]) {
-  const byGuest = new Map(pickups.map((p) => [p.guest_id, p]));
+export function departuresByDay(guests: TransportGuest[], pickups: Pickup[], journeys: Journey[] = []) {
   const days = new Map<string, { guest: TransportGuest; pickup: Pickup | null }[]>();
-  for (const guest of guests) {
+  for (const { guest, pickup } of groups(guests, pickups, journeys, 'departure')) {
     if (!guest.leave_on) continue;
     const list = days.get(guest.leave_on) ?? [];
-    const pickup = byGuest.get(guest.id) ?? null;
+
     list.push({ guest: { ...guest, persons: pickup?.return_passengers ?? guest.persons }, pickup });
     days.set(guest.leave_on, list);
   }
@@ -195,7 +269,9 @@ export function departureList(day: ReturnType<typeof departuresByDay>[number], l
     t('Departures', 'Chhodne jaana hai', 'छोड़ने जाना है') + ', ' + label,
     rows.length +
       ' ' +
-      t('households', 'parivaar', 'परिवार') +
+      (rows.some((h) => h.pickup?.journey)
+        ? t(rows.length === 1 ? 'group' : 'groups', 'group', 'समूह')
+        : t('households', 'parivaar', 'परिवार')) +
       ', ' +
       rows.reduce((n, r) => n + r.guest.persons, 0) +
       ' ' +

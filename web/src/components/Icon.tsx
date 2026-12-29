@@ -4,7 +4,7 @@ import {
   IconClipboardList, IconDiamond, IconDots, IconFileText, IconFlower, IconFolders, IconGift, IconHanger, IconHeart, IconHome,
   IconHourglass, IconKey, IconLeaf, IconLink, IconLock, IconLockOpen, IconLuggage, IconMailbox, IconMessageCircle, IconMusic, IconPaperclip, IconPhoto,
   IconPlane, IconReceipt, IconRefresh, IconSearch, IconShip, IconShoppingBag, IconTarget, IconTrash, IconUsers, IconWallet, IconBeach,
-  IconBus, IconBriefcase, IconGlassFull, IconMail, type Icon as TablerIcon,
+  IconToolsKitchen2, IconBus, IconBriefcase, IconGlassFull, IconMail, type Icon as TablerIcon,
 } from '@tabler/icons-react';
 
 // The one icon set for the app: one size scale, one stroke, always the colour of the text around it.
@@ -17,7 +17,7 @@ const ICONS = {
   paperclip: IconPaperclip, chat: IconMessageCircle, target: IconTarget, wait: IconHourglass, trash: IconTrash, undo: IconArrowBackUp,
   flip: IconRefresh, heart: IconHeart, check: IconCheck, down: IconChevronDown, out: IconArrowUpRight, key: IconKey,
   calendar: IconCalendarEvent, jewellery: IconDiamond, outfits: IconHanger, decor: IconFlower, mehndi: IconLeaf, dance: IconMusic,
-  stay: IconBed, shopping: IconShoppingBag, reception: IconGlassFull, newHome: IconArmchair, flower: IconFlower,
+  meals: IconToolsKitchen2, stay: IconBed, shopping: IconShoppingBag, reception: IconGlassFull, newHome: IconArmchair, flower: IconFlower,
   flight: IconPlane, transfer: IconBus, ferry: IconShip,
 } satisfies Record<string, TablerIcon>;
 

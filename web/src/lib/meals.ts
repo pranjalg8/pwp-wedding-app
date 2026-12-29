@@ -27,7 +27,8 @@ export type Meal = {
 
 export type LineForMeals = { id: string; payee: string; quantity: number | null; rate: number | null };
 
-export const mealCost = (m: Pick<Meal, 'people' | 'rate'>) => (m.people != null && m.rate != null ? Math.round(m.people * m.rate) : null);
+export const mealCost = (m: Pick<Meal, 'people' | 'rate'>) =>
+  m.people != null && m.rate != null ? Math.round(m.people * m.rate) : null;
 
 // Every wedding day, even one with no meals yet, so a missing day is easy to see. Meals in serving order.
 export function mealsByDay(meals: Meal[], days: readonly string[] = MEAL_DAYS) {
@@ -55,4 +56,37 @@ export function mealLineChecks(meals: Meal[], lines: LineForMeals[]) {
     out.push({ line, meals: total, budget, diff: total - budget, unpriced: costs.length - priced.length });
   }
   return out;
+}
+
+export const STAFF_GROUP = 'Staff and drivers';
+
+// A single multi-row insert lets the database reject the entire selection on a conflicting booking.
+export function staffPlan(dates: string[], kinds: MealKind[], people: number | null, rate: number | null, meals: Meal[]) {
+  const rows = [...new Set(dates)]
+    .sort()
+    .flatMap((meal_date) =>
+      MEAL_ORDER.filter((kind) => kinds.includes(kind)).map((meal) => ({ meal_date, meal, people, rate, for_whom: STAFF_GROUP })),
+    );
+  const conflicts = rows.filter((row) =>
+    meals.some(
+      (m) => m.meal_date === row.meal_date && m.meal === row.meal && m.for_whom.trim().toLowerCase() === STAFF_GROUP.toLowerCase(),
+    ),
+  );
+  const valid =
+    rows.length > 0 &&
+    people !== null &&
+    Number.isInteger(people) &&
+    people > 0 &&
+    people <= 2000 &&
+    rate !== null &&
+    Number.isFinite(rate) &&
+    rate >= 0 &&
+    rate <= 1000000;
+  return {
+    rows,
+    conflicts,
+    valid,
+    plates: valid ? rows.length * people : null,
+    total: valid ? rows.length * Math.round(people * rate) : null,
+  };
 }

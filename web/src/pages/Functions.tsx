@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useRealtime } from '../hooks/useRealtime';
-import { Link } from 'react-router-dom';
+import { MealForecast, MealLink } from '../components/MealForecast';
+import { Link, useSearchParams } from 'react-router-dom';
 import { Button, Divider, Group, Modal, Select, SimpleGrid, Stack, Switch, Text, TagsInput, Textarea, TextInput } from '@mantine/core';
 import { PageHeader } from '../components/PageHeader';
 import { EmptyState } from '../components/EmptyState';
@@ -121,6 +122,7 @@ function Editor({ fn, sites, onClose, onSaved }: { fn: WeddingFunction; sites: S
 
 export function Functions() {
   const { isUnlocked } = useEditMode();
+  const [params] = useSearchParams();
   const { totals } = useGuestInvites();
   const [rows, setRows] = useState<WeddingFunction[]>([]);
   const [outfits, setOutfits] = useState<OutfitOption[]>([]);
@@ -146,6 +148,12 @@ export function Functions() {
 
   useRealtime(['wedding_functions'], load, { immediate: true });
 
+  if (params.get('view') === 'meals') {
+    if (loadError) return <LoadError message={loadError} onRetry={() => void load()} />;
+    if (!loaded) return <PageSkeleton />;
+    return <Stack gap="xl"><MealForecast events={rows} /><MealsPlan sites={sites} /></Stack>;
+  }
+
   const days = [...new Set(rows.map((r) => r.event_date))];
   const venueOf = (r: WeddingFunction) => (r.venue_site_id ? sites.find((s) => s.id === r.venue_site_id)?.name : r.venue_text) ?? null;
 
@@ -160,6 +168,7 @@ export function Functions() {
         </Group>
         }
       />
+      <MealLink />
       {days.map((d) => (
         <Stack key={d} gap="sm">
           <Text fw={600} c="dimmed" size="sm">

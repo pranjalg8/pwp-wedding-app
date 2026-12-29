@@ -13,7 +13,7 @@ grant usage on schema rls_t to anon, authenticated;
 
 -- Tables the family role may write to. Keep in step with migrations 0066, 0084 and 0085 (and its README entry).
 create function rls_t.family_tables() returns text[] language sql immutable as $$
-  select array['guests', 'guest_rsvps', 'guest_contacts', 'guest_pickups', 'guest_checkins', 'invite_codes', 'invite_responses',
+  select array['guests', 'guest_rsvps', 'guest_contacts', 'guest_pickups', 'guest_journeys', 'guest_checkins', 'invite_codes', 'invite_responses',
                'reply_receipts', 'invite_sends', 'invite_settings', 'wedding_functions']
 $$;
 

@@ -41,7 +41,7 @@ Done:
 
 Still open:
 
-- Staff and driver meals. This needs the number of people, the days and the thali rate.
+- The [Phase 2 branch](family-experience.md) adds multi-day staff and driver meal bookings. Actual counts, days and thali rates still need confirmation.
 
 The Anvaya link is dropped from this phase: it adds risk and nothing depends on it before the wedding.
 

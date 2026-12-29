@@ -1,3 +1,4 @@
+import { GuestTravel } from './GuestTravel';
 import { useLanguage } from '../hooks/useLanguage';
 import { lookupIndex, lookupMatches } from '../lib/lookup';
 import { useState, useMemo } from 'react';
@@ -17,6 +18,8 @@ export function Readiness({
   edit,
   answer,
   travelReady,
+  travelFailed,
+  retryTravel,
 }: {
   profiles: ReturnType<typeof readiness>;
   contacts: GuestContact[];
@@ -25,6 +28,8 @@ export function Readiness({
   edit: (g: Guest) => void;
   answer: (g: Guest) => void;
   travelReady: boolean;
+  travelFailed: boolean;
+  retryTravel: () => void;
 }) {
   const { t, lang } = useLanguage();
   const filters = {
@@ -42,10 +47,13 @@ export function Readiness({
   const filter = (Object.keys(filters) as Filter[]).find((k) => k === params.get('filter'));
   const query = params.get('q') || '';
   const id = params.get('guest');
-  const indexes = useMemo(() => new Map(profiles.map(({ g }) => [g.id, lookupIndex(g, contacts)])), [profiles, contacts]);
+  const indexes = useMemo(
+    () => new Map(profiles.map(({ g, trips }) => [g.id, lookupIndex(g, contacts, trips)])),
+    [profiles, contacts],
+  );
   const visible = profiles.filter((p) => (!filter || p[filter]) && lookupMatches(indexes.get(p.g.id)!, query));
   const p = id ? visible.find((x) => x.g.id === id) : visible[0];
-  const unknown = t('Unknown', 'Pata nahi', 'पता नहीं');
+
   const fmt = (day: string) =>
     new Date(day + 'T12:00:00').toLocaleDateString(lang === 'hi' ? 'hi-IN' : 'en-IN', { day: 'numeric', month: 'short' });
   return (
@@ -70,8 +78,13 @@ export function Readiness({
             'साझा लिंक के जवाब अलग से देखें।',
           )}
         </Text>
-        {!travelReady && (
+        {travelFailed && (
           <Text c="orange">{t('Transport details unavailable.', 'Gaadi ki jaankari nahi mili.', 'गाड़ी की जानकारी नहीं मिली।')}</Text>
+        )}
+        {travelFailed && (
+          <Button onClick={retryTravel} variant="light">
+            {t('Retry transport', 'Phir dekhein', 'फिर देखें')}
+          </Button>
         )}
         <SimpleGrid cols={{ base: 2, sm: 4 }} spacing="xs">
           {(Object.keys(filters) as Filter[])
@@ -176,21 +189,7 @@ export function Readiness({
                   {t('no', 'nahi', 'नहीं')} · {p.g.persons - r.coming - r.maybe - r.declined} {t('open', 'baaki', 'बाकी')}
                 </Text>
               ))}
-              <Text size="sm">
-                {t('Arrival', 'Aana', 'आना')} {p.arrival ? fmt(p.arrival) : unknown} {p.pickup?.arrive_at?.slice(0, 5)} ·{' '}
-                {t('Departure', 'Jaana', 'जाना')} {p.g.leave_on ? fmt(p.g.leave_on) : unknown}
-              </Text>
-              {p.pickup?.pickup && (
-                <Text size="sm">
-                  {t('Pickup', 'Pickup', 'पिकअप')} · {p.pickup.driver || t('Unassigned', 'Tay nahi', 'तय नहीं')} {p.pickup.vehicle}
-                </Text>
-              )}
-              {p.pickup?.dropoff && (
-                <Text size="sm">
-                  {t('Drop-off', 'Drop', 'ड्रॉप')} · {p.pickup.dropoff_driver || t('Unassigned', 'Tay nahi', 'तय नहीं')}{' '}
-                  {p.pickup.dropoff_vehicle}
-                </Text>
-              )}
+              {travelReady && <GuestTravel guestId={p.g.id} trips={p.trips} />}
               {p.plan && (
                 <Text fw={600} size="sm">
                   {t('Papa’s 24 Nov plan', 'Papa ka 24 Nov ka plan', 'पापा की 24 नवंबर की योजना')} · {p.plan.people}{' '}

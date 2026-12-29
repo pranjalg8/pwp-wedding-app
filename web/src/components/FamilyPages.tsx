@@ -1,5 +1,7 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { MealForecast, MealLink } from './MealForecast';
+import type { MealEvent } from '../lib/mealForecast';
+import { Link, useSearchParams } from 'react-router-dom';
 import { Anchor, Button, Paper, Stack, Title, Text } from '@mantine/core';
 import { useLanguage } from '../hooks/useLanguage';
 import { supabase } from '../lib/supabase';
@@ -16,6 +18,7 @@ export function FamilyMenu() {
         ['/find', t('Find a guest', 'Mehmaan dhoondhein', 'मेहमान खोजें')],
         ['/guests?tab=invites', t('Invitations', 'Nyota bhejein', 'न्योता भेजें')],
         ['/guests?tab=replies', t('Guest replies', 'Mehmaanon ke jawaab', 'मेहमानों के जवाब')],
+        ['/functions?view=meals', t('Meal estimates', 'Khaane ka andaaza', 'खाने का अनुमान')],
         ['/functions', t('Function schedule', 'Kab kya hoga?', 'कब क्या होगा?')],
         ['/guests?tab=households', t('Guest list', 'Mehmaanon ki list', 'मेहमानों की सूची')],
         ['/rooms', t('Rooms', 'Kamre', 'कमरे')],
@@ -32,10 +35,7 @@ export function FamilyMenu() {
     </Stack>
   );
 }
-type EventRow = {
-  id: string;
-  name: string;
-  event_date: string;
+type EventRow = MealEvent & {
   start_time: string | null;
   show_time: boolean;
   venue_text: string | null;
@@ -44,6 +44,7 @@ type EventRow = {
 };
 export function FamilySchedule() {
   const { t, lang } = useLanguage();
+  const [params] = useSearchParams();
   const [events, setEvents] = useState<EventRow[]>();
   const [venues, setVenues] = useState<Record<string, string>>({});
   const [failed, setFailed] = useState(false);
@@ -51,7 +52,7 @@ export function FamilySchedule() {
     const [e, v] = await Promise.all([
       supabase
         .from('wedding_functions')
-        .select('id,name,event_date,start_time,show_time,venue_text,venue_site_id,dress')
+        .select('id,name,event_date,key,family_only,sort_order,start_time,show_time,venue_text,venue_site_id,dress')
         .order('sort_order'),
       supabase.from('family_stay_sites').select('id,name'),
     ]);
@@ -61,9 +62,11 @@ export function FamilySchedule() {
     if (v.data) setVenues(Object.fromEntries(v.data.map((x) => [x.id, x.name])));
   }
   useRealtime(['wedding_functions', 'stay_sites'], load, { immediate: true });
+  if (params.get('view') === 'meals' && !failed) return events ? <MealForecast events={events} /> : <PageSkeleton />;
   return (
     <Stack>
       <Title>{t('Function schedule', 'Kab kya hoga?', 'कब क्या होगा?')}</Title>
+      <MealLink />
       {failed ? (
         <LoadError
           message={t('Check your connection.', 'Internet check karein.', 'इंटरनेट जाँचें।')}

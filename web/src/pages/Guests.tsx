@@ -31,7 +31,7 @@ import { HouseholdList, type GuestContact } from '../components/HouseholdList';
 import { useStay } from '../hooks/useStay';
 import { daysFromFunctions, splitOf } from '../lib/rsvp';
 import { Readiness } from '../components/Readiness';
-import type { Pickup } from '../lib/transport';
+import { useLookupTravel } from '../hooks/useLookupTravel';
 import { readiness } from '../lib/readiness';
 import { STATUS_LABEL, countByStatus, type HouseholdStatus } from '../lib/guestStatus';
 import { confirmDanger } from '../lib/confirm';
@@ -165,18 +165,10 @@ export function Guests() {
     [guests, group, priority, deferredQuery, view, statusById, contactText],
   );
 
-  const [rides, setRides] = useState<Pickup[] | null>(null);
-  useRealtime(
-    ['guest_pickups'],
-    async (active) => {
-      const { data, error } = await supabase.from('guest_pickups').select('*');
-      if (active()) setRides(error ? null : (data as Pickup[]));
-    },
-    { immediate: true, enabled: true },
-  );
+  const { travel, failed: ridesFailed, reload: retryTravel } = useLookupTravel();
   const profiles = useMemo(
-    () => readiness(guests, invites, sites, nights, stayRooms, roomStays, rides ?? []),
-    [guests, invites, sites, nights, stayRooms, roomStays, rides],
+    () => readiness(guests, invites, sites, nights, stayRooms, roomStays, travel?.pickups ?? [], travel?.journeys ?? []),
+    [guests, invites, sites, nights, stayRooms, roomStays, travel],
   );
   const ready = roomsLoaded && stayLoaded && invitesLoaded && !roomsError && !stayError && !invitesError;
   const toPlace = ready ? profiles.filter((p) => p.roomGap).length : 0;
@@ -358,7 +350,9 @@ export function Guests() {
                   contacts={contacts}
                   sends={inviteSends.sends}
                   replies={inviteReplies.replies}
-                  travelReady={!!rides}
+                  travelReady={!!travel}
+                  travelFailed={ridesFailed}
+                  retryTravel={() => void retryTravel()}
                   edit={(g) => requestUnlock(() => setEditing(g))}
                   answer={(g) => requestUnlock(() => setRsvpFor(g))}
                 />

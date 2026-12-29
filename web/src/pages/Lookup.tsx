@@ -1,3 +1,5 @@
+import { GuestTravel } from '../components/GuestTravel';
+import { useLookupTravel } from '../hooks/useLookupTravel';
 import { useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Alert, Button, Group, NativeSelect, Paper, SimpleGrid, Stack, Text, TextInput, Title } from '@mantine/core';
@@ -53,13 +55,23 @@ export function Lookup({ rooms = false }: { rooms?: boolean }) {
     }
   }
   useRealtime(['guests', 'guest_contacts'], load, { immediate: true });
+  const { travel, failed: travelFailed, reload: retryTravel } = useLookupTravel();
   const records = useMemo(
     () =>
-      readiness(guests || [], attendance.invites, stay.sites, stay.nights, board.rooms, board.roomStays, []).map((p) => ({
+      readiness(
+        guests || [],
+        attendance.invites,
+        stay.sites,
+        stay.nights,
+        board.rooms,
+        board.roomStays,
+        travel?.pickups ?? [],
+        travel?.journeys ?? [],
+      ).map((p) => ({
         ...p,
-        index: lookupIndex(p.g, contacts),
+        index: lookupIndex(p.g, contacts, p.trips),
       })),
-    [guests, attendance.invites, stay.sites, stay.nights, board.rooms, board.roomStays, contacts],
+    [guests, attendance.invites, stay.sites, stay.nights, board.rooms, board.roomStays, contacts, travel],
   );
   const nights = [...new Set([...stay.nights.map((n) => n.night), ...records.flatMap((r) => r.days.map((d) => d.date))])].sort();
   const fmt = (iso: string) =>
@@ -137,6 +149,16 @@ export function Lookup({ rooms = false }: { rooms?: boolean }) {
           </Button>
         )}
       </Group>
+      {travelFailed && (
+        <Alert color="orange" role="alert">
+          <Stack>
+            {t('Travel details unavailable.', 'Gaadi ki jaankari nahi mili.', 'गाड़ी की जानकारी नहीं मिली।')}
+            <Button variant="default" onClick={() => void retryTravel()}>
+              {t('Try again', 'Phir koshish karein', 'फिर कोशिश करें')}
+            </Button>
+          </Stack>
+        </Alert>
+      )}
       {error ? (
         <Alert color="red" role="alert">
           <Stack>
@@ -206,6 +228,7 @@ export function Lookup({ rooms = false }: { rooms?: boolean }) {
                       {r.g.persons - i.coming - i.maybe - i.declined} {t('pending', 'baaki', 'जवाब बाकी')}
                     </Text>
                   ))}
+                {!rooms && travel && <GuestTravel guestId={r.g.id} trips={r.trips} />}
                 {unavailable ? (
                   <Text>{unknown}</Text>
                 ) : r.days.length ? (
@@ -216,13 +239,19 @@ export function Lookup({ rooms = false }: { rooms?: boolean }) {
                       </Text>
                       {d.board.map((a) => (
                         <Text key={a.room.id} fw={600}>
-                          {a.site?.name || unknown} · {t('Room', 'Kamra', 'कमरा')} {a.room.label}{' '}
+                          {a.site?.name || unknown} · {t('Room', 'Kamra', 'कमरा')} {a.room.label} · {a.people}{' '}
+                          {t(a.people === 1 ? 'person' : 'people', 'log', 'लोग')}{' '}
                           {a.shared ? t('· Shared', '· Saath mein', '· साझा') : ''}
                         </Text>
                       ))}
                       {!d.board.length && <Text>{t('No room assigned', 'Kamra abhi nahi mila', 'कमरा अभी नहीं मिला')}</Text>}
                       {(d.gap || d.board.some((a) => a.issue)) && (
                         <Text fw={600}>{t('Check room capacity and dates', 'Jagah aur tareekh jaanchein', 'जगह और तारीख जाँचें')}</Text>
+                      )}
+                      {!rooms && (
+                        <Button size="md" component={Link} variant="subtle" to={'/rooms?guest=' + r.g.id + '&date=' + d.date}>
+                          {t('See rooms', 'Kamre dekhein', 'कमरे देखें')} · {fmt(d.date)}
+                        </Button>
                       )}
                       {d.reference && (
                         <Text>
@@ -233,6 +262,14 @@ export function Lookup({ rooms = false }: { rooms?: boolean }) {
                   ))
                 ) : (
                   <Text>{t('No stay recorded', 'Stay ki jaankari nahi hai', 'ठहरने की जानकारी नहीं है')}</Text>
+                )}
+                {rooms && travel && (
+                  <details>
+                    <summary style={{ cursor: 'pointer', minHeight: 44, paddingBlock: 10, fontWeight: 600 }}>
+                      {t('Journey details', 'Safar ki jaankari', 'यात्रा की जानकारी')}
+                    </summary>
+                    <GuestTravel guestId={r.g.id} trips={r.trips} />
+                  </details>
                 )}
                 <Group gap="xs">
                   <Button size="md" variant="light" component={Link} to={'/transport?guest=' + r.g.id}>

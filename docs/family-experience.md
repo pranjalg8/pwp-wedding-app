@@ -1,6 +1,13 @@
 # Family experience from Phase 1.5 onward
 
-Use this checklist for every new planner feature. Phase 1.5 is local pending review. The later examples below describe design intent, not shipped features.
+Use this checklist for every new planner feature. Phases 1.5 and 2 are local pending review. Later phases describe design intent.
+
+## Phase 2 decisions
+
+- Home → Gaadi and guest search share the same travel information. A household can split into groups separately for arrival and departure. Active groups take priority in their direction. Cancelling the last group reveals the original household plan again. Use the named group and time when arranging a pickup. Driver phone fields stay out of printed and copied lists.
+- Home → Khaana uses daily replies. Function numbers are estimates, never cumulative. Keep family-only and evening-only invitations separate from unrestricted invitations. Staff counts stay separate from guest counts.
+- Staff and driver bookings are couple-only. Each selected meal on each selected day uses the same count and price. Use separate bookings for differing counts. Budget linking compares costs without changing the payment ledger.
+- Migration 0086 creates an empty journeys table. Future rollout must install it before enabling the client. If journeys fail to load, show an error instead of showing outdated driver details.
 
 ## Keep the main tasks easy to find
 

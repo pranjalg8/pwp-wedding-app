@@ -3,7 +3,8 @@ import { householdsNeedingRooms, occupantsByRoom, roomIssues, isProblem, type St
 import { guestNightsOf, type StaySite, type StayNight } from './stay';
 import type { Invite } from './rsvp';
 import type { Guest } from '../components/GuestEditor';
-import type { Pickup } from './transport';
+import { guestTravel } from './lookup';
+import type { Journey, Pickup } from './transport';
 
 export function readiness(
   guests: Guest[],
@@ -13,6 +14,7 @@ export function readiness(
   rooms: StayRoom[],
   stays: RoomStay[],
   pickups: Pickup[],
+  journeys: Journey[] = [],
 ) {
   const dates = guestNightsOf(nights, invites);
   const needs = householdsNeedingRooms(guests, invites, dates);
@@ -22,7 +24,8 @@ export function readiness(
     const need = needs.find((h) => h.g.id === g.id);
     const plan = allocOf(g);
     const pickup = pickups.find((p) => p.guest_id === g.id);
-    const arrival = pickup?.journey_date || g.arrive_on;
+    const travelDetails = guestTravel(g, pickup, journeys);
+    const arrival = travelDetails.all[0]?.journey_date;
     const keys = Object.keys(SITE_NAME) as PapaSiteKey[];
     const assigned = rooms.flatMap((room) => {
       const all = occupants.get(room.id) ?? [];
@@ -76,14 +79,15 @@ export function readiness(
       plan,
       arrival,
       pickup,
+      trips: travelDetails.all,
       roomGap,
       mismatch,
       noDates: rows.length === 0,
       unanswered: rows.some((r) => r.coming + r.declined + r.maybe < g.persons),
       uncertain: rows.some((r) => r.maybe > 0),
-      travel: active && (!arrival || !g.leave_on),
+      travel: active && travelDetails.missingDate,
       food: active && !g.food,
-      driver: !!((pickup?.pickup && !pickup.driver && !pickup.done) || (pickup?.dropoff && !pickup.dropoff_driver)),
+      driver: travelDetails.missingDriver,
     };
   });
 }

@@ -80,6 +80,9 @@ html[data-reader] .reader-header {
   gap: 4px;
   margin-bottom: 8px;
 }
+.quick-back > button {
+  flex-shrink: 0;
+}
 .quick-back .mantine-Button-root {
   padding-inline: 8px;
 }

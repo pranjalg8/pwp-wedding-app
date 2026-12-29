@@ -1,3 +1,6 @@
+import { JourneyEditor, type JourneyEdit } from '../components/JourneyEditor';
+import { useLookupTravel } from '../hooks/useLookupTravel';
+import { activeJourneys, type Pickup, type Journey } from '../lib/transport';
 import { useSearchParams } from 'react-router-dom';
 import { useLanguage } from '../hooks/useLanguage';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -34,7 +37,6 @@ import {
   driverList,
   MODE_LABEL,
   timeLabel,
-  type Pickup,
   type TransportGuest,
 } from '../lib/transport';
 import { PickupEditor } from '../components/PickupEditor';
@@ -119,6 +121,8 @@ export function TransportPage({ embedded = false }: { embedded?: boolean }) {
   const { t, lang } = useLanguage();
   const [params, setParams] = useSearchParams();
   const chosen = params.get('guest');
+  const [trip, setTrip] = useState<JourneyEdit | null>(null);
+  const rides = useLookupTravel();
   const [editing, setEditing] = useState<string | null>(null);
   const [seats, setSeats] = useState<number | string>(4);
   const [failure, setFailure] = useState(false);
@@ -126,11 +130,10 @@ export function TransportPage({ embedded = false }: { embedded?: boolean }) {
     guests: TransportGuest[];
     travel: { guest_id: string; travel: string | null }[];
     answers: Rsvp[];
-    pickups: Pickup[];
   } | null>(null);
   const { isUnlocked, requestUnlock } = useEditMode();
   const load = useCallback(async (active: () => boolean) => {
-    const [g, t, r, p] = await Promise.all([
+    const [g, t, r] = await Promise.all([
       fetchAll((from, to) =>
         supabase.from('guests').select('id,name,persons,needs_lift,arrive_on,leave_on').order('id').range(from, to),
       ),
@@ -141,10 +144,9 @@ export function TransportPage({ embedded = false }: { embedded?: boolean }) {
         .not('travel', 'is', null)
         .order('submitted_at', { ascending: false }),
       fetchAll((from, to) => supabase.from('guest_rsvps').select('guest_id,event_date,coming,declined').order('id').range(from, to)),
-      supabase.from('guest_pickups').select('*'),
     ]);
     if (!active()) return;
-    const failed = firstError(g, t, r, p);
+    const failed = firstError(g, t, r);
     setFailure(!!failed);
     if (failed) return;
     const seen = new Set<string>();
@@ -152,11 +154,10 @@ export function TransportPage({ embedded = false }: { embedded?: boolean }) {
       guests: (g.data ?? []) as TransportGuest[],
       travel: (t.data ?? []).filter((x) => !seen.has(x.guest_id) && seen.add(x.guest_id)),
       answers: (r.data ?? []) as Rsvp[],
-      pickups: (p.data ?? []) as Pickup[],
     });
   }, []);
-  useRealtime(['guests', 'invite_responses', 'guest_rsvps', 'guest_pickups'], load, { immediate: true });
-  if (failure)
+  useRealtime(['guests', 'invite_responses', 'guest_rsvps'], load, { immediate: true });
+  if (failure || rides.failed)
     return (
       <Alert color="red" role="alert">
         {t(
@@ -164,16 +165,23 @@ export function TransportPage({ embedded = false }: { embedded?: boolean }) {
           'Rides load nahi hui. Connection check karein.',
           'यात्रा की जानकारी नहीं मिली। इंटरनेट जाँचें।',
         )}{' '}
-        <Button size="md" onClick={() => void load(() => true)}>
+        <Button
+          size="md"
+          onClick={() => {
+            void load(() => true);
+            void rides.reload();
+          }}
+        >
           {t('Try again', 'Phir koshish karein', 'फिर कोशिश करें')}
         </Button>
       </Alert>
     );
-  if (!data) return <PageSkeleton cards={2} />;
-  const { guests, answers, pickups, travel } = data;
+  if (!data || !rides.travel) return <PageSkeleton cards={2} />;
+  const { guests, answers, travel } = data;
+  const { pickups, journeys } = rides.travel;
   const forecast = passengerForecast(guests, answers);
-  const { days, undated } = arrivalsByDay(forecast, travel, Number(seats) || 4, pickups);
-  const departures = departuresByDay(forecast, pickups);
+  const { days, undated } = arrivalsByDay(forecast, travel, Number(seats) || 4, pickups, journeys);
+  const departures = departuresByDay(forecast, pickups, journeys);
   const editGuest = guests.find((g) => g.id === editing);
   const selected = guests.find((g) => g.id === chosen);
   const ride = pickups.find((p) => p.guest_id === chosen);
@@ -196,6 +204,28 @@ export function TransportPage({ embedded = false }: { embedded?: boolean }) {
       >
         {label}
       </Button>
+    );
+  };
+  const changeTrip = (j: Journey) => {
+    const g = guests.find((x) => x.id === j.guest_id);
+    return (
+      <Group>
+        {j.driver_phone && /^\+?[0-9]{7,15}$/.test(j.driver_phone) && (
+          <Button component="a" variant="light" href={'tel:' + j.driver_phone} mih={48}>
+            {t('Call driver', 'Driver ko call karein', 'ड्राइवर को कॉल करें')} · {j.driver_phone}
+          </Button>
+        )}
+        {g && (
+          <Button
+            size="md"
+            variant="light"
+            aria-label={t('Edit journey', 'Safar badlein', 'यात्रा बदलें') + ' · ' + g.name + ' · ' + j.group_name}
+            onClick={() => requestUnlock(() => setTrip({ guest: g, direction: j.direction, row: j }))}
+          >
+            {t('Edit journey', 'Safar badlein', 'यात्रा बदलें')}
+          </Button>
+        )}
+      </Group>
     );
   };
   const arrive = t('Arrivals', 'Aana', 'आगमन');
@@ -249,21 +279,68 @@ export function TransportPage({ embedded = false }: { embedded?: boolean }) {
               <Text fw={600} size="lg">
                 {selected.name}
               </Text>
-              <Text>
-                {arrive} · {ride?.journey_date || selected.arrive_on ? date((ride?.journey_date || selected.arrive_on)!) : missing}{' '}
-                {[timeLabel(ride?.arrive_at), ride?.place].filter(Boolean).join(' · ')}
-              </Text>
-              {ride?.pickup && (
-                <Text>
-                  {t('Pickup driver', 'Pickup driver', 'लेने आएँगे')} · {ride.driver || missing} {ride.vehicle}
-                </Text>
-              )}
-              <Text>
-                {leave} · {selected.leave_on ? date(selected.leave_on) : missing} {timeLabel(ride?.departure_at)}
-              </Text>
-              {ride?.dropoff && (
-                <Text>
-                  {t('Drop-off driver', 'Drop driver', 'छोड़ने जाएँगे')} · {ride.dropoff_driver || missing} {ride.dropoff_vehicle}
+              {(['arrival', 'departure'] as const).map((direction) => {
+                const arrival = direction === 'arrival';
+                const rows = activeJourneys(journeys, selected.id, direction);
+                const count = rows.reduce((sum, j) => sum + j.passengers, 0);
+                const when = arrival ? ride?.journey_date || selected.arrive_on : selected.leave_on;
+                const driver = arrival ? ride?.driver : ride?.dropoff_driver;
+                const car = arrival ? ride?.vehicle : ride?.dropoff_vehicle;
+                return (
+                  <Stack gap="xs" key={direction} py="xs" style={{ borderTop: '1px solid var(--mantine-color-default-border)' }}>
+                    <Text fw={600}>{arrival ? arrive : leave}</Text>
+                    {rows.length ? (
+                      <>
+                        <Text>
+                          {t('Passengers planned', 'Safar ke liye log', 'यात्रा में शामिल लोग')} · {count} / {selected.persons}
+                        </Text>
+                        {rows.map((j) => (
+                          <Stack key={j.id} gap={5}>
+                            <Text fw={600}>
+                              {j.group_name} ({j.passengers}) · {date(j.journey_date)} · {timeLabel(j.journey_time) || missing}
+                            </Text>
+                            <Text>{[mode(j.mode), j.ref, j.place].filter(Boolean).join(' · ')}</Text>
+                            {j.needs_ride && (
+                              <Text>
+                                {j.driver || missing} {j.vehicle} {j.done && '✓'}
+                              </Text>
+                            )}
+                            {changeTrip(j)}
+                          </Stack>
+                        ))}
+                      </>
+                    ) : (
+                      <>
+                        <Text>
+                          {when ? date(when) : missing}{' '}
+                          {[timeLabel(arrival ? ride?.arrive_at : ride?.departure_at), arrival ? ride?.place : ride?.dropoff_place]
+                            .filter(Boolean)
+                            .join(' · ')}
+                        </Text>
+                        {(arrival ? ride?.pickup : ride?.dropoff) && (
+                          <Text>
+                            {t('Driver', 'Driver', 'ड्राइवर')} · {driver || missing} {car}
+                          </Text>
+                        )}
+                      </>
+                    )}
+                    {count < selected.persons && (
+                      <Button variant="light" size="md" onClick={() => requestUnlock(() => setTrip({ guest: selected, direction }))}>
+                        {arrival
+                          ? t('Add arrival group', 'Aane ka group jodein', 'आने का समूह जोड़ें')
+                          : t('Add departure group', 'Jaane ka group jodein', 'जाने का समूह जोड़ें')}
+                      </Button>
+                    )}
+                  </Stack>
+                );
+              })}
+              {journeys.some((j) => j.guest_id === selected.id) && (
+                <Text size="sm">
+                  {t(
+                    'Group journeys take priority over household travel in that direction.',
+                    'Group ka safar us taraf ke purane plan ki jagah dikhega.',
+                    'समूह की यात्रा उसी दिशा की पुरानी योजना की जगह दिखेगी।',
+                  )}
                 </Text>
               )}
               {edit(selected.id, selected.name, !!ride)}
@@ -325,7 +402,12 @@ export function TransportPage({ embedded = false }: { embedded?: boolean }) {
                 {d.households.map((h) => {
                   const p = h.pickup;
                   return (
-                    <Stack key={h.id} gap={5} pt="xs" style={{ borderTop: '1px solid var(--mantine-color-default-border)' }}>
+                    <Stack
+                      key={p?.journey?.id ?? h.id}
+                      gap={5}
+                      pt="xs"
+                      style={{ borderTop: '1px solid var(--mantine-color-default-border)' }}
+                    >
                       <Text fw={600}>
                         {timeLabel(p?.arrive_at) || missing} · {h.name} ({h.persons})
                       </Text>
@@ -348,7 +430,7 @@ export function TransportPage({ embedded = false }: { embedded?: boolean }) {
                           {t('Reply', 'Jawaab', 'उत्तर')} · {h.travel}
                         </Text>
                       )}
-                      <Group>{edit(h.id, h.name, !!p)}</Group>
+                      {p?.journey ? changeTrip(p.journey) : <Group>{edit(h.id, h.name, !!p)}</Group>}
                     </Stack>
                   );
                 })}
@@ -393,7 +475,12 @@ export function TransportPage({ embedded = false }: { embedded?: boolean }) {
                   />
                 )}
                 {d.rows.map(({ guest, pickup: p }) => (
-                  <Stack key={guest.id} gap={5} pt="xs" style={{ borderTop: '1px solid var(--mantine-color-default-border)' }}>
+                  <Stack
+                    key={p?.journey?.id ?? guest.id}
+                    gap={5}
+                    pt="xs"
+                    style={{ borderTop: '1px solid var(--mantine-color-default-border)' }}
+                  >
                     <Text fw={600}>
                       {guest.name} ({guest.persons})
                     </Text>
@@ -408,7 +495,8 @@ export function TransportPage({ embedded = false }: { embedded?: boolean }) {
                         {p.dropoff_place || missing} · {p.dropoff_driver || missing} {p.dropoff_vehicle}
                       </Text>
                     )}
-                    <Group>{edit(guest.id, guest.name, !!p)}</Group>
+                    {p?.journey && <Text>{[mode(p.mode), p.ref, p.notes, p.done ? '✓' : ''].filter(Boolean).join(' · ')}</Text>}
+                    {p?.journey ? changeTrip(p.journey) : <Group>{edit(guest.id, guest.name, !!p)}</Group>}
                   </Stack>
                 ))}
               </Stack>
@@ -423,12 +511,18 @@ export function TransportPage({ embedded = false }: { embedded?: boolean }) {
           'अनुमान में पहले यात्रियों की संख्या, फिर पक्के मेहमान और फिर परिवार की संख्या ली जाती है। बुकिंग से पहले दोनों यात्राएँ जाँचें।',
         )}
       </Text>
+      {trip && isUnlocked && (
+        <JourneyEditor edit={trip} journeys={journeys} close={() => setTrip(null)} saved={() => void rides.reload()} />
+      )}
       {editGuest && isUnlocked && (
         <PickupEditor
           guest={editGuest}
           pickup={pickups.find((p) => p.guest_id === editGuest.id) ?? null}
           onClose={() => setEditing(null)}
-          onSaved={() => void load(() => true)}
+          onSaved={() => {
+            void load(() => true);
+            void rides.reload();
+          }}
         />
       )}
     </Stack>

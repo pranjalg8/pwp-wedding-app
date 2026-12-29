@@ -52,6 +52,12 @@ export function Welcome({ family }: { family: boolean }) {
       hint: t('Names, numbers and attendance', 'Naam, number aur kaun aa raha hai', 'नाम, नंबर और कौन आ रहा है'),
     },
     {
+      to: '/functions?view=meals',
+      icon: 'meals',
+      title: t('Meals', 'Khaana', 'खाना'),
+      hint: t('How many people will eat?', 'Kitne log khaayenge?', 'कितने लोग खाएँगे?'),
+    },
+    {
       to: '/guests?tab=replies',
       icon: 'mailbox',
       title: t('Replies', 'Jawaab', 'जवाब'),
