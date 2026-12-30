@@ -17,7 +17,7 @@ select throws_ok($$update guest_journeys set passengers=2 where group_name='Car'
 select throws_ok($$update guest_journeys set direction='arrival' where group_name='Together'$$,'P0001','Journey identity cannot change','cannot move a journey silently');
 select throws_ok($$update guest_journeys set needs_ride=true,driver_phone='invalid' where group_name='Car'$$,'23514',null,'invalid phone refused');
 update guest_journeys set cancelled=true where group_name='Train';
-update guest_journeys set passengers=3, needs_ride=true, driver_phone='+919999999999' where group_name='Car';
+update guest_journeys set passengers=3, needs_ride=true, driver_phone='+91' || repeat('9',10) where group_name='Car';
 select is((select passengers from guest_journeys where group_name='Car'),3,'cancellation releases seats');
 delete from guest_journeys;
 select is((select count(*) from guest_journeys),3::bigint,'family cannot delete history');
