@@ -5,7 +5,7 @@ import { shareOf, sum, type PaidRow, type Scheduled, type Side, type TopicRef } 
 // the grand total leaves it out.
 export type TreeGroupKey = 'gold' | 'wedding' | 'post_wedding' | 'buffer';
 
-export type TreeLine = { id: string; label: string; date: string; kind: 'paid' | 'pending'; amount: number; estimate: boolean };
+export type TreeLine = { allocation?: string | null; id: string; label: string; date: string; kind: 'paid' | 'pending'; amount: number; estimate: boolean };
 export type TreeNode = {
   key: string;
   label: string;
@@ -52,10 +52,10 @@ export function buildTree(opts: {
     const lines: TreeLine[] = [
       ...opts.paid
         .filter((p) => match(p.topic_id))
-        .map((p) => ({ id: p.id, label: p.payee ?? 'Payment', date: p.paid_on, kind: 'paid' as const, amount: shareOf(p.amount, p.paridhi_amount, side), estimate: false })),
+        .map((p) => ({ id: p.id, allocation: area.key === 'hotels' ? opts.pending.find(s => s.paid_payment_id === p.id)?.note : undefined, label: p.payee ?? 'Payment', date: p.paid_on, kind: 'paid' as const, amount: shareOf(p.amount, p.paridhi_amount, side), estimate: false })),
       ...opts.pending
         .filter((p) => p.status === 'pending' && match(p.topic_id))
-        .map((p) => ({ id: p.id, label: p.payee, date: p.due_date, kind: 'pending' as const, amount: shareOf(p.amount, p.paridhi_amount, side), estimate: p.is_estimate })),
+        .map((p) => ({ id: p.id, label: p.payee, allocation: p.note, date: p.due_date, kind: 'pending' as const, amount: shareOf(p.amount, p.paridhi_amount, side), estimate: p.is_estimate })),
     ]
       .filter((l) => l.amount > 0.005)
       .sort((a, b) => (a.kind === b.kind ? a.date.localeCompare(b.date) : a.kind === 'paid' ? -1 : 1));
