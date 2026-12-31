@@ -16,7 +16,7 @@ import { Icon } from './Icon';
 import { SheetGrid } from './SheetGrid';
 
 const inr = (v: number | null | undefined) => (v === null || v === undefined ? '' : formatInr(Math.round(v)));
-const START = ['total', 'gold', 'wedding', 'post_wedding', 'buffer'];
+const START = ['wedding/hotels', 'total', 'gold', 'wedding', 'post_wedding', 'buffer'];
 
 export function AreasGrid({
   tree,

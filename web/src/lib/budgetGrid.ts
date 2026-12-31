@@ -1,3 +1,4 @@
+import { hotelGroups } from './hotelGroups';
 // The rows behind the Budget page's spreadsheet grids. Every figure comes from the same calculations as the rest of the
 // page (buildPlan, buildTree, buildAreas), so the grids show the same totals; the grids only lay them out as rows,
 // add the subtotal rows (AG Grid Community has no row grouping), and turn a cell edit into a database change.
@@ -321,7 +322,7 @@ export function linePatch(line: Scheduled, field: LineField, value: unknown): { 
 export type AreaGridRow = {
   rowId: string;
   kind: 'total' | 'header' | 'area' | 'line' | 'label';
-  depth: 0 | 1 | 2 | 3;
+  depth: 0 | 1 | 2 | 3 | 4;
   label: string;
   group?: TreeGroupKey;
   topicId?: string | null; // areas only; null for Unassigned
@@ -385,10 +386,20 @@ export function areaGridRows(opts: { tree: Tree; topics: TopicRef[]; areas: Area
     });
     for (const { node, row } of areaRows) {
       kids.push(row);
-      if (row.open)
+      if (!row.open) continue;
+      const hotel = node.key === 'hotels';
+      for (const section of hotel ? hotelGroups(node.lines, side) : [node]) {
+        if (hotel) {
+          const paid = sum(section.lines.filter(l => l.kind === 'paid').map(l => l.amount));
+          const pending = sum(section.lines.filter(l => l.kind === 'pending').map(l => l.amount));
+          kids.push({ ...row, rowId: row.rowId + '/' + section.label, topicId: null, depth: 3, label: section.label,
+            budget: null, budgetEditable: null, paid, pending, used: paid + pending, left: null, note: null,
+            estimate: section.lines.some(l => l.estimate), canOpen: false, open: false });
+        }
         kids.push(
-          ...node.lines.map((l): AreaGridRow => ({ rowId: `${row.rowId}/${l.kind}/${l.id}`, kind: 'line', depth: 3, label: l.label, group: gk, budget: null, budgetEditable: null, paid: l.kind === 'paid' ? l.amount : 0, pending: l.kind === 'pending' ? l.amount : 0, used: l.amount, left: null, estimate: l.estimate, note: null, canOpen: false, open: false, date: l.date, lineKind: l.kind })),
+          ...section.lines.map((l): AreaGridRow => ({ rowId: `${row.rowId}/${l.kind}/${l.id}`, kind: 'line', depth: hotel ? 4 : 3, label: l.label, group: gk, budget: null, budgetEditable: null, paid: l.kind === 'paid' ? l.amount : 0, pending: l.kind === 'pending' ? l.amount : 0, used: l.amount, left: null, estimate: l.estimate, note: null, canOpen: false, open: false, date: l.date, lineKind: l.kind })),
         );
+      }
     }
     const setBudgets = areaRows.map((a) => a.row.budget).filter((b): b is number => b !== null);
     const budget = side === 'both' ? (setBudgets.length ? sum(setBudgets) : null) : side === 'pranjal' ? g.budget : null;
