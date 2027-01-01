@@ -172,6 +172,7 @@ export function Home() {
         }
       />
 
+      <Button component={Link} to="/guests/invitations" size="md" mih={44} leftSection={<Icon name="mail" />}>Pranjal’s invitations</Button>
       <Text size="sm" c="dimmed" >
         New to the planner?{' '}
         <Anchor component="button" type="button" size="sm" c="rose" onClick={tour.start}>

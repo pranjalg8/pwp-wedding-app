@@ -1,0 +1,10 @@
+.invite-hub { overflow-wrap:anywhere; padding-bottom:4rem }
+.invite-hub .edition { font:inherit; padding:.75rem 1rem; background:var(--mantine-color-body); color:inherit; text-align:left; cursor:pointer; border:1px solid var(--mantine-color-default-border); border-radius:var(--mantine-radius-md) }
+.invite-hub .edition span { display:block; font-size:.92em; margin-top:.16em }
+.invite-hub .edition[aria-pressed=true] { background:#791e40; border-color:#791e40; color:#fff8e9 }
+.invite-hub .edition:focus-visible { outline:3px solid var(--mantine-color-rose-5); outline-offset:2px }
+.invite-hub .mantine-Button-root { height:auto; min-height:44px; padding:.6rem .75rem; max-width:100% }
+.invite-hub .mantine-Button-label,.invite-hub .mantine-SegmentedControl-label { white-space:normal; line-height:1.35; height:auto }
+.invite-hub .mantine-SegmentedControl-label { min-height:44px; display:grid; place-items:center }
+.invite-hub .mantine-Checkbox-label { min-height:44px }
+.invite-hub [role=status]:empty { display:none }
