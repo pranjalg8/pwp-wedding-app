@@ -1,3 +1,5 @@
+import { cardForSide, fileName } from '../lib/pranjal';
+import { downloadCard, loadCard } from '../lib/cardFile';
 import {useLanguage} from '../hooks/useLanguage';
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
@@ -15,10 +17,8 @@ import type { Invite } from '../lib/rsvp';
 import type { GuestContact } from './HouseholdList';
 import { type InviteReply } from '../lib/replies';
 import {
-  CARD_BUCKET,
 
   canShareFiles,
-  cardPath,
   OWNERS,
   OWNER_LABEL,
   countByOwner,
@@ -302,6 +302,7 @@ export function InviteTracker({
       </Alert>
       <NativeSelect size="md" value={owner} onChange={e=>setOwner(e.currentTarget.value as OwnerFilter)} data={ownerData} label={say('Whose guests?', 'Kiske mehmaan?', 'किसके मेहमान?')} />
       <Group justify="flex-end">
+        <Button component={Link} to="/guests/invitations" mih={44} variant="light">{say('Pranjal’s invitations','Pranjal ke nyote','प्रांजल के निमंत्रण')}</Button>
         <Button component={Link} to={`/guests/cards?owner=${owner}`} variant="light" size="sm">{say("Print cards with QR","QR waale card print karein","QR वाले कार्ड प्रिंट करें")}</Button>
       </Group>
 
@@ -533,7 +534,7 @@ function SendModal({
   const [lang, setLangState] = useState<Lang>(guest.invite_lang === 'hi' ? 'hi' : 'en');
   const [sharing, setSharing] = useState(false);
   const [opened, setOpened] = useState(false);
-  const card = cardPath(track.kind, lang);
+  const card = cardForSide(track.kind, lang, guest.side);
   async function saveGuest(row: { invite_lang?: Lang }) {
     const { error } = await supabase.from('guests').update(row).eq('id', guest.id);
     if (error) return fail(say("Could not save","Save nahi hua","दर्ज नहीं हुआ"), error.message);
@@ -563,28 +564,20 @@ function SendModal({
   useEffect(() => {
     if (!card) return;
     let live = true;
-    (async () => {
-      const { data, error } = await supabase.storage.from(CARD_BUCKET).createSignedUrl(card, 600);
-      if (error || !data) throw new Error(error?.message ?? 'no link');
-      const r = await fetch(data.signedUrl);
-      if (!r.ok) throw new Error(`card not found (${r.status})`);
-      const name = `Pranjal_Paridhi_Wedding_${lang === 'hi' ? 'Hindi' : 'English'}.pdf`;
-      return new File([await r.blob()], name, { type: 'application/pdf' });
-    })()
+    const filename = guest.side !== 'bride' && (track.kind === 'both' || track.kind === 'day2' || track.kind === 'wedding')
+      ? fileName(track.kind, lang)
+      : `Pranjal_Paridhi_Wedding_${lang === 'hi' ? 'Hindi' : 'English'}.pdf`;
+    loadCard(card, filename)
       .then((file) => live && setLoaded({ path: card, file }))
       .catch((e) => live && setLoaded({ path: card, error: e instanceof Error ? e.message : String(e) }));
     return () => {
       live = false;
     };
-  }, [card, lang]);
+  }, [card, lang, track.kind, guest.side]);
 
   // Download the card, then open WhatsApp with the text to attach it there. Both happen inside the tap.
   function downloadAndOpen(file: File) {
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(file);
-    a.download = file.name;
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(a.href), 10_000);
+    downloadCard(file);
     open();
   }
 

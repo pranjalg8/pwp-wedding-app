@@ -76,6 +76,12 @@ export function Welcome({ family }: { family: boolean }) {
       hint: t('Review invitation replies', 'Nyote ke jawaab dekhein', 'न्योते के जवाब देखें'),
     },
     {
+      to: '/guests/invitations',
+      icon: 'cards',
+      title: t('Pranjal’s invitations', 'Pranjal ke nyote', 'प्रांजल के निमंत्रण'),
+      hint: t('WhatsApp links and PDFs', 'WhatsApp link aur PDF', 'WhatsApp लिंक और PDF'),
+    },
+    {
       to: '/guests?tab=invites',
       icon: 'mail',
       title: t('Invitations', 'Nyote', 'न्योते'),
