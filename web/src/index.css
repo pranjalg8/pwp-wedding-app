@@ -391,6 +391,7 @@ html { scroll-padding-top: 72px; scroll-padding-bottom: calc(var(--bottom-nav-he
 }
 
 .brand-card { position: relative; }
+.login-card .names[data-large] { font-size: min(9vw, 41px); }
 
 .honeymoon-hero {
   position: relative;

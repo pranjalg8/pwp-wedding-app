@@ -88,7 +88,7 @@ The full runbook is `docs/rotate-service-role-key.md`. The short version:
 2. Copy the new `service_role` key into `sync/.env` on your Mac, and into the Vault secret `service_role_key` if it exists.
 3. Copy the new `anon` key into `web/.env.local` and the GitHub secret `VITE_SUPABASE_ANON_KEY`, then re-run Deploy.
 4. SQL Editor: `delete from auth.sessions;` to end every old session, including the leaked 3 Oct one.
-5. Sign in again with a new magic link, run the sync once, and check **Authentication, Users** has only accounts you know.
+5. Sign in again with a new email code, run the sync once, and check **Authentication, Users** has only accounts you know.
 
 ## Your decision: the two email addresses in git history
 
